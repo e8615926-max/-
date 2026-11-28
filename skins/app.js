@@ -456,6 +456,21 @@ const SPECIALS = [
     spcRect(f, 18, 22, 1, 1, '#3af0ff'); spcRect(f, 20, 24, 1, 1, '#3af0ff');
     return f; }) },
 ];
+// объём для скинов NPC: свет сверху-слева — верхний край каждой детали светлее, нижний и правый темнее (контур, глаза и белый не трогаем)
+const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const lumHex = c => (parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11) / 255;
+const SHADE = new Map();
+function shadeFrame(f) {
+  const dark = c => !c || lumHex(c) < 0.2;
+  return f.map((c, i) => {
+    if (!c || dark(c) || c === '#ffffff') return c;
+    const x = i % G, y = (i / G) | 0, up = y > 0 ? f[i - G] : null, dn = y < G - 1 ? f[i + G] : null, rt = x < G - 1 ? f[i + 1] : null, lf = x > 0 ? f[i - 1] : null;
+    const k = c + (dark(up) ? 'u' : '') + (dark(dn) ? 'd' : '') + (dark(rt) ? 'r' : '') + (dark(lf) ? 'l' : ''); let v = SHADE.get(k); if (v) return v;
+    v = c; if (dark(up)) v = mixHex(v, '#ffffff', 0.24); else if (dark(lf)) v = mixHex(v, '#ffffff', 0.1);
+    if (dark(dn)) v = mixHex(v, '#1a0a20', 0.2); else if (dark(rt)) v = mixHex(v, '#1a0a20', 0.1);
+    SHADE.set(k, v); return v; });
+}
+const shadeAll = fr => fr.map(shadeFrame);
 function botSkins() {
   const out = [], base = tplFrames(), now = Date.now();
   BOT_IDEAS.forEach((idea, i) => {
@@ -463,10 +478,10 @@ function botSkins() {
     const frames = base.map(fr => { const g = fr.map(c => c && !keep.has(c) ? hueShift(c, idea[4]) : c); for (const [x, y, w, h, col] of ACC[idea[5]]) for (let yy = y; yy < y + h; yy++) for (let xx = x - 2; xx < x - 2 + w; xx++) if (xx >= 0 && xx < G && yy >= 0 && yy < G) g[yy * G + xx] = col; return g; });
     const R = round(now), born = R.start + Math.floor(hash(i * 7 + 3 + R.n * 101) * (i < 5 ? 0.2 : SUBMIT_D) * DAY);   // в каждом конкурсе боты выкладывают скины в разные дни (пятеро — в первые часы)
     if (born > now) return;
-    out.push({ id: 'b' + R.n + '_' + i, bot: true, u: 'bot_' + author, n: author, t: T(idea[0], idea[1]), q: idea[0] + ' ' + idea[1], d: T('СКИН ОТ ' + author + '. ЛАЙКНИ, ЕСЛИ НРАВИТСЯ!', 'A SKIN BY ' + author + '. LIKE IT IF YOU DO!'), k: i % 4 === 3 ? 'a' : 's', an: true, fps: 6, frames, au: { t: idea[2], c: idea[3] }, bg: '#3a2a6a', ts: born });
+    out.push({ id: 'b' + R.n + '_' + i, bot: true, u: 'bot_' + author, n: author, t: T(idea[0], idea[1]), q: idea[0] + ' ' + idea[1], d: T('СКИН ОТ ' + author + '. ЛАЙКНИ, ЕСЛИ НРАВИТСЯ!', 'A SKIN BY ' + author + '. LIKE IT IF YOU DO!'), k: i % 4 === 3 ? 'a' : 's', an: true, fps: 6, frames: shadeAll(frames), au: { t: idea[2], c: idea[3] }, bg: '#3a2a6a', ts: born });
   });
   // особые скины — всегда в ленте (у каждого конкурса свой номер)
-  { const R = round(now); SPECIALS.forEach((sp, i) => { try { out.push({ id: 'x' + R.n + '_' + i, bot: true, u: 'bot_' + sp.a, n: sp.a, t: T(sp.ru, sp.en), q: sp.ru + ' ' + sp.en, d: T('ОСОБЫЙ СКИН ОТ ' + sp.a + '. ЛАЙКНИ, ЕСЛИ НРАВИТСЯ!', 'A SPECIAL SKIN BY ' + sp.a + '. LIKE IT IF YOU DO!'), k: 's', an: true, fps: sp.fps, frames: sp.fr || (sp.fr = sp.make(base)), st: sp.stc || (sp.stc = Object.assign(autoStates(sp.fr), sp.st ? sp.st(base, sp.fr) : {})), au: { ...sp.au }, bg: '#3a2a6a', ts: R.start + i * 3600e3 }); } catch (e) {} }); }
+  { const R = round(now); SPECIALS.forEach((sp, i) => { try { out.push({ id: 'x' + R.n + '_' + i, bot: true, u: 'bot_' + sp.a, n: sp.a, t: T(sp.ru, sp.en), q: sp.ru + ' ' + sp.en, d: T('ОСОБЫЙ СКИН ОТ ' + sp.a + '. ЛАЙКНИ, ЕСЛИ НРАВИТСЯ!', 'A SPECIAL SKIN BY ' + sp.a + '. LIKE IT IF YOU DO!'), k: 's', an: true, fps: sp.fps, frames: sp.fr || (sp.fr = shadeAll(sp.make(base))), st: sp.stc || (sp.stc = Object.assign(autoStates(sp.fr), sp.st ? Object.fromEntries(Object.entries(sp.st(base, sp.fr)).map(([k, v]) => [k, shadeAll(v)])) : {})), au: { ...sp.au }, bg: '#3a2a6a', ts: R.start + i * 3600e3 }); } catch (e) {} }); }
   return out;
 }
 const botLikes = s => { const age = Math.max(0, (Date.now() - s.ts) / 36e5), h = hash(strHash(s.id) * 13 + 5); return Math.floor(Math.min(40 + h * 260, age * (0.25 + h * 1.6))); };   // NPC тоже лайкают — и чужие, и твои скины
@@ -526,6 +541,8 @@ function drawSkin(c, s, t, opt = {}) {
   if (s.k === 'a') { g.fillStyle = s.bg; g.beginPath(); g.roundRect(ox - cell, oy - cell, cell * (G + 2), cell * (G + 2), cell * 4); g.fill(); }
   aura(g, s.au, W / 2, H / 2, cell * G * 0.5, t, false);
   const fr = FR[f] || FR[0] || s.frames[0];
+  if (s.k !== 'a') { let y1 = -1, x0 = G, x1 = -1; for (let i = 0; i < G * G; i++) if (fr[i]) { const x = i % G, y = (i / G) | 0; if (y > y1) y1 = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }   // мягкая тень на полу под героем
+    if (y1 >= 0) { const sw = Math.max(6, (x1 - x0 + 1) * 0.8) * cell / 2; g.fillStyle = 'rgba(10,4,24,0.35)'; g.beginPath(); g.ellipse(ox + (x0 + x1 + 1) / 2 * cell, oy + (y1 + 1) * cell, sw, cell * 1.3, 0, 0, Math.PI * 2); g.fill(); } }
   for (let i = 0; i < G * G; i++) { const col = fr[i]; if (!col) continue; g.fillStyle = col; g.fillRect(ox + (i % G) * cell, oy + Math.floor(i / G) * cell, cell, cell); }
   aura(g, s.au, W / 2, H / 2, cell * G * 0.5, t, true);
 }
@@ -686,6 +703,11 @@ function viewEditor(kind) {
   // у скина — кадры для каждой анимации игры; st.frames — кадры выбранной анимации
   st.S = { idle: st.frames }; st.cur = 'idle'; delete st.frames;
   Object.defineProperty(st, 'frames', { get() { return st.S[st.cur]; }, set(v) { st.S[st.cur] = v; } });
+  // черновик: рисунок сохраняется на устройстве сам и возвращается, если уйти из редактора и вернуться
+  const DK = 'draft_' + kind;
+  { const d = ls.get(DK, null); if (d && d.p && d.S && d.S.idle) { try { const un = q => [...q].map(ch => ch === '.' ? null : d.p[parseInt(ch, 36)] || null);
+      st.S = {}; for (const k in d.S) if (k === 'idle' || ST_KEYS.includes(k)) st.S[k] = d.S[k].slice(0, MAX_F).map(un); st.an = !!d.an; st.fps = d.fps || 6; if (d.au) st.au = d.au; if (d.bg) st.bg = d.bg; setTimeout(() => toast(T('ЧЕРНОВИК ВОССТАНОВЛЕН', 'DRAFT RESTORED')), 300); } catch (e) { st.S = { idle: tplFrames() }; } } }
+  let saveT = 0; const saveDraft = () => { clearTimeout(saveT); saveT = setTimeout(() => { const pal = [], pk = f => f.map(c => { if (!c) return '.'; let i = pal.indexOf(c); if (i < 0) { pal.push(c); i = pal.length - 1; } return i.toString(36); }).join(''); const S0 = {}; for (const k in st.S) S0[k] = st.S[k].map(pk); ls.set(DK, { p: pal, S: S0, an: st.an, fps: st.fps, au: st.au, bg: st.bg }); }, 600); };
   const wrap = el('div', 'ed'); m.appendChild(wrap);
   wrap.appendChild(el('div', 'edt', kind === 's' ? T('НОВЫЙ СКИН', 'NEW SKIN') : T('НОВАЯ АВАТАРКА', 'NEW AVATAR')));
   // холст
@@ -715,7 +737,7 @@ function viewEditor(kind) {
     fr().forEach((c, i) => { if (c) { g.fillStyle = c; g.fillRect((i % G) * cell, Math.floor(i / G) * cell, cell, cell); } });
     g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1; for (let i = 0; i <= G; i++) { g.beginPath(); g.moveTo(i * cell + 0.5, 0); g.lineTo(i * cell + 0.5, G * cell); g.stroke(); g.beginPath(); g.moveTo(0, i * cell + 0.5); g.lineTo(G * cell, i * cell + 0.5); g.stroke(); }
     if (st.mirror) { g.strokeStyle = '#ffd23a88'; g.beginPath(); g.moveTo(G / 2 * cell, 0); g.lineTo(G / 2 * cell, G * cell); g.stroke(); }
-    strip(); live.s = skinObj();
+    strip(); live.s = skinObj(); saveDraft();
   };
   const snap = () => { st.undo.push(JSON.stringify(st.frames)); if (st.undo.length > 60) st.undo.shift(); st.redo = []; };
   const setPx1 = (x, y, c) => { if (x < 0 || y < 0 || x >= G || y >= G) return; fr()[y * G + x] = c; if (st.mirror) fr()[y * G + (G - 1 - x)] = c; };
@@ -799,7 +821,7 @@ function viewEditor(kind) {
     if (!st.S.idle.some(F => F.some(Boolean))) { SND.error(); toast(T('НАРИСУЙ ХОТЬ ЧТО-НИБУДЬ', 'DRAW SOMETHING')); return; }
     pub.disabled = true; pub.textContent = T('ПУБЛИКУЮ…', 'PUBLISHING…');
     const sk = { ...skinObj(), view: undefined, t: title, d: ds.value.replace(/[<>]/g, '').trim() }, r = await publish(sk);
-    S.list.unshift({ ...sk, id: r.id, u: ME.uid || 'me', n: ME.nick, ts: Date.now() }); SND.publish();
+    S.list.unshift({ ...sk, id: r.id, u: ME.uid || 'me', n: ME.nick, ts: Date.now() }); SND.publish(); clearTimeout(saveT); ls.set(DK, null);
     toast(r.online ? T('ГОТОВО! СКИН В ОБЩЕЙ ЛЕНТЕ', 'DONE! YOUR SKIN IS LIVE') : T('СОХРАНЕНО НА УСТРОЙСТВЕ', 'SAVED ON THIS DEVICE')); go('#s=' + r.id);
   };
   form.append(nm, ds, pub); wrap.appendChild(form);
