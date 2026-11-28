@@ -231,7 +231,7 @@
   .arm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; width: 100%; }
   .arm-card { display: grid; gap: 5px; align-content: start; text-align: left; background: linear-gradient(180deg, rgba(48,36,24,.92), rgba(18,13,9,.96)); border: 1px solid rgba(240,196,122,.25); border-radius: 4px; padding: 10px; min-width: 0; }
   .arm-card.on { border-color: var(--bronze-hi); box-shadow: 0 0 0 1px var(--bronze-hi), 0 6px 22px rgba(196,138,63,.25); }
-  .arm-card img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: radial-gradient(circle at 50% 45%, rgba(240,196,122,.18), rgba(0,0,0,0) 70%); border-radius: 3px; }
+  .arm-card img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: radial-gradient(circle at 50% 42%, #505257, #1f2023 62%, #141416); border: 1px solid #3a3b3f; border-radius: 3px; }
   .arm-card h4 { margin: 0; font: 400 18px var(--font-display); color: var(--bronze-hi); line-height: 1.15; }
   .arm-card p { margin: 0; font-size: 12.5px; color: var(--marble-dim); line-height: 1.35; }
   .arm-st { font-size: 12px; color: var(--marble); }
@@ -385,10 +385,10 @@
   <div class="tablet wide">
     <div class="eyebrow">Armamentarium · Оружейная лавка</div>
     <h2 class="title md">Арсенал <em>арены</em></h2>
-    <div class="arm-top"><canvas id="armPreview"></canvas><div class="arm-info"><div class="gold arm-coins" id="armCoins"></div><div class="arm-stats" id="armStats"></div><p class="lede" style="font-size:14px">Купленное снаряжение надевается на любого героя и остаётся навсегда. Монеты дают за каждого врага, победу в бою и боссов.</p></div></div>
+    <div class="arm-top"><canvas id="armPreview"></canvas><div class="arm-info"><div class="gold arm-coins" id="armCoins"></div><div class="arm-stats" id="armStats"></div><p class="lede" style="font-size:14px">Купленное снаряжение остаётся навсегда. Монеты дают за каждого врага, победу в бою и боссов.</p></div></div>
     <div class="seg" id="armTabs"><button type="button" data-v="helmets">Шлемы</button><button type="button" data-v="armors">Доспехи</button><button type="button" data-v="weapons">Оружие</button><button type="button" data-v="shields">Щиты</button></div>
     <div class="arm-grid" id="armGrid"></div>
-    <button class="cta sticky-cta" id="armBack" type="button">К выбору героя</button>
+    <button class="cta sticky-cta" id="armBack" type="button">Назад в меню</button>
   </div>
 </div>
 <div class="overlay" id="inter" hidden>
@@ -563,6 +563,7 @@ function updateTod(dt, instant) {
   hemi.color.copy(todCur.hs); hemi.groundColor.copy(todCur.hg); hemi.intensity = todCur.hi * (scene.environment ? .45 : 1);
   sun.color.copy(todCur.sc); sun.intensity = todCur.si * (scene.environment ? .85 : 1); sun.position.copy(todCur.sp);
   scene.fog.color.copy(todCur.fog); scene.fog.near = todCur.fn; scene.fog.far = todCur.ff;
+  if (STEEL) STEEL.k.value = Math.min(1, .3 + todCur.hi * .45 + todCur.si * .15);
   stars.material.opacity = todCur.stars; renderer.toneMappingExposure = todCur.exp;
 }
 
@@ -1324,187 +1325,294 @@ function addPlate(m, metal, gold, leather, dark) {
     part(BOX(.16, .08, .28), metal, Lg.kn, 0, -.45, .07); part(new THREE.ConeGeometry(.055, .16, 4), metal, Lg.kn, 0, -.46, .28).rotation.x = Math.PI / 2;
   });
 }
-function buildCatalogHelmet(H, head, metal, dark, crestM) {
+/* =================== Catalog helmets (16 historical designs) =================== */
+// procedural steel: scratches & dents texture + a studio matcap reflection injected into the standard material
+var STEEL = { k: { value: 1 }, tex: null, mat: {} };
+function steelTextures() {
+  if (STEEL.tex) return STEEL.tex;
+  const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // scratches, dents and grain
+  const s = cv(512, 512), x = s.getContext('2d');
+  x.fillStyle = '#c4c4c4'; x.fillRect(0, 0, 512, 512);
+  const id = x.getImageData(0, 0, 512, 512), d = id.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 12; d[i] = d[i + 1] = d[i + 2] = 205 + n; }
+  x.putImageData(id, 0, 0);
+  for (let i = 0; i < 40; i++) { const px = Math.random() * 512, py = Math.random() * 512, r = 10 + Math.random() * 40, g = x.createRadialGradient(px, py, 0, px, py, r), dk = Math.random() < .6; g.addColorStop(0, dk ? 'rgba(60,60,60,.08)' : 'rgba(255,255,255,.07)'); g.addColorStop(1, 'rgba(128,128,128,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); }
+  for (let i = 0; i < 900; i++) {
+    const px = Math.random() * 512, py = Math.random() * 512, a = Math.random() * Math.PI, L = Math.random() < .1 ? 40 + Math.random() * 90 : 4 + Math.random() * 22;
+    x.strokeStyle = Math.random() < .55 ? `rgba(255,255,255,${.12 + Math.random() * .22})` : `rgba(30,30,30,${.1 + Math.random() * .18})`; x.lineWidth = .3 + Math.random() * .6;
+    x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * L * .5 + (Math.random() - .5) * 6, py + Math.sin(a) * L * .5 + (Math.random() - .5) * 6, px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke();
+  }
+  const scr = new THREE.CanvasTexture(s); scr.wrapS = scr.wrapT = THREE.RepeatWrapping; scr.encoding = THREE.sRGBEncoding; scr.anisotropy = 4;
+  const bump = new THREE.CanvasTexture(s); bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  // studio matcap for dark polished steel
+  const m = cv(256, 256), y = m.getContext('2d');
+  let g = y.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, '#2c2e32'); g.addColorStop(.6, '#141518'); g.addColorStop(.86, '#3a3d44'); g.addColorStop(.95, '#9a9ea8'); g.addColorStop(1, '#202124');
+  y.fillStyle = g; y.fillRect(0, 0, 256, 256);
+  const blob = (px, py, rx, ry, col) => { y.save(); y.translate(px, py); y.scale(rx / ry, 1); const gg = y.createRadialGradient(0, 0, 0, 0, 0, ry); gg.addColorStop(0, col); gg.addColorStop(1, 'rgba(255,255,255,0)'); y.fillStyle = gg; y.beginPath(); y.arc(0, 0, ry, 0, TAU); y.fill(); y.restore(); };
+  blob(92, 74, 64, 40, 'rgba(255,255,255,.9)'); blob(84, 64, 20, 14, 'rgba(255,255,255,1)'); blob(170, 60, 30, 14, 'rgba(220,226,236,.5)'); blob(60, 140, 12, 70, 'rgba(235,238,245,.55)'); blob(196, 150, 8, 55, 'rgba(200,206,220,.4)'); blob(128, 110, 110, 6, 'rgba(255,255,255,.18)');
+  blob(128, 214, 110, 26, 'rgba(210,214,222,.45)'); blob(205, 120, 18, 60, 'rgba(180,190,210,.35)');
+  const mc = new THREE.CanvasTexture(m); mc.encoding = THREE.sRGBEncoding;
+  // riveted mail
+  const ml = cv(128, 128), z = ml.getContext('2d'); z.fillStyle = '#202022'; z.fillRect(0, 0, 128, 128);
+  for (let r = 0; r < 12; r++) for (let c = 0; c < 12; c++) { z.strokeStyle = (r + c) % 2 ? '#9a9da2' : '#c2c5ca'; z.lineWidth = 2.2; z.beginPath(); z.arc(c * 11 + (r % 2) * 5.5, r * 11, 5, 0, TAU); z.stroke(); }
+  const mail = new THREE.CanvasTexture(ml); mail.wrapS = mail.wrapT = THREE.RepeatWrapping; mail.repeat.set(6, 3); mail.encoding = THREE.sRGBEncoding;
+  return STEEL.tex = { scr, bump, mc, mail };
+}
+function steelMat(color, rough = .38, refl = 1) {
+  const key = color + ':' + rough + ':' + refl; if (STEEL.mat[key]) return STEEL.mat[key];
+  const T = steelTextures();
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), metalness: .35, roughness: rough, map: T.scr, bumpMap: T.bump, bumpScale: .0025, roughnessMap: T.bump, side: THREE.DoubleSide });
+  m.userData.uid = 'steel' + key;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.matcapR = { value: T.mc }; sh.uniforms.matK = STEEL.k; sh.uniforms.reflK = { value: refl };
+    sh.fragmentShader = 'uniform sampler2D matcapR; uniform float matK; uniform float reflK;\n' + sh.fragmentShader.replace('#include <output_fragment>',
+      'vec3 vN = normalize(normal); vec3 mcap = texture2D(matcapR, vN.xy * .49 + .5).rgb; outgoingLight = outgoingLight * .32 + mcap * mcap * (diffuseColor.rgb * .7 + .22) * 3.8 * matK * reflK;\n#include <output_fragment>');
+  };
+  m.customProgramCacheKey = () => 'steel';
+  return STEEL.mat[key] = m;
+}
+// a lofted shell: superellipse rings (n=2 round, larger = squarer) with a front keel ("prow")
+function loftLv(y, ax, bf, bb, n = 2, prow = 0, cz = 0) { return { y, ax, bf, bb, n, prow, cz }; }
+function loftPt(lv, t, out = 0) {
+  const c = Math.cos(t), s = Math.sin(t), e = 2 / lv.n;
+  const x = lv.ax * Math.sign(s) * Math.pow(Math.abs(s), e), z = (c >= 0 ? lv.bf : lv.bb) * Math.sign(c) * Math.pow(Math.abs(c), e) + lv.prow * Math.pow(Math.max(0, c), 10) + lv.cz;
+  return new V3(x, lv.y, z);
+}
+function loftAt(L, y) {
+  if (y <= L[0].y) return L[0]; if (y >= L[L.length - 1].y) return L[L.length - 1];
+  let i = 0; while (L[i + 1].y < y) i++;
+  const a = L[i], b = L[i + 1], k = (y - a.y) / (b.y - a.y || 1), o = {};
+  for (const key in a) o[key] = a[key] + (b[key] - a[key]) * k; return o;
+}
+function makeLoft(L, t0 = -Math.PI, t1 = Math.PI, seg = 40) {
+  const pos = [], uv = [], idx = [], R = L.length, C = seg + 1;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const t = t0 + (t1 - t0) * c / seg, p = loftPt(L[r], t); pos.push(p.x, p.y, p.z); uv.push(c / seg * 3, L[r].y * 3); }
+  for (let r = 0; r < R - 1; r++) for (let c = 0; c < seg; c++) { const a = r * C + c, b = a + 1, d = a + C, e = d + 1; idx.push(a, d, b, b, d, e); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// point + outward normal on a loft at azimuth t and height y
+function loftSurf(L, t, y, off = 0) {
+  const lv = loftAt(L, y), p = loftPt(lv, t), pt = loftPt(lv, t + .01), py = loftPt(loftAt(L, y + .005), t);
+  const n = new V3().subVectors(pt, p).cross(new V3().subVectors(py, p)).normalize();
+  if (n.dot(new V3(p.x, 0, p.z - lv.cz)) < 0) n.negate();
+  return { p: p.addScaledVector(n, off), n };
+}
+// skull levels from y0 to apex; peak > 0 gives an ogival point, back/front offsets shape the crown
+function skullLv(y0, yTop, a, bf, bb, o = {}) {
+  const out = [], K = 12, peak = o.peak || 0, n = o.n || 2;
+  for (let i = 0; i <= K; i++) {
+    const u = i / K, f = i === K ? 0 : Math.pow(Math.max(0, 1 - u * u), .5 + peak * u), y = y0 + (yTop - y0) * (1 - Math.pow(1 - u, 1.0)) ;
+    out.push(loftLv(y, a * f, bf * f, bb * f, n, (o.prow || 0) * f, (o.lean || 0) * u * u));
+  }
+  return out;
+}
+function buildCatalogHelmet(H, head) {
   const hg = new THREE.Group(), V2 = THREE.Vector2;
-  const hm = metal.clone(); hm.side = THREE.DoubleSide; hm.flatShading = false;
-  const mail = M(0x6a6e74, { metalness: .45, roughness: .55, side: THREE.DoubleSide });
-  const gold = M(0xd4a84a, { metalness: .45, roughness: .28, side: THREE.DoubleSide, flatShading: false });
-  const holeM = M(0x0a0a0c, { roughness: 1 });
+  const num = +H.slice(2), dark = [6, 14].includes(num);
+  const st = steelMat(dark ? 0x3a3d43 : 0x5e6269, dark ? .3 : .36, dark ? 1.15 : 1), stD = steelMat(0x2a2c30, .4, .8), hole = M(0x040405, { roughness: 1 });
+  const T = steelTextures();
+  const mail = new THREE.MeshStandardMaterial({ color: 0x55575c, metalness: .35, roughness: .5, map: T.mail, bumpMap: T.mail, bumpScale: .004, side: THREE.DoubleSide });
+  mail.userData.uid = 'mail';
   const P = (geo, mat, x = 0, y = 0, z = 0) => part(geo, mat, hg, x, y, z);
-  const lathe = (pts, mat = hm, seg = 22, y = 0, p0 = 0, pl = TAU) => P(new THREE.LatheGeometry(pts.map(p => new V2(p[0], p[1])), seg, p0, pl), mat, 0, y, 0);
-  // place a piece on a vertical surface of radius r at azimuth a (0 = straight forward)
-  const surf = (geo, mat, a, y, r) => { const m = P(geo, mat, Math.sin(a) * r, y, Math.cos(a) * r); m.rotation.y = a; return m; };
-  const band = (r, y, h, mat = gold, p0 = 0, pl = TAU) => P(new THREE.CylinderGeometry(r, r, h, 24, 1, true, p0, pl), mat, 0, y, 0);
-  const rivets = (r, y, n, mat = gold, a0 = 0, a1 = TAU) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + .5) / n; P(new THREE.SphereGeometry(.009, 5, 4), mat, Math.sin(a) * r, y, Math.cos(a) * r); } };
-  const holes = (r, y0, rows, cols, a0, a1, dy = .028) => { for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = a0 + (a1 - a0) * (cols > 1 ? i / (cols - 1) : .5); surf(new THREE.CylinderGeometry(.007, .007, .012, 5).rotateX(Math.PI / 2), holeM, a, y0 - j * dy, r + .002); } };
-  const slit = (r, y, w, h, a = 0) => surf(BOX(w, h, .014), holeM, a, y, r + .003);
-  const aventail = (r0 = .19, y0 = .05) => lathe([[r0, y0], [r0 + .02, y0 - .06], [r0 + .05, y0 - .13], [r0 + .09, y0 - .19], [r0 + .1, y0 - .2]], mail, 18);
-  const ROUND = [[.192, .04], [.197, .14], [.194, .23], [.183, .31], [.16, .38], [.12, .44], [.066, .475], [0, .487]];
-  const POINT = [[.19, .06], [.196, .15], [.192, .25], [.174, .33], [.14, .41], [.095, .48], [.045, .54], [.012, .575], [0, .58]];
-  const GREAT = [[.205, -.02], [.207, .1], [.205, .3], [.2, .38], [.185, .425], [.15, .45], [0, .46]];
-  const halfDisc = (r, th, mat, x, y, z) => { const d = P(new THREE.CylinderGeometry(r, r, th, 20, 1, false, 0, Math.PI), mat, x, y, z); d.rotation.set(0, Math.PI / 2, Math.PI / 2); return d; };
+  const shell = (L, mat = st, t0, t1, seg) => P(makeLoft(L, t0, t1, seg), mat);
+  const lathe = (pts, mat = st, seg = 28, p0 = 0, pl = TAU) => P(new THREE.LatheGeometry(pts.map(p => new V2(p[0], p[1])), seg, p0, pl), mat);
+  // things attached to a loft surface
+  const onS = (L, geo, mat, t, y, off = .002, roll = 0) => { const s = loftSurf(L, t, y, off), m = P(geo, mat, s.p.x, s.p.y, s.p.z); m.lookAt(s.p.clone().add(s.n)); if (roll) m.rotateZ(roll); return m; };
+  const rivet = (L, t, y, r = .009) => onS(L, new THREE.SphereGeometry(r, 6, 4), st, t, y, .001);
+  const rivRow = (L, y, t0, t1, n, r) => { for (let i = 0; i < n; i++) rivet(L, t0 + (t1 - t0) * (n > 1 ? i / (n - 1) : .5), y, r); };
+  const holeAt = (L, t, y, r = .008) => onS(L, new THREE.CircleGeometry(r, 8), hole, t, y, .003);
+  const holeGrid = (L, y0, rows, t0, t1, cols, dy = .026, r = .008) => { for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) holeAt(L, t0 + (t1 - t0) * (cols > 1 ? i / (cols - 1) : .5), y0 - j * dy, r); };
+  // a curve laid on the surface: a black groove (slit) or a raised steel ridge
+  const curveOn = (L, pts, r, mat, off) => { const c = new THREE.CatmullRomCurve3(pts.map(([t, y]) => loftSurf(L, t, y, off).p)); return P(new THREE.TubeGeometry(c, Math.max(8, pts.length * 6), r, 6, false), mat); };
+  const slit = (L, y, t0, t1, w = .011, n = 6) => curveOn(L, Array.from({ length: n }, (_, i) => [t0 + (t1 - t0) * i / (n - 1), y]), w, hole, .002);
+  const ridgeH = (L, y, t0, t1, r = .006, n = 10) => curveOn(L, Array.from({ length: n }, (_, i) => [t0 + (t1 - t0) * i / (n - 1), y]), r, st, .001);
+  const ridgeV = (L, t, y0, y1, r = .007, n = 8) => curveOn(L, Array.from({ length: n }, (_, i) => [t, y0 + (y1 - y0) * i / (n - 1)]), r, st, .001);
+  const medial = (r, y0, h, rad = .009, a0 = -.2, a1 = Math.PI + .2) => { const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; pts.push(new V3(0, y0 + Math.sin(a) * h, Math.cos(a) * r)); } return P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, rad, 6, false), st); };
+  const flare = (L0, y0, y1, grow, n = 2, mat = mail) => { const a = loftAt(L0, y0); return shell([loftLv(y1, a.ax + grow, a.bf + grow, a.bb + grow, n), loftLv((y0 + y1) / 2, a.ax + grow * .45, a.bf + grow * .45, a.bb + grow * .45, n), loftLv(y0, a.ax, a.bf, a.bb, n)], mat); };
+  const ROUND = (y0 = .05, top = .49, a = .19, bf = .2, bb = .21, o) => skullLv(y0, top, a, bf, bb, o);
   switch (H) {
-    case 'hk1': { // hounskull bascinet: pointed skull, conical snout visor full of breaths
-      lathe(POINT); aventail();
-      const vis = new THREE.LatheGeometry([[0, .29], [.05, .25], [.1, .17], [.14, .08], [.165, .02], [.17, 0]].map(p => new V2(p[0], p[1])), 18);
-      const v = P(vis, hm, 0, .2, .04); v.rotation.x = Math.PI / 2; v.scale.set(1.15, 1.25, .9);
-      for (const sd of [-1, 1]) { const e = P(BOX(.085, .016, .02), holeM, sd * .055, .245, .2); e.rotation.set(-.55, sd * .42, sd * -.12); e.position.z = .24; e.position.y = .25; }
-      for (const sd of [-1, 1]) for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) P(new THREE.SphereGeometry(.007, 4, 3), holeM, sd * (.03 + i * .028), .16 - j * .022, .24 - i * .03 - j * .012);
-      for (const sd of [-1, 1]) { P(new THREE.SphereGeometry(.022, 8, 6), gold, sd * .2, .22, 0); P(BOX(.02, .1, .02), hm, sd * .198, .27, 0); }
-      band(.198, .055, .02, gold); rivets(.2, .055, 18);
+    case 'hk1': { // pig-faced bascinet: tall ogival skull leaning back, wedge visor with double eye slit
+      const sk = [loftLv(-.02, .17, .17, .2), loftLv(.08, .185, .19, .215), ...ROUND(.2, .56, .19, .19, .22, { peak: 1.3, lean: -.05 })];
+      shell(sk);
+      const V = [loftLv(-.03, .165, .2, .2, 2, .1), loftLv(.06, .18, .2, .2, 2, .16), loftLv(.16, .19, .205, .2, 2, .13), loftLv(.25, .195, .2, .2, 2, .07), loftLv(.31, .197, .2, .2, 2, .02)];
+      shell(V, st, -1.75, 1.75, 30);
+      slit(V, .262, -1.0, 1.0, .009); slit(V, .232, -.9, .9, .008);
+      curveOn(V, [[-1.75, .31], [-1, .31], [0, .315], [1, .31], [1.75, .31]], .007, st, .002);
+      curveOn(V, [[-1.75, -.03], [0, -.03], [1.75, -.03]], .008, st, .001);
+      for (const sd of [-1, 1]) { rivet(sk, sd * 1.65, .24, .02); holeGrid(V, .13, 3, sd * .35, sd * .75, 3, .03, .007); }
+      rivRow(sk, .02, 1.9, 4.38, 14);
+      medial(.205, .22, .3, .007, .2, Math.PI - .2);
       break;
     }
-    case 'hk2': { // spiked great helm with mail
-      lathe(GREAT); aventail(.205, .0);
-      for (const sd of [-1, 1]) slit(.207, .27, .12, .022, sd * .3);
-      surf(BOX(.05, .42, .02), hm, 0, .21, .207); surf(BOX(.05, .42, .015), gold, 0, .21, .214);
-      band(.209, .32, .035, hm); band(.212, .32, .012, gold);
-      holes(.207, .17, 4, 4, .35, .75); holes(.207, .17, 4, 4, -.75, -.35);
-      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; const s = P(new THREE.ConeGeometry(.018, .11, 6), hm, Math.sin(a) * .18, .48, Math.cos(a) * .18); s.rotation.set(Math.cos(a) * .5, 0, -Math.sin(a) * .5); }
-      P(new THREE.ConeGeometry(.03, .16, 8), hm, 0, .53, 0); rivets(.21, .4, 14, hm); rivets(.21, .02, 16, hm);
+    case 'hk2': { // square great helm: spiked rim, front keel, fluted cheeks, mail skirt
+      const L = [loftLv(-.02, .19, .19, .2, 3.4, .07), loftLv(.15, .2, .2, .2, 3.6, .09), loftLv(.34, .205, .2, .2, 3.8, .06), loftLv(.44, .215, .205, .205, 4, .03), loftLv(.455, .17, .16, .16, 4, 0), loftLv(.465, 0, 0, 0, 4)];
+      shell(L, st, -Math.PI, Math.PI, 48);
+      flare(L, -.02, -.16, .1, 3.5);
+      for (const sd of [-1, 1]) { slit(L, .33, sd * .12, sd * .5, .009); curveOn(L, [[sd * .2, .05], [sd * .45, .14], [sd * .55, .28]], .006, st, .001); curveOn(L, [[sd * .35, .02], [sd * .65, .12], [sd * .8, .26]], .006, st, .001); for (let i = 0; i < 6; i++) holeAt(L, sd * (.3 + i * .07), .07 + i * .035, .007); holeGrid(L, .2, 3, sd * .1, sd * .2, 2, .03, .007); }
+      ridgeH(L, .44, -Math.PI, Math.PI, .008, 24);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, s = loftSurf(L, a, .45, 0); const sp = P(new THREE.ConeGeometry(.012, .07, 6), st, s.p.x, s.p.y + .03, s.p.z); sp.rotation.set(Math.cos(a) * .35, 0, -Math.sin(a) * .35); }
+      for (const sd of [-1, 1]) { const b = onS(L, new THREE.CylinderGeometry(.025, .03, .02, 10).rotateX(Math.PI / 2), st, sd * Math.PI / 2, .33); onS(L, new THREE.ConeGeometry(.012, .07, 6).rotateX(Math.PI / 2), st, sd * Math.PI / 2, .33, .04); }
       break;
     }
-    case 'hk3': { // klappvisor bascinet with a cross opening
-      lathe(POINT.map(([r, y]) => [r, y * .92])); aventail();
-      const vz = P(new THREE.SphereGeometry(.2, 20, 12, 0, Math.PI, Math.PI * .32, Math.PI * .5), hm, 0, .2, .0); vz.scale.set(1.02, 1, 1.12);
-      surf(BOX(.17, .026, .02), holeM, 0, .25, .226); surf(BOX(.03, .15, .02), holeM, 0, .19, .226);
-      P(new THREE.TorusGeometry(.2, .008, 4, 20, Math.PI), gold, 0, .2, 0).rotation.set(Math.PI / 2, 0, 0);
-      for (const sd of [-1, 1]) P(new THREE.SphereGeometry(.02, 8, 6), gold, sd * .205, .24, 0);
-      band(.196, .055, .018); rivets(.198, .055, 16);
+    case 'hk3': { // visored bascinet: pointed skull, flat face with twin sights and breaths, pointed chin
+      const sk = [loftLv(-.02, .17, .17, .19), loftLv(.1, .19, .2, .21), ...ROUND(.2, .55, .19, .2, .21, { peak: 1.0, prow: .02 })];
+      shell(sk);
+      const V = [loftLv(-.04, .12, .19, .19, 2.2, .06), loftLv(.04, .17, .205, .2, 2.4, .05), loftLv(.18, .19, .212, .2, 2.6, .035), loftLv(.3, .196, .21, .2, 2.4, .02), loftLv(.36, .19, .2, .2, 2.2, .01)];
+      shell(V, st, -1.6, 1.6, 32);
+      for (const sd of [-1, 1]) { onS(V, BOX(.07, .028, .01), hole, sd * .27, .29, .004); holeGrid(V, .22, 5, sd * .14, sd * .62, 5, .03, .0065); rivet(sk, sd * 1.62, .3, .018); }
+      ridgeV(V, 0, -.03, .35, .008);
+      curveOn(V, [[-1.6, .36], [-.8, .365], [0, .37], [.8, .365], [1.6, .36]], .007, st, .002);
+      rivRow(V, .02, -1.4, 1.4, 12, .007);
       break;
     }
-    case 'hk4': { // crusader great helm, flat top, golden cross
-      lathe([[.2, -.02], [.205, .12], [.205, .38], [.2, .42], [.0, .425]]);
-      band(.206, .41, .03); P(new THREE.CylinderGeometry(.19, .19, .01, 24), gold, 0, .425, 0);
-      surf(BOX(.045, .43, .022), gold, 0, .2, .207); band(.209, .3, .04, gold, -.9, 1.8);
-      for (const sd of [-1, 1]) slit(.206, .275, .11, .024, sd * .34);
-      for (const sd of [-1, 1]) { holes(.206, .17, 3, 3, sd * .3, sd * .55); holes(.206, .2, 1, 1, sd * .9, sd * .9); }
-      rivets(.21, .3, 12, hm, -.9, .9); rivets(.21, 0, 18, hm);
+    case 'hk4': { // great helm with a rounded crown, cross-shaped reinforcement and breaths
+      const L = [loftLv(-.03, .2, .2, .2, 2.6), loftLv(.3, .205, .205, .205, 2.6), loftLv(.38, .2, .2, .2, 2.6), loftLv(.43, .18, .18, .18, 2.6), loftLv(.46, .14, .14, .14, 2.6), loftLv(.475, .07, .07, .07, 2.6), loftLv(.48, 0, 0, 0, 2.6)];
+      shell(L, st, -Math.PI, Math.PI, 44);
+      slit(L, .3, -.9, -.07, .013); slit(L, .3, .07, .9, .013);
+      ridgeV(L, 0, -.03, .45, .014); ridgeH(L, .345, -1.1, 1.1, .008); ridgeH(L, .255, -1.1, 1.1, .008);
+      for (const sd of [-1, 1]) { holeGrid(L, .2, 6, sd * .25, sd * .75, 5, .03, .0065); const cx = onS(L, BOX(.006, .04, .006), hole, sd * .45, .07, .004); onS(L, BOX(.03, .006, .006), hole, sd * .45, .075, .004); ridgeV(L, sd * Math.PI / 2, -.03, .4, .007); }
+      rivRow(L, -.01, -Math.PI, Math.PI, 22, .007);
       break;
     }
-    case 'hk5': { // closed armet: rounded skull, beak visor with a ridge, rondel, plume
-      lathe(ROUND);
-      lathe([[.19, .1], [.2, .04], [.18, -.02], [.15, -.05]], hm, 18);
-      for (const sd of [-1, 1]) { const pl = P(BOX(.16, .2, .012), hm, sd * .07, .18, .2); pl.rotation.y = sd * .62; }
-      P(BOX(.014, .2, .03), hm, 0, .18, .245); P(BOX(.012, .2, .012), gold, 0, .18, .258);
-      slit(.205, .275, .2, .02); for (let i = 0; i < 5; i++) { const s = P(BOX(.008, .045, .01), holeM, .045 + i * .02, .19, .225 - i * .016); s.rotation.y = .62; }
-      const ron = P(new THREE.CylinderGeometry(.05, .05, .012, 14), gold, 0, .1, -.24); ron.rotation.x = Math.PI / 2; P(BOX(.012, .012, .05), hm, 0, .1, -.215);
-      band(.195, .32, .012); rivets(.197, .32, 14);
-      for (let i = 0; i < 5; i++) { const f = P(new THREE.SphereGeometry(.05 - i * .005, 6, 5), crestM, 0, .5 + i * .02, -.06 - i * .055); f.scale.set(.7, .8, 1.4); }
+    case 'hk5': { // armet: medial comb, framed face opening with grille, riveted cheek plates
+      const L = [loftLv(-.04, .16, .18, .19), loftLv(.06, .185, .2, .205), ...ROUND(.2, .5, .19, .2, .21, { peak: .2 })];
+      shell(L); medial(.205, .2, .3, .012, -.1, Math.PI + .1);
+      const V = [loftLv(-.04, .15, .205, .2, 2.4, .03), loftLv(.1, .18, .215, .2, 2.4, .04), loftLv(.24, .19, .218, .2, 2.4, .03), loftLv(.33, .19, .21, .2, 2.2, .01)];
+      shell(V, st, -1.3, 1.3, 26);
+      onS(V, BOX(.17, .1, .01), hole, 0, .23, .004);
+      for (const yy of [.205, .245]) ridgeH(V, yy, -.42, .42, .005, 8);
+      curveOn(V, [[-.45, .175], [-.47, .23], [-.45, .285], [0, .29], [.45, .285], [.47, .23], [.45, .175], [0, .17], [-.45, .175]], .007, st, .003);
+      curveOn(V, [[-1.3, .33], [0, .335], [1.3, .33]], .007, st, .002); curveOn(V, [[-1.3, -.04], [-1.3, .33]], .007, st, .002); curveOn(V, [[1.3, -.04], [1.3, .33]], .007, st, .002);
+      for (const sd of [-1, 1]) { rivRow(L, .12, sd * 1.5, sd * 2.4, 5, .009); rivet(V, sd * 1.2, .3, .016); }
+      flare(L, -.04, -.1, .04, 2, st);
       break;
     }
-    case 'hk6': { // Reaper: black spiked helm with red band and skull slits
-      const dm = M(0x1e1e24, { metalness: .45, roughness: .38, side: THREE.DoubleSide, flatShading: false }), red = M(0x8a1010, { side: THREE.DoubleSide }), glowE = M(0xff3018, { emissive: 0xc01000 });
-      lathe(POINT.map(([r, y]) => [r * 1.05, y]), dm); lathe([[.2, .1], [.205, .02], [.19, -.04]], dm, 18);
-      band(.205, .32, .03, red);
-      for (const sd of [-1, 1]) { const e = surf(new THREE.SphereGeometry(.028, 8, 6), holeM, sd * .3, .25, .2); e.scale.set(1.3, .7, .4); surf(new THREE.SphereGeometry(.012, 6, 4), glowE, sd * .3, .25, .207); }
-      for (let i = -3; i <= 3; i++) surf(BOX(.008, .06, .012), holeM, i * .07, .12, .203);
-      for (let i = 0; i < 7; i++) { const z = .13 - i * .05, y = .5 + Math.sin(i / 6 * Math.PI) * .06 - i * .015; const s = P(new THREE.ConeGeometry(.022, .13 - Math.abs(i - 3) * .012, 5), dm, 0, y, z); s.rotation.x = -.35 - i * .1; }
-      rivets(.207, .32, 14, M(0x9a9aa0, { metalness: .45 }));
+    case 'hk6': { // dark narrow helm: flared flat top, keel, cross-shaped sight between ribs
+      const L = [loftLv(-.06, .12, .16, .17, 2.6, .09), loftLv(.1, .155, .185, .19, 2.8, .08), loftLv(.3, .175, .2, .2, 3, .06), loftLv(.44, .19, .205, .205, 3.2, .04), loftLv(.48, .215, .225, .22, 3.2, .03), loftLv(.49, .2, .21, .2, 3.2, .02), loftLv(.5, 0, 0, 0, 3.2)];
+      shell(L, st, -Math.PI, Math.PI, 44);
+      slit(L, .31, -.55, .55, .012); onS(L, BOX(.022, .17, .01), hole, 0, .2, .07);
+      for (const sd of [-1, 1]) { ridgeV(L, sd * .16, -.03, .46, .008); ridgeV(L, sd * .9, -.03, .46, .006); holeGrid(L, .2, 4, sd * .35, sd * .55, 2, .035, .006); }
+      ridgeH(L, .47, -Math.PI, Math.PI, .01, 24); rivRow(L, .0, -Math.PI, Math.PI, 18, .007);
       break;
     }
-    case 'hk7': { // barbute: deep rounded helm with a T opening
-      lathe([[.17, -.03], [.19, .06], [.2, .17], [.196, .27], [.178, .36], [.135, .43], [.07, .47], [0, .482]]);
-      surf(BOX(.2, .045, .02), holeM, 0, .26, .2); surf(BOX(.065, .2, .02), holeM, 0, .13, .2);
-      P(new THREE.TorusGeometry(.2, .012, 5, 24, Math.PI * .85), hm, 0, .26, 0).rotation.set(0, Math.PI / 2, Math.PI * .58);
-      rivets(.19, .0, 14, gold); band(.192, .0, .015);
+    case 'hk7': { // Corinthian-style barbute: tall keel, Y-shaped face opening, long cheeks
+      const L = [loftLv(-.08, .15, .17, .19, 2, .03), loftLv(.05, .18, .195, .205, 2, .03), ...ROUND(.2, .54, .19, .2, .21, { peak: .9, prow: .03 })];
+      shell(L);
+      medial(.21, .22, .32, .011, -.05, Math.PI * .75);
+      for (const sd of [-1, 1]) { const e = onS(L, BOX(.13, .042, .01), hole, sd * .25, .255, .004, -sd * .4); }
+      onS(L, BOX(.045, .22, .01), hole, 0, .11, .008);
+      curveOn(L, [[-.48, .3], [-.25, .29], [-.06, .24], [-.04, .0], [-.05, -.08]], .006, st, .003); curveOn(L, [[.48, .3], [.25, .29], [.06, .24], [.04, .0], [.05, -.08]], .006, st, .003);
+      rivRow(L, -.06, 1.0, 5.28, 14, .007);
       break;
     }
-    case 'hk8': { // sallet: dome with a long swept tail and visor
-      lathe(ROUND.map(([r, y]) => [r, y + .02]));
-      lathe([[.19, .1], [.21, .05], [.25, -.0], [.29, -.04]], hm, 14, 0, Math.PI * .55, Math.PI * .9);
-      const vz = P(new THREE.SphereGeometry(.205, 18, 8, 0, Math.PI, Math.PI * .3, Math.PI * .22), hm, 0, .22, 0); vz.scale.set(1.02, 1, 1.08);
-      slit(.212, .27, .2, .02);
-      lathe([[.15, -.04], [.19, .02], [.205, .1], [.2, .18]], hm, 16, 0, -Math.PI * .45, Math.PI * .9);
-      band(.2, .2, .012, gold, -1.3, 2.6); rivets(.205, .21, 10, gold, -1.3, 1.3);
-      for (const sd of [-1, 1]) P(new THREE.SphereGeometry(.018, 6, 4), gold, sd * .205, .26, 0);
+    case 'hk8': { // sallet: long flared tail, visor with round breaths, projecting bevor
+      const L = [loftLv(.02, .2, .19, .34, 2), loftLv(.07, .2, .2, .28, 2), loftLv(.15, .195, .2, .23, 2), ...ROUND(.24, .5, .19, .2, .21, { peak: .4 })];
+      shell(L);
+      const V = [loftLv(.14, .2, .215, .2, 2.2, .03), loftLv(.22, .205, .222, .2, 2.2, .03), loftLv(.31, .2, .215, .2, 2, .01)];
+      shell(V, st, -1.5, 1.5, 28);
+      slit(V, .315, -1.3, 1.3, .008);
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) holeAt(V, .25 + i * .2, .24 - j * .045, .015);
+      const B = [loftLv(-.08, .14, .2, .2, 2.2, .05), loftLv(.04, .18, .225, .2, 2.2, .06), loftLv(.15, .2, .222, .2, 2.2, .03)];
+      shell(B, st, -1.4, 1.4, 26);
+      curveOn(B, [[-1.4, .15], [0, .152], [1.4, .15]], .007, st, .002);
+      for (const sd of [-1, 1]) rivet(L, sd * 1.55, .27, .018);
+      rivRow(L, .2, 1.8, 4.48, 12);
       break;
     }
-    case 'hk9': { // the King's Executioner: angular helm with a bone skull mask and gold hoops
-      const bone = M(0xe6dcc6, { roughness: .7 });
-      const b = P(new THREE.CylinderGeometry(.2, .205, .44, 8, 1, true), hm, 0, .22, 0); b.rotation.y = Math.PI / 8; P(new THREE.CylinderGeometry(.19, .2, .04, 8), hm, 0, .45, 0).rotation.y = Math.PI / 8;
-      for (let i = 0; i < 4; i++) { const g = P(new THREE.CylinderGeometry(.21, .21, .018, 8, 1, true), gold, 0, .05 + i * .12, 0); g.rotation.y = Math.PI / 8; }
-      const sk = P(new THREE.SphereGeometry(.13, 14, 10), bone, 0, .25, .14); sk.scale.set(1, 1.05, .45);
-      P(BOX(.12, .06, .06), bone, 0, .13, .17);
-      for (const sd of [-1, 1]) { const e = P(new THREE.SphereGeometry(.034, 8, 6), holeM, sd * .048, .27, .19); e.scale.set(1, 1.15, .5); }
-      const n = P(new THREE.ConeGeometry(.018, .04, 3), holeM, 0, .215, .2); n.rotation.x = Math.PI;
-      for (let i = -2; i <= 2; i++) P(BOX(.016, .03, .012), M(0xf4ecda), i * .022, .14, .2);
-      P(new THREE.CylinderGeometry(.24, .28, .1, 8, 1, true), mail, 0, -.03, 0);
+    case 'hk9': { // square executioner's helm: hood with pointed corners, skull-eye crosses, breaths, mail
+      const L = [loftLv(-.03, .19, .19, .19, 5, .05), loftLv(.2, .2, .2, .2, 5.5, .05), loftLv(.38, .2, .2, .2, 6, .04), loftLv(.44, .25, .24, .24, 6, .03), loftLv(.46, .24, .23, .23, 6, 0), loftLv(.47, 0, 0, 0, 6)];
+      shell(L, st, -Math.PI, Math.PI, 48);
+      flare(L, -.03, -.16, .1, 5);
+      for (const sd of [-1, 1]) { const pnl = onS(L, BOX(.12, .08, .006), stD, sd * .28, .29, .003); onS(L, BOX(.09, .016, .006), hole, sd * .28, .29, .007, .6); onS(L, BOX(.09, .016, .006), hole, sd * .28, .29, .007, -.6); for (let j = 0; j < 4; j++) for (let i = 0; i <= j; i++) holeAt(L, sd * (.15 + i * .07), .2 - j * .03, .007); }
+      ridgeV(L, 0, -.03, .44, .01); ridgeH(L, .44, -Math.PI, Math.PI, .01, 24);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4, s = loftSurf(L, a, .45, 0); const c = P(new THREE.ConeGeometry(.02, .07, 4), st, s.p.x * 1.06, s.p.y + .015, s.p.z * 1.06); c.rotation.set(Math.cos(a) * 1.0, 0, -Math.sin(a) * 1.0); }
       break;
     }
-    case 'hk10': { // armet with a barred grille visor
-      lathe(ROUND); lathe([[.19, .1], [.2, .04], [.18, -.02], [.15, -.05]], hm, 18);
-      const fr = P(new THREE.TorusGeometry(.215, .012, 5, 20, Math.PI * .7), hm, 0, .3, 0); fr.rotation.set(Math.PI / 2, 0, Math.PI * .15);
-      const fr2 = P(new THREE.TorusGeometry(.215, .012, 5, 20, Math.PI * .7), hm, 0, .06, 0); fr2.rotation.set(Math.PI / 2, 0, Math.PI * .15);
-      surf(BOX(.36, .24, .01), holeM, 0, .18, .175).scale.set(.6, 1, 1);
-      for (let i = -4; i <= 4; i++) { const a = i * .13; surf(new THREE.CylinderGeometry(.008, .008, .25, 5), hm, a, .18, .214); }
-      band(.216, .18, .01, hm, -.55, 1.1); band(.196, .33, .012); rivets(.198, .33, 14);
-      const ron = P(new THREE.CylinderGeometry(.045, .045, .012, 14), gold, 0, .1, -.235); ron.rotation.x = Math.PI / 2;
+    case 'hk10': { // close helmet: medial comb, sight slit, grille of breaths, gorget lames
+      const L = [loftLv(-.02, .17, .19, .2), loftLv(.08, .19, .2, .21), ...ROUND(.2, .5, .19, .2, .21, { peak: .25 })];
+      shell(L); medial(.205, .2, .3, .012, -.15, Math.PI + .1);
+      const V = [loftLv(-.02, .165, .21, .2, 2.4, .04), loftLv(.12, .19, .222, .2, 2.4, .045), loftLv(.26, .196, .22, .2, 2.2, .025), loftLv(.34, .19, .21, .2, 2, .005)];
+      shell(V, st, -1.45, 1.45, 28);
+      slit(V, .285, -1.0, 1.0, .009);
+      holeGrid(V, .22, 5, .12, .7, 6, .028, .0075);
+      curveOn(V, [[-1.45, .34], [0, .345], [1.45, .34]], .007, st, .002); ridgeH(V, .255, -1.4, 1.4, .006);
+      for (const sd of [-1, 1]) rivet(V, sd * 1.35, .3, .016);
+      flare(L, -.02, -.07, .03, 2, st); flare(loftAt(L, -.02) && [loftLv(-.07, .2, .22, .23), loftLv(-.06, .2, .22, .23)], -.07, -.12, .03, 2, st);
       break;
     }
-    case 'hk11': { // the Beast: scaled helm, curled horns, fanged visor
-      lathe(ROUND.map(([r, y]) => [r * 1.05, y]));
-      for (let i = 0; i < 5; i++) { const y = .07 + i * .075, rr = Math.sqrt(Math.max(0, .2 * .2 - Math.pow(Math.max(0, y - .2) * 1.15, 2))) + .016; lathe([[rr - .012, y + .05], [rr, y], [rr + .006, y - .012]], hm, 20); }
-      const vz = P(new THREE.SphereGeometry(.21, 18, 8, 0, Math.PI, Math.PI * .38, Math.PI * .42), hm, 0, .2, 0); vz.scale.set(1.02, 1, 1.12);
-      P(new THREE.SphereGeometry(.07, 10, 6), hm, 0, .5, 0);
-      const horn = M(0xe2d6b8, { roughness: .5 });
-      for (const sd of [-1, 1]) {
-        const h = P(new THREE.TorusGeometry(.13, .032, 6, 14, Math.PI * 1.1), horn, sd * .24, .38, -.02); h.rotation.set(0, sd > 0 ? 0 : Math.PI, -.3);
-        const tip = P(new THREE.ConeGeometry(.03, .1, 6), horn, sd * .37, .26, -.02); tip.rotation.z = sd * 2.6;
-        const e = surf(BOX(.08, .02, .014), M(0xffb020, { emissive: 0xc06000 }), sd * .33, .27, .2); e.rotation.z = -sd * .25;
-        for (let k = 0; k < 3; k++) { const f = P(new THREE.ConeGeometry(.012, .06, 4), horn, sd * (.025 + k * .035), .085, .2 - k * .015); f.rotation.x = Math.PI; }
-      }
+    case 'hk11': { // gothic beaked helm: fluted skull, downward beak visor, stepped neck lames
+      const L = [loftLv(.0, .18, .19, .21), loftLv(.1, .19, .2, .215), ...ROUND(.2, .52, .19, .2, .22, { peak: .7, lean: -.03 })];
+      shell(L);
+      for (const t of [-2.2, -1.2, 1.2, 2.2, Math.PI]) ridgeV(L, t, .1, .46, .006);
+      medial(.21, .22, .3, .009, .1, Math.PI);
+      const V = [loftLv(-.06, .13, .2, .2, 2, .02, .08), loftLv(.04, .17, .21, .2, 2, .14, .03), loftLv(.16, .19, .215, .2, 2, .16), loftLv(.26, .195, .215, .2, 2, .08), loftLv(.31, .195, .21, .2, 2, .02)];
+      shell(V, st, -1.65, 1.65, 30);
+      slit(V, .3, -1.2, 1.2, .009);
+      for (const sd of [-1, 1]) { curveOn(V, [[sd * .2, .28], [sd * .4, .15], [sd * .45, .0]], .006, st, .002); rivet(V, sd * 1.5, .27, .017); }
+      for (let k = 0; k < 3; k++) { const y = .0 - k * .045; shell([loftLv(y - .05, .2 + k * .025, .21 + k * .02, .24 + k * .03), loftLv(y, .185 + k * .02, .2 + k * .02, .22 + k * .025)], st, 1.5, 4.78, 24); rivRow([loftLv(y - .05, .2 + k * .025, .21 + k * .02, .24 + k * .03), loftLv(y, .185 + k * .02, .2 + k * .02, .22 + k * .025)], y - .02, 1.8, 4.48, 7, .007); }
       break;
     }
-    case 'hk12': { // murmillo: wide brim, fish-fin crest, grille face
-      lathe([[.19, .1], [.2, .2], [.19, .3], [.165, .38], [.12, .43], [.06, .46], [0, .47]]);
-      lathe([[.19, .12], [.24, .1], [.3, .085], [.33, .075], [.335, .07]], hm, 26);
-      band(.335, .07, .012, gold);
-      halfDisc(.2, .022, hm, 0, .42, -.02); P(new THREE.TorusGeometry(.2, .01, 4, 20, Math.PI), gold, 0, .42, -.02).rotation.y = Math.PI / 2;
-      const gz = P(new THREE.SphereGeometry(.2, 18, 10, 0, Math.PI, Math.PI * .4, Math.PI * .4), hm, 0, .18, 0); gz.scale.set(1, 1.2, 1.12);
-      for (let j = 0; j < 4; j++) for (let i = -3; i <= 3; i++) surf(new THREE.SphereGeometry(.009, 5, 4), holeM, i * .14, .26 - j * .035, .222 - Math.abs(i) * .004);
-      lathe([[.2, .1], [.2, .02], [.17, -.04]], hm, 18);
+    case 'hk12': { // murmillo: broad rolled brim, tall fin curving forward, round hexagonal grille
+      const L = [loftLv(.08, .2, .2, .2), ...ROUND(.16, .48, .2, .2, .2, { peak: .1 })];
+      shell(L);
+      lathe([[.2, .1], [.26, .085], [.32, .07], [.35, .06], [.36, .045], [.355, .035]], st, 40);
+      const fin = new THREE.Shape(); fin.moveTo(-.2, .0); fin.quadraticCurveTo(-.12, .1, .04, .22); fin.quadraticCurveTo(.16, .34, .24, .44); fin.quadraticCurveTo(.12, .22, .16, .0); fin.lineTo(-.2, .0);
+      const fg = new THREE.ExtrudeGeometry(fin, { depth: .012, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 1, curveSegments: 10 }); fg.translate(0, 0, -.006); fg.rotateY(-Math.PI / 2);
+      P(fg, st, 0, .4, 0);
+      const vis = P(new THREE.SphereGeometry(.205, 24, 14, Math.PI * .15, Math.PI * .7, Math.PI * .36, Math.PI * .44), st, 0, .19, 0); vis.scale.set(1.04, 1.1, 1.12);
+      const C = 0, Yc = .2;
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const xx = (i + (j & 1) * .5) * .036, yy = j * .031; if (Math.hypot(xx, yy) > .085) continue; const a = xx / .22, s = { x: Math.sin(a) * .232, z: Math.cos(a) * .232 }; const hx = P(new THREE.CylinderGeometry(.014, .014, .01, 6).rotateX(Math.PI / 2), hole, s.x, Yc + yy, s.z - Math.abs(yy) * .15); hx.rotation.y = a; }
+      P(new THREE.TorusGeometry(.1, .008, 6, 24), st, 0, Yc, .225).scale.set(1.05, 1.05, 1);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; P(new THREE.SphereGeometry(.008, 5, 4), st, Math.cos(a) * .118, Yc + Math.sin(a) * .118, .222 - Math.abs(Math.cos(a)) * .03); }
       break;
     }
-    case 'hk13': { // infantry helm: open face, cheek guards, neck flare
-      lathe(ROUND.map(([r, y]) => [r, y * .9 + .05]));
-      lathe([[.19, .12], [.22, .09], [.27, .06], [.29, .05]], hm, 14, 0, Math.PI * .6, Math.PI * .8);
-      band(.2, .14, .025, gold, -1.1, 2.2);
-      for (const sd of [-1, 1]) { const c = P(new THREE.CylinderGeometry(.2, .19, .2, 10, 1, true, sd > 0 ? .55 : -1.4, .85), hm, 0, .08, 0); }
-      P(new THREE.CylinderGeometry(.02, .025, .06, 8), gold, 0, .52, 0); P(new THREE.SphereGeometry(.03, 8, 6), gold, 0, .56, 0);
-      rivets(.2, .14, 10, gold, -1.1, 1.1);
+    case 'hk13': { // open sallet-barbute: deep smooth shell, large shaped face opening, riveted crown band
+      const L = [loftLv(-.08, .16, .19, .23, 2), loftLv(.06, .19, .205, .23, 2), loftLv(.18, .195, .21, .22, 2), ...ROUND(.26, .5, .195, .205, .22, { peak: .2 })];
+      shell(L);
+      const op = new THREE.Shape(); op.moveTo(-.075, .07); op.quadraticCurveTo(-.09, -.06, -.02, -.1); op.lineTo(.02, -.1); op.quadraticCurveTo(.09, -.06, .075, .07); op.quadraticCurveTo(0, .1, -.075, .07);
+      const o = onS(L, new THREE.ShapeGeometry(op, 10), hole, 0, .18, .004);
+      curveOn(L, [[-.38, .25], [-.42, .14], [-.12, .08], [.12, .08], [.42, .14], [.38, .25], [0, .275], [-.38, .25]], .009, st, .004);
+      ridgeH(L, .33, -Math.PI, Math.PI, .009, 24); rivRow(L, .33, -Math.PI, Math.PI, 20, .008);
+      curveOn(L, [[1.3, -.08], [Math.PI, -.08], [4.98, -.08]], .008, st, .002);
       break;
     }
-    case 'hk14': { // Dragon: faceted snout visor with fangs, swept horns and crest
-      lathe(ROUND);
-      const sn = new THREE.LatheGeometry([[0, .26], [.06, .22], [.12, .14], [.16, .06], [.17, 0]].map(p => new V2(p[0], p[1])), 6);
-      const v = P(sn, hm, 0, .19, .03); v.rotation.set(Math.PI / 2, 0, Math.PI / 6); v.scale.set(1.1, 1, .8);
-      for (const sd of [-1, 1]) { const e = P(BOX(.09, .016, .02), holeM, sd * .06, .25, .19); e.rotation.set(-.45, sd * .5, sd * .3); const hh = P(new THREE.ConeGeometry(.03, .3, 6), hm, sd * .13, .45, -.12); hh.rotation.set(-1.0, 0, -sd * .4); }
-      for (let i = -2; i <= 2; i++) { const f = P(new THREE.ConeGeometry(.01, .05, 4), M(0xf0e8d8), i * .025, .12, .23 - Math.abs(i) * .02); f.rotation.x = Math.PI; }
-      for (let i = 0; i < 5; i++) { const s = P(new THREE.ConeGeometry(.02, .1, 4), crestM, 0, .49 - i * .025, .05 - i * .06); s.rotation.x = -.5 - i * .15; }
+    case 'hk14': { // faceted close helm with sun-ray vents
+      const L = [loftLv(-.04, .15, .19, .2, 2, .04), loftLv(.08, .185, .21, .21, 2, .05), loftLv(.2, .195, .215, .21, 2, .04), loftLv(.3, .19, .205, .21, 2, .025), loftLv(.38, .16, .17, .19, 2, .015), loftLv(.45, .1, .11, .13, 2), loftLv(.49, 0, 0, 0, 2)];
+      shell(L, st, -Math.PI, Math.PI, 12);
+      slit(L, .3, -.75, .75, .009);
+      for (let i = 0; i < 7; i++) { const a = -.9 + i * .3; const s = loftSurf(L, -.35 + Math.cos(a) * .3, .2 + Math.sin(a) * .07, .003); const m = P(BOX(.075, .01, .006), hole, s.p.x, s.p.y, s.p.z); m.lookAt(s.p.clone().add(s.n)); m.rotateZ(a); }
+      for (const t of [-1.6, -.5, .5, 1.6]) ridgeV(L, t, -.03, .38, .006);
+      ridgeH(L, .3 + .025, -1.2, 1.2, .006); medial(.2, .22, .27, .01, .2, Math.PI - .1);
+      rivRow(L, .0, -1.4, 1.4, 9, .008);
       break;
     }
-    case 'hk15': { // royal great helm with a crown
-      lathe([[.2, -.03], [.205, .1], [.205, .44], [.195, .48], [0, .485]]);
-      band(.208, .47, .045); surf(BOX(.04, .46, .02), gold, 0, .22, .208); band(.21, .3, .035, gold, -.9, 1.8);
-      for (const sd of [-1, 1]) slit(.206, .27, .11, .024, sd * .33);
-      for (const sd of [-1, 1]) holes(.206, .17, 3, 3, sd * .3, sd * .55);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const pt = P(new THREE.ConeGeometry(.025, .09, 4), gold, Math.sin(a) * .2, .53, Math.cos(a) * .2); P(new THREE.SphereGeometry(.014, 6, 4), gold, Math.sin(a) * .2, .58, Math.cos(a) * .2); P(new THREE.SphereGeometry(.014, 6, 4), i % 2 ? M(0x2040c0, { emissive: 0x081030 }) : M(0xc01818, { emissive: 0x400000 }), Math.sin(a) * .212, .47, Math.cos(a) * .212); }
-      rivets(.21, .02, 18, hm);
+    case 'hk15': { // crenellated great helm: flat top, cross strap, sight band, breathing panel, pointed chin
+      const L = [loftLv(-.06, .14, .16, .18, 4, .07), loftLv(.06, .19, .19, .2, 5, .03), loftLv(.4, .2, .2, .2, 5.5, .01), loftLv(.46, .2, .2, .2, 5.5), loftLv(.465, 0, 0, 0, 5.5)];
+      shell(L, st, -Math.PI, Math.PI, 48);
+      slit(L, .31, -.85, .85, .014);
+      const pnl = onS(L, BOX(.26, .2, .006), stD, 0, .16, .003); for (let j = 0; j < 6; j++) for (let i = -5; i <= 5; i++) onS(L, new THREE.CircleGeometry(.0055, 6), hole, i * .07, .24 - j * .03, .007);
+      ridgeV(L, 0, -.05, .46, .013); onS(L, BOX(.09, .022, .012), st, 0, .36, .008);
+      ridgeH(L, .45, -Math.PI, Math.PI, .01, 28); ridgeH(L, .36, -1.4, 1.4, .007);
+      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, s = loftSurf(L, a, .46, -.006); P(BOX(.03, .03, .03), st, s.p.x, .47, s.p.z).rotation.y = a; }
+      rivRow(L, .4, -1.4, 1.4, 8, .008);
       break;
     }
-    case 'hk16': { // burgonet: tall comb, front peak, cheek pieces, buffe with a slit
-      lathe(ROUND);
-      halfDisc(.17, .016, hm, 0, .43, -.01); P(new THREE.TorusGeometry(.17, .008, 4, 18, Math.PI), gold, 0, .43, -.01).rotation.y = Math.PI / 2;
-      lathe([[.19, .25], [.22, .23], [.26, .22]], hm, 12, 0, -Math.PI * .35, Math.PI * .7);
-      lathe([[.19, .1], [.21, .04], [.24, 0]], hm, 12, 0, Math.PI * .6, Math.PI * .8);
-      lathe([[.15, -.04], [.19, .02], [.205, .1], [.2, .2]], hm, 16, 0, -Math.PI * .5, Math.PI);
-      slit(.205, .2, .18, .018); holes(.2, .12, 2, 4, .25, .6); holes(.2, .12, 2, 4, -.6, -.25);
-      band(.2, .2, .012, gold, -1.5, 3); rivets(.2, .22, 10, gold, -1.4, 1.4);
+    case 'hk16': { // barbute with framed T opening, tall comb, flared cheeks
+      const L = [loftLv(-.08, .17, .2, .22, 2, .02), loftLv(.04, .18, .2, .21, 2, .02), ...ROUND(.2, .53, .19, .2, .21, { peak: .8 })];
+      shell(L);
+      const comb = new THREE.Shape(); comb.moveTo(-.2, 0); comb.quadraticCurveTo(-.05, .1, .14, .03); comb.lineTo(.18, 0); comb.lineTo(-.2, 0);
+      const cg = new THREE.ExtrudeGeometry(comb, { depth: .008, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 1, curveSegments: 8 }); cg.translate(0, 0, -.004); cg.rotateY(-Math.PI / 2); P(cg, st, 0, .46, -.02);
+      onS(L, BOX(.17, .04, .01), hole, 0, .25, .004); onS(L, BOX(.05, .2, .01), hole, 0, .12, .005);
+      curveOn(L, [[-.42, .22], [-.44, .275], [0, .285], [.44, .275], [.42, .22], [.13, .215], [.12, .0], [.1, -.06]], .008, st, .004);
+      curveOn(L, [[-.42, .22], [-.13, .215], [-.12, .0], [-.1, -.06]], .008, st, .004);
+      rivRow(L, -.05, .5, 5.78, 16, .008); for (const sd of [-1, 1]) rivRow(L, .245, sd * .55, sd * 1.0, 3, .008);
       break;
     }
   }
-  head.add(mergeStatic(hg));
+  const merged = mergeStatic(hg); merged.traverse(o => { if (o.isMesh) o.castShadow = true; }); head.add(merged);
+  return merged;
 }
 function makeHumanoid(cfg) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -1923,16 +2031,17 @@ function mergeStatic(obj) {
   obj.traverse(o => {
     if (!o.isMesh || !o.visible) return;
     const m = o.material, key = (m.userData.uid || '') + m.type + (m.flatShading ? 'f' : 's') + m.color.getHexString() + (m.metalness || 0).toFixed(2) + (m.roughness || 0).toFixed(2) + (m.emissive ? m.emissive.getHexString() : '') + (m.side || 0);
-    let g = groups.get(key); if (!g) groups.set(key, g = { mat: m, pos: [], nor: [] });
+    let g = groups.get(key); if (!g) groups.set(key, g = { mat: m, pos: [], nor: [], uv: [] });
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); geo.applyMatrix4(o.matrixWorld);
     if (!geo.attributes.normal) geo.computeVertexNormals();
-    g.pos.push(geo.attributes.position.array); g.nor.push(geo.attributes.normal.array);
+    g.pos.push(geo.attributes.position.array); g.nor.push(geo.attributes.normal.array); g.uv.push(geo.attributes.uv ? geo.attributes.uv.array : new Float32Array(geo.attributes.position.count * 2));
   });
   const out = new THREE.Group();
   for (const g of groups.values()) {
     const n = g.pos.reduce((s, a) => s + a.length, 0), P = new Float32Array(n), N = new Float32Array(n); let off = 0;
-    g.pos.forEach((a, i) => { P.set(a, off); N.set(g.nor[i], off); off += a.length; });
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    const UV = new Float32Array(n / 3 * 2); let uo = 0;
+    g.pos.forEach((a, i) => { P.set(a, off); N.set(g.nor[i], off); off += a.length; UV.set(g.uv[i], uo); uo += g.uv[i].length; });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
     const mesh = new THREE.Mesh(geo, g.mat); mesh.castShadow = true; mesh.receiveShadow = true; out.add(mesh);
   }
   return out;
@@ -5023,22 +5132,22 @@ function netStartGame() {
 /* =================== Armory: persistent catalog of gear bought with coins =================== */
 const ARMORY = {
   helmets: [
-    { id: 'hk1', name: 'Бацинет «Собачья морда»', desc: 'Острый клюв забрала уводит удары в сторону.', price: 120, armor: .06, bonus: 'parry' },
-    { id: 'hk2', name: 'Шипастый топфхельм', desc: 'Ведро с шипами и кольчужной бармицей. Пугает новобранцев.', price: 220, armor: .1, bonus: 'glory' },
-    { id: 'hk3', name: 'Бацинет с крестом', desc: 'Круглое забрало с крестовой прорезью, обзор шире.', price: 140, armor: .07, bonus: 'stam' },
-    { id: 'hk4', name: 'Топфхельм крестоносца', desc: 'Плоский верх, золотой обод, тяжёлый и надёжный.', price: 200, armor: .1, bonus: 'hp' },
-    { id: 'hk5', name: 'Закрытый армет', desc: 'Лицевая пластина с ребром, решётка для дыхания.', price: 180, armor: .09, bonus: 'parry' },
-    { id: 'hk6', name: 'Шлем Жнеца', desc: 'Чёрная сталь с гребнем шипов и кровавой полосой.', price: 320, armor: .11, bonus: 'glory' },
-    { id: 'hk7', name: 'Барбют', desc: 'Итальянский шлем с T-вырезом — классика дуэлянтов.', price: 90, armor: .05, bonus: 'stam' },
-    { id: 'hk8', name: 'Салад с хвостом', desc: 'Длинный назатыльник и смотровые отверстия.', price: 160, armor: .08, bonus: 'stam' },
-    { id: 'hk9', name: 'Шлем Палача короля', desc: 'Квадратный, с ликом черепа и золотыми обручами.', price: 380, armor: .12, bonus: 'glory' },
-    { id: 'hk10', name: 'Армет с решёткой', desc: 'Решётчатое забрало — ни один клинок не пройдёт.', price: 240, armor: .11, bonus: 'hp' },
-    { id: 'hk11', name: 'Шлем Зверя', desc: 'Пластины-чешуя, рога и клыки. Толпа ревёт.', price: 300, armor: .1, bonus: 'glory' },
-    { id: 'hk12', name: 'Шлем мурмиллона', desc: 'Широкие поля, гребень-плавник и решётка — шлем арены.', price: 150, armor: .08, bonus: 'glory' },
-    { id: 'hk13', name: 'Шлем пехотинца', desc: 'Открытое лицо, нащёчники. Лёгкий и дешёвый.', price: 60, armor: .04, bonus: 'stam' },
-    { id: 'hk14', name: 'Шлем Дракона', desc: 'Угловатое забрало с прорезями-клыками.', price: 280, armor: .1, bonus: 'parry' },
-    { id: 'hk15', name: 'Королевский топфхельм', desc: 'Высокий шлем с золотой короной-зубцами.', price: 420, armor: .13, bonus: 'hp' },
-    { id: 'hk16', name: 'Бургиньот', desc: 'Гребень, нащёчники и узкая T-прорезь.', price: 200, armor: .09, bonus: 'parry' },
+    { id: 'hk1', name: 'Бацинет «Свиное рыло»', desc: 'Клиновидное забрало с двойной смотровой щелью уводит удары в сторону.', price: 120, armor: .06, bonus: 'parry' },
+    { id: 'hk2', name: 'Шипастый топфхельм', desc: 'Квадратный шлем с шипами по ободу, килевым ребром и кольчужной юбкой.', price: 220, armor: .1, bonus: 'glory' },
+    { id: 'hk3', name: 'Бацинет с забралом', desc: 'Остроконечный купол, две смотровые прорези и сетка отверстий для дыхания.', price: 140, armor: .07, bonus: 'stam' },
+    { id: 'hk4', name: 'Топфхельм крестоносца', desc: 'Скруглённый верх, крестовое усиление и отверстия в виде крестов.', price: 200, armor: .1, bonus: 'hp' },
+    { id: 'hk5', name: 'Армет с решёткой', desc: 'Гребень по темени, забрало с решёткой в клёпаной рамке.', price: 180, armor: .09, bonus: 'parry' },
+    { id: 'hk6', name: 'Чёрный шлем Жнеца', desc: 'Узкий, с расширенным плоским верхом и прорезью-крестом между рёбер.', price: 320, armor: .11, bonus: 'glory' },
+    { id: 'hk7', name: 'Коринфский барбют', desc: 'Высокий гребень и Y-образный вырез лица, длинные нащёчники.', price: 90, armor: .05, bonus: 'stam' },
+    { id: 'hk8', name: 'Салад с бувигером', desc: 'Длинный хвост, круглые отдушины на забрале и выступающий подбородник.', price: 160, armor: .08, bonus: 'stam' },
+    { id: 'hk9', name: 'Шлем Палача короля', desc: 'Квадратный капюшон с острыми углами, глаза-кресты и кольчуга.', price: 380, armor: .12, bonus: 'glory' },
+    { id: 'hk10', name: 'Закрытый шлем', desc: 'Гребень, смотровая щель и решётка отверстий на забрале, ламы горжета.', price: 240, armor: .11, bonus: 'hp' },
+    { id: 'hk11', name: 'Готический клюв', desc: 'Рифлёный купол, забрало-клюв и ступенчатые ламы шеи.', price: 300, armor: .1, bonus: 'glory' },
+    { id: 'hk12', name: 'Шлем мурмиллона', desc: 'Широкие поля, гребень-рог и круглая шестигранная решётка.', price: 150, armor: .08, bonus: 'glory' },
+    { id: 'hk13', name: 'Открытый салад', desc: 'Глубокая чаша, фигурный вырез лица и клёпаный обод.', price: 60, armor: .04, bonus: 'stam' },
+    { id: 'hk14', name: 'Гранёный шлем «Солнце»', desc: 'Тёмная сталь гранями и лучевые прорези на забрале.', price: 280, armor: .1, bonus: 'parry' },
+    { id: 'hk15', name: 'Зубчатый топфхельм', desc: 'Плоский верх с зубцами, крестовый ремень и дыхательная панель.', price: 420, armor: .13, bonus: 'hp' },
+    { id: 'hk16', name: 'Барбют с Т-вырезом', desc: 'Т-вырез в рамке, гребень на темени и расходящиеся нащёчники.', price: 200, armor: .09, bonus: 'parry' },
   ],
   armors: [
     { id: 'a_leather', name: 'Кожаный панцирь', desc: 'Лёгкая варёная кожа, ремни и пряжки.', price: 80, armor: .05, speed: 1, look: { chest: 'strap', pteruges: true } },
@@ -5120,6 +5229,7 @@ function thumbRenderer() {
 function itemObject(tab, it) {
   if (tab === 'weapons') { const g = buildWeapon(it.w, M(0xb8a888, { metalness: .45, roughness: .35 }), M(0x4a301b), M(0xd8dadc, { metalness: .45, roughness: .3 })); g.rotation.set(0, 0, 0); const holder = new THREE.Group(); g.rotation.x = -Math.PI / 2; holder.add(g); holder.rotation.z = -.6; return holder; }
   if (tab === 'shields') return buildShield(it.s, M(0x8c1f14), M(0xc8a052, { metalness: .45, roughness: .35 }));
+  if (tab === 'helmets') { const g = new THREE.Group(); buildCatalogHelmet(it.id, g); g.rotation.y = .08; g.rotation.x = .12; const w = new THREE.Group(); w.add(g); return w; }
   const look = tab === 'helmets' ? { helmet: it.id, skin: 0xc8905f, metal: 0xb4b8be, crest: 0xb3261a, chest: 'skin' } : Object.assign({ helmet: 'band', skin: 0xc8905f, cloth: 0x8c1f14, metal: 0xb4b8be, crest: 0xb3261a }, it.look);
   return makeHumanoid(look).root;
 }
@@ -5128,7 +5238,7 @@ function itemThumb(tab, it) {
   const r = thumbRenderer(); r.setSize(160, 160, false);
   const obj = itemObject(tab, it); r.scene.add(obj); obj.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new V3()), sz = box.getSize(new V3());
-  if (tab === 'helmets') { c.y = 1.9; sz.set(.62, .62, .62); }
+  if (tab === 'helmets') sz.multiplyScalar(.95);
   const dist = Math.max(sz.x, sz.y, sz.z) * 2.1 + .2;
   r.cam.position.set(c.x + dist * .55, c.y + dist * .18, c.z + dist * .85); r.cam.lookAt(c);
   r.render(r.scene, r.cam);
