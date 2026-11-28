@@ -326,11 +326,11 @@
   <div class="tablet wide">
     <div class="eyebrow">Ludus Magnus · Рим</div>
     <h1 class="title">Песок <em>Арены</em></h1>
-    <p class="lede">Выбери одного из двадцати семи героев, собери отряд из воинов и зверей, перевязывай раны и одолей семь мифических боссов. Толпа любит смелых — и бросает им дары.</p>
-    <div class="section-h"><span>Выбери героя</span><b id="heroCount"></b></div>
-    <div class="hero-detail" id="heroDetail"></div>
+    <p class="lede">Купи в оружейной шлем, доспех, меч и щит, собери отряд из воинов и зверей, перевязывай раны и одолей семь мифических боссов. Толпа любит смелых — и бросает им дары.</p>
+    <div class="section-h" hidden><span>Выбери героя</span><b id="heroCount"></b></div>
+    <div class="hero-detail" id="heroDetail" hidden></div>
     <div class="arm-entry"><button class="cta alt" id="armOpen" type="button">Оружейная — шлемы, доспехи, оружие</button><span class="gold" id="menuCoins"></span></div>
-    <div class="heroes" id="classCards"></div>
+    <div class="heroes" id="classCards" hidden></div>
     <div class="section-h"><span>Мультиплеер по коду</span></div>
     <div class="mp" id="mpBox">
       <p class="lede" id="mpUnavail" style="font-size:14px">Мультиплеер работает, когда игра открыта по ссылке claude.ai и вы оба вошли в аккаунт с доступом к ней (поделись страницей через меню «Поделиться»). В скачанном файле он недоступен.</p>
@@ -973,11 +973,129 @@ const THRUST = ['spear', 'trident', 'lance', 'rapier'];
 const BLUNT = ['club', 'tree', 'mace', 'hammer', 'staff'];
 const TWOH = ['labrys', 'tree', 'greatsword', 'halberd', 'hammer', 'exaxe', 'staff'];
 
+/* ---- detailed blades: extruded with bevelled edges (diamond cross-section) ---- */
+function bladeGeo(len, w, th, tipL, o = {}) {
+  const hw = w / 2, hc = hw * .28, b = hw - hc, s = new THREE.Shape(), tp = o.taper === undefined ? .8 : o.taper, lf = o.leaf || 0;
+  s.moveTo(-hc, 0);
+  if (lf) s.quadraticCurveTo(-hc * (1 + lf * 2.2), (len - tipL) * .62, -hc * tp, len - tipL); else s.lineTo(-hc * tp, len - tipL);
+  s.lineTo(0, len - b * .6);
+  if (lf) { s.lineTo(hc * tp, len - tipL); s.quadraticCurveTo(hc * (1 + lf * 2.2), (len - tipL) * .62, hc, 0); } else s.lineTo(hc * tp, len - tipL);
+  s.lineTo(hc, 0);
+  const d = th * .2, geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: th * .4, bevelSize: b, bevelSegments: 1, curveSegments: 6 });
+  geo.translate(0, 0, -d / 2); geo.rotateX(Math.PI / 2);
+  return geo;
+}
+function curvedBladeGeo(len, w, th, curve, o = {}) {
+  const N = 14, L = [], R = [], hw = w / 2, hc = hw * .3, b = hw - hc;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, cx = curve * t * t, cy = len * t, k = t < .86 ? 1 - t * .15 : (1 - t) / .14 * .87;
+    const back = o.edgeDown ? -1 : 1;
+    L.push(new THREE.Vector2(cx - hc * k * (t < .86 ? 1 : .4), cy)); R.push(new THREE.Vector2(cx + hc * Math.max(k, t < .86 ? 0 : .02), cy));
+  }
+  const s = new THREE.Shape([...L, ...R.reverse()]);
+  const d = th * .2, geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: th * .4, bevelSize: b, bevelSegments: 1, curveSegments: 4 });
+  geo.translate(0, 0, -d / 2); geo.rotateX(Math.PI / 2);
+  return geo;
+}
+// merge the direct mesh children of a model group into a few meshes, keeping its helper nodes
+function mergeKeep(g) {
+  const tmp = new THREE.Group(), meshes = g.children.filter(c => c.isMesh);
+  if (meshes.length < 4) return g;
+  for (const m of meshes) { g.remove(m); tmp.add(m); }
+  const merged = mergeStatic(tmp); for (const m of [...merged.children]) g.add(m);
+  return g;
+}
 function buildWeapon(kind, metal, wood, glowMat) {
   const g = new THREE.Group(), ud = g.userData;
   ud.kind = kind; ud.base = new THREE.Object3D(); ud.tip = new THREE.Object3D(); g.add(ud.base, ud.tip);
   const X = Math.PI / 2;
-  if (kind === 'sword') {
+  glowMat.userData.uid = glowMat.uuid;
+  const goldM = M(0xd8b060, { metalness: .45, roughness: .25 }), leatherM = M(0x3a2414), fullerM = M(0x3e444c, { metalness: .45, roughness: .3 });
+  const ring = (r, t, z, mat) => part(new THREE.TorusGeometry(r, t, 4, 10), mat, g, 0, 0, z);
+  const wrap = (z0, z1, r, mat) => { part(CYL(r, r, z1 - z0, 8), mat, g, 0, 0, (z0 + z1) / 2).rotation.x = X; for (let z = z0 + .02; z < z1 - .01; z += .03) ring(r, .006, z, mat === leatherM ? M(0x241408) : leatherM); };
+  const quillon = (len, r, z, mat, droop = 0) => { for (const sd of [-1, 1]) { const q = part(new THREE.CylinderGeometry(r * .7, r, len, 6), mat, g, sd * len / 2, 0, z + droop * .5); q.rotation.z = Math.PI / 2; q.rotation.y = -sd * droop * 2; part(new THREE.SphereGeometry(r * 1.25, 6, 5), mat, g, sd * len, 0, z + droop); } part(BOX(r * 2.6, r * 2.4, r * 3.2), mat, g, 0, 0, z); };
+  const DETAILED = ['sword', 'longsword', 'greatsword', 'darksword', 'katana', 'rapier', 'sica', 'dagger', 'axe', 'mace'];
+  if (DETAILED.includes(kind)) {
+    if (kind === 'sword') { // gladius: leaf blade, bone guard, ribbed grip, ball pommel
+      const bone = M(0xe8dcc0, { roughness: .6 });
+      part(bladeGeo(.7, .078, .02, .14, { leaf: .12, taper: .7 }), glowMat, g, 0, 0, .16);
+      part(BOX(.012, .022, .4), fullerM, g, 0, 0, .4);
+      const gd = part(new THREE.SphereGeometry(.07, 10, 6), bone, g, 0, 0, .13); gd.scale.set(1.25, .55, .45);
+      part(BOX(.1, .03, .014), goldM, g, 0, 0, .16);
+      part(CYL(.024, .026, .19, 8), bone, g, 0, 0, .01).rotation.x = X; for (let i = 0; i < 4; i++) ring(.026, .007, -.07 + i * .05, bone);
+      const pm = part(new THREE.SphereGeometry(.05, 10, 7), bone, g, 0, 0, -.12); pm.scale.set(1.2, .8, .8); part(new THREE.SphereGeometry(.014, 6, 4), goldM, g, 0, 0, -.17);
+      ud.reach = 1.95; ud.base.position.z = .2; ud.tip.position.z = .9;
+    } else if (kind === 'longsword') { // knightly sword: fuller, drooping cross, wheel pommel
+      part(bladeGeo(1.25, .074, .022, .18, { taper: .62 }), glowMat, g, 0, 0, .19);
+      part(BOX(.014, .024, .9), fullerM, g, 0, 0, .66);
+      quillon(.24, .016, .15, metal, .03); part(BOX(.03, .03, .05), goldM, g, 0, 0, .19);
+      wrap(-.2, .12, .022, leatherM);
+      const wh = part(CYL(.055, .055, .03, 14), metal, g, 0, 0, -.24); wh.rotation.z = X; const wc = part(CYL(.025, .025, .036, 10), goldM, g, 0, 0, -.24); wc.rotation.z = X;
+      ud.reach = 2.55; ud.base.position.z = .25; ud.tip.position.z = 1.48;
+    } else if (kind === 'greatsword') { // zweihander: ricasso, parrying lugs, long grip
+      part(bladeGeo(1.32, .1, .026, .2, { taper: .65 }), glowMat, g, 0, 0, .34);
+      part(BOX(.018, .03, 1.0), fullerM, g, 0, 0, .86);
+      for (const sd of [-1, 1]) { const l = part(new THREE.ConeGeometry(.018, .07, 5), metal, g, sd * .06, 0, .44); l.rotation.z = -sd * X; }
+      quillon(.28, .02, .3, metal, .05);
+      wrap(-.15, .27, .025, leatherM); part(CYL(.03, .03, .04, 8), goldM, g, 0, 0, .06).rotation.x = X;
+      const pm = part(new THREE.SphereGeometry(.05, 10, 7), metal, g, 0, 0, -.2); pm.scale.set(1, 1, 1.4); part(new THREE.ConeGeometry(.02, .05, 6), metal, g, 0, 0, -.27).rotation.x = -X;
+      ud.reach = 2.7; ud.base.position.z = .35; ud.tip.position.z = 1.62;
+    } else if (kind === 'darksword') { // black blade with a burning violet fuller
+      const dm = M(0x1a1420, { metalness: .45, roughness: .25, emissive: 0x2a0030 });
+      part(bladeGeo(1.2, .1, .026, .22, { taper: .55 }), dm, g, 0, 0, .3);
+      part(BOX(.016, .03, 1.0), glowMat, g, 0, 0, .8);
+      for (const sd of [-1, 1]) { const w2 = part(new THREE.ConeGeometry(.03, .26, 4), dm, g, sd * .13, 0, .3); w2.rotation.z = -sd * (X + .35); }
+      part(BOX(.1, .06, .07), dm, g, 0, 0, .27); part(new THREE.SphereGeometry(.026, 6, 4), M(0xb040ff, { emissive: 0x6010a0 }), g, 0, .03, .27);
+      wrap(-.15, .23, .024, M(0x201420));
+      part(new THREE.OctahedronGeometry(.05, 0), dm, g, 0, 0, -.2);
+      ud.reach = 2.6; ud.base.position.z = .35; ud.tip.position.z = 1.45;
+    } else if (kind === 'katana') {
+      const wrapM = M(0x16161c), bm = M(0xeef4ff, { metalness: .45, roughness: .12, emissive: 0x1a2a3a });
+      const kb = curvedBladeGeo(1.04, .062, .02, .1); kb.rotateZ(X); part(kb, bm, g, 0, 0, .17);
+      const hamon = curvedBladeGeo(1.0, .008, .022, .1); hamon.rotateZ(X); part(hamon, M(0xffffff, { emissive: 0x8899aa }), g, 0, -.014, .18);
+      part(CYL(.024, .026, .32, 8), wrapM, g, 0, 0, -.02).rotation.x = X;
+      for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) { const d = part(BOX(.052, .012, .022), M(0xe8e0d0), g, 0, 0, -.15 + i * .06); d.rotation.set(0, sd * .7, Math.PI / 4); }
+      const ts = part(CYL(.085, .085, .014, 8), M(0x2a2a2e, { metalness: .45 }), g, 0, 0, .155); ts.rotation.x = X; part(new THREE.TorusGeometry(.085, .006, 4, 16), goldM, g, 0, 0, .155);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; const h = part(CYL(.014, .014, .02, 5), M(0x0a0a0c), g, Math.cos(a) * .05, Math.sin(a) * .05, .155); h.rotation.x = X; }
+      part(BOX(.03, .07, .05), goldM, g, 0, 0, .185); part(CYL(.028, .028, .03, 8), goldM, g, 0, 0, -.19).rotation.x = X;
+      ud.reach = 2.3; ud.base.position.z = .2; ud.tip.position.set(0, .07, 1.2);
+    } else if (kind === 'rapier') { // swept hilt rapier
+      part(bladeGeo(1.08, .026, .016, .1, { taper: .7 }), glowMat, g, 0, 0, .14);
+      const kb = part(new THREE.TorusGeometry(.085, .007, 4, 14, Math.PI), metal, g, 0, -.045, .02); kb.rotation.set(0, X, 0);
+      for (const z of [.1, .13]) { const r2 = part(new THREE.TorusGeometry(.055, .006, 4, 14), metal, g, 0, 0, z); r2.rotation.y = X; }
+      part(new THREE.TorusGeometry(.04, .006, 4, 12), metal, g, 0, 0, .13);
+      quillon(.26, .009, .12, metal, -.04);
+      wrap(-.08, .1, .016, M(0x3a3a40, { metalness: .4 }));
+      part(new THREE.SphereGeometry(.03, 8, 6), metal, g, 0, 0, -.11).scale.set(1, 1, 1.3);
+      ud.reach = 2.3; ud.base.position.z = .2; ud.tip.position.z = 1.15;
+    } else if (kind === 'sica') { // thracian curved blade, edge on the inside
+      const sb = curvedBladeGeo(.66, .07, .02, -.2); sb.rotateZ(X); part(sb, glowMat, g, 0, 0, .14);
+      part(BOX(.15, .035, .035), goldM, g, 0, 0, .12); for (const sd of [-1, 1]) part(new THREE.SphereGeometry(.022, 6, 4), goldM, g, sd * .08, 0, .12);
+      wrap(-.08, .1, .022, leatherM); part(new THREE.SphereGeometry(.035, 8, 6), goldM, g, 0, 0, -.11);
+      ud.reach = 1.9; ud.base.position.z = .15; ud.tip.position.set(0, -.15, .84);
+    } else if (kind === 'dagger') {
+      const venom = M(0x9ad070, { metalness: .45, roughness: .25, emissive: 0x1a4a10 });
+      part(bladeGeo(.33, .055, .016, .1, { leaf: .1, taper: .7 }), venom, g, 0, 0, .1);
+      part(BOX(.008, .018, .18), M(0x2a5a18, { emissive: 0x0a3a08 }), g, 0, 0, .2);
+      quillon(.12, .01, .085, metal, .02);
+      wrap(-.06, .07, .018, M(0x2a1a10)); part(new THREE.SphereGeometry(.024, 6, 5), metal, g, 0, 0, -.08);
+      ud.reach = 1.55; ud.base.position.z = .1; ud.tip.position.z = .46;
+    } else if (kind === 'axe') { // bearded axe with a langet-bound haft
+      part(CYL(.028, .032, 1.05, 8), wood, g, 0, 0, .3).rotation.x = X;
+      const s2 = new THREE.Shape(); s2.moveTo(0, -.05); s2.lineTo(.08, -.07); s2.quadraticCurveTo(.2, -.16, .3, -.22); s2.quadraticCurveTo(.36, 0, .3, .22); s2.quadraticCurveTo(.18, .14, .08, .07); s2.lineTo(0, .05); s2.lineTo(0, -.05);
+      const ag = new THREE.ExtrudeGeometry(s2, { depth: .012, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 1, curveSegments: 6 }); ag.translate(0, 0, -.006); ag.rotateY(-X); ag.rotateX(-X);
+      part(ag, glowMat, g, 0, .0, .76);
+      part(BOX(.06, .08, .1), metal, g, 0, -.02, .76); for (const z of [.6, .66]) ring(.034, .008, z, metal);
+      part(CYL(.034, .03, .05, 8), metal, g, 0, 0, -.2).rotation.x = X;
+      ud.reach = 2.25; ud.base.position.z = .4; ud.tip.position.set(0, .32, .8);
+    } else if (kind === 'mace') { // flanged mace
+      part(CYL(.024, .028, .8, 8), metal, g, 0, 0, .25).rotation.x = X;
+      wrap(-.12, .08, .03, leatherM);
+      for (let i = 0; i < 7; i++) { const s3 = new THREE.Shape(); s3.moveTo(0, 0); s3.lineTo(.07, .02); s3.quadraticCurveTo(.1, .1, .05, .2); s3.lineTo(0, .2); const fg = new THREE.ExtrudeGeometry(s3, { depth: .01, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 1, curveSegments: 4 }); fg.translate(0, 0, -.005); fg.rotateX(X); const f = part(fg, glowMat, g, 0, 0, .56); f.rotation.z = i / 7 * TAU; }
+      part(new THREE.SphereGeometry(.04, 8, 6), metal, g, 0, 0, .78); part(CYL(.034, .034, .03, 8), goldM, g, 0, 0, .55).rotation.x = X;
+      ud.reach = 2.0; ud.blunt = true; ud.base.position.z = .3; ud.tip.position.z = .72;
+    }
+  } else if (kind === 'sword') {
     part(BOX(.05, .05, .2), wood, g); part(BOX(.22, .05, .06), metal, g, 0, 0, .12);
     part(BOX(.075, .02, .66), glowMat, g, 0, 0, .48); part(new THREE.ConeGeometry(.038, .12, 4), glowMat, g, 0, 0, .86).rotation.x = X;
     part(new THREE.SphereGeometry(.045, 8, 6), M(0xd8b060, { metalness: .9, roughness: .25 }), g, 0, 0, -.12);
@@ -1097,41 +1215,80 @@ function buildWeapon(kind, metal, wood, glowMat) {
     part(arcGeo, glowMat, g, 0, .02, 0); part(BOX(.008, .008, 1.0), M(0xeeeeee), g, 0, .02, 0);
     ud.reach = 1.4; ud.noTrail = true;
   }
+  mergeKeep(g);
   if (ud.thrust) g.rotation.x = X;
   return g;
 }
 function buildShield(kind, paint, metal) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), X = Math.PI / 2;
+  const goldM = M(0xd8b060, { metalness: .45, roughness: .28 }), woodB = M(0x6a4a2c), strap = M(0x3a2414), cream = M(0xe8dcc0);
+  const P = (geo, mat, x = 0, y = 0, z = 0) => part(geo, mat, g, x, y, z);
+  const DS = m => { const c = m.clone(); c.side = THREE.DoubleSide; return c; };
+  const rivetRing = (r, n, z, mat = metal) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; P(new THREE.SphereGeometry(.012, 5, 4), mat, Math.cos(a) * r, Math.sin(a) * r, z); } };
+  const backGrip = (w = .2) => { P(BOX(w, .035, .03), woodB, 0, 0, -.06); for (const y of [-.12, .12]) P(BOX(.26, .045, .012), strap, -.02, y, -.035); for (const sd of [-1, 1]) for (const y of [-.12, .12]) P(new THREE.SphereGeometry(.01, 4, 3), metal, -.02 + sd * .13, y, -.03); };
+  const dishGeo = (r, h) => { const geo = new THREE.LatheGeometry([[0, h], [r * .5, h * .8], [r * .85, h * .35], [r, 0]].map(p => new THREE.Vector2(p[0], p[1])), 28); geo.rotateX(X); return geo; };
   if (kind === 'round' || kind === 'parmula') {
     const r = kind === 'parmula' ? .27 : .38;
-    part(CYL(r, r, .05, 14), paint, g).rotation.x = Math.PI / 2;
-    part(new THREE.SphereGeometry(.08, 8, 6, 0, TAU, 0, Math.PI / 2), metal, g, 0, 0, .03).rotation.x = Math.PI / 2;
-    part(new THREE.TorusGeometry(r, .025, 4, 18), metal, g);
+    P(CYL(r, r, .03, 28), woodB, 0, 0, -.015).rotation.x = X;
+    for (let q = 0; q < 4; q++) { const seg = new THREE.LatheGeometry([[0, .03], [r * .5, .024], [r * .85, .012], [r * .97, .002]].map(p => new THREE.Vector2(p[0], p[1])), 8, q * X, X); seg.rotateX(X); P(seg, DS(q % 2 ? cream : paint)); }
+    P(new THREE.TorusGeometry(r, .022, 5, 32), kind === 'parmula' ? goldM : metal);
+    P(CYL(.11, .11, .012, 18), metal, 0, 0, .03).rotation.x = X;
+    P(new THREE.SphereGeometry(.085, 14, 8, 0, TAU, 0, X), metal, 0, 0, .032).rotation.x = X;
+    P(new THREE.SphereGeometry(.018, 6, 4), goldM, 0, 0, .118);
+    rivetRing(.1, 8, .04); rivetRing(r - .035, 18, .012);
+    backGrip(.22);
   } else if (kind === 'hoplon') {
-    part(CYL(.48, .48, .06, 18), metal, g).rotation.x = Math.PI / 2;
-    part(CYL(.36, .36, .07, 18), paint, g).rotation.x = Math.PI / 2;
-    for (let i = 0; i < 3; i++) { const l = part(BOX(.06, .3, .02), metal, g, 0, 0, .045); l.rotation.z = i / 3 * Math.PI; }
+    P(dishGeo(.48, .1), DS(metal), 0, 0, -.02);
+    P(dishGeo(.4, .085), DS(paint), 0, 0, .0);
+    P(new THREE.TorusGeometry(.47, .035, 6, 36), metal, 0, 0, -.015);
+    P(CYL(.46, .46, .02, 28), M(0x7a5232), 0, 0, -.035).rotation.x = X;
+    const lam = new THREE.Shape(); lam.moveTo(-.16, -.18); lam.lineTo(-.1, -.18); lam.lineTo(0, .08); lam.lineTo(.1, -.18); lam.lineTo(.16, -.18); lam.lineTo(.03, .18); lam.lineTo(-.03, .18);
+    P(new THREE.ExtrudeGeometry(lam, { depth: .012, bevelEnabled: false }), goldM, 0, 0, .08);
+    rivetRing(.43, 24, .03, goldM);
+    P(BOX(.06, .14, .03), metal, 0, 0, -.06); P(BOX(.3, .03, .02), strap, -.2, 0, -.05);
   } else if (kind === 'royal') {
-    const face = M(0xd8dce2, { metalness: .85, roughness: .26 }), gold = M(0xe0b860, { metalness: .9, roughness: .22 });
-    part(BOX(.56, .56, .05), face, g, 0, .12, 0);
-    const tip = part(new THREE.CylinderGeometry(.395, .02, .52, 4), face, g, 0, -.38, 0); tip.rotation.y = Math.PI / 4; tip.scale.set(1, 1, .13);
-    part(BOX(.6, .045, .07), gold, g, 0, .41, 0); for (const sd of [-1, 1]) { part(BOX(.045, .56, .07), gold, g, sd * .29, .12, 0); const e = part(BOX(.045, .44, .07), gold, g, sd * .15, -.36, 0); e.rotation.z = sd * .55; }
-    part(BOX(.3, .26, .02), M(0x6a1414), g, 0, .1, .03);
-    part(BOX(.2, .05, .02), gold, g, 0, .03, .045);
-    for (let i = -1; i <= 1; i++) part(new THREE.ConeGeometry(.03, .1, 4), gold, g, i * .08, .1, .045);
-    part(new THREE.SphereGeometry(.025, 6, 4), M(0x2040c0, { emissive: 0x081030 }), g, 0, .04, .06);
+    const face = M(0xd8dce2, { metalness: .45, roughness: .26 });
+    const sh = new THREE.Shape(); sh.moveTo(-.3, .42); sh.lineTo(.3, .42); sh.lineTo(.3, .05); sh.quadraticCurveTo(.28, -.4, 0, -.66); sh.quadraticCurveTo(-.28, -.4, -.3, .05);
+    const body = new THREE.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, curveSegments: 10 }); body.translate(0, 0, -.015);
+    P(body, face);
+    const inner = new THREE.Shape(); inner.moveTo(-.24, .36); inner.lineTo(.24, .36); inner.lineTo(.24, .05); inner.quadraticCurveTo(.22, -.33, 0, -.56); inner.quadraticCurveTo(-.22, -.33, -.24, .05);
+    P(new THREE.ExtrudeGeometry(inner, { depth: .01, bevelEnabled: false, curveSegments: 10 }), M(0x6a1414), 0, 0, .028);
+    const pts = sh.getPoints(8); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = a.distanceTo(b); if (len < .001) continue; const s = P(BOX(len + .01, .03, .02), goldM, (a.x + b.x) / 2, (a.y + b.y) / 2, .03); s.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); }
+    P(BOX(.03, .78, .016), goldM, 0, -.08, .04); P(BOX(.4, .03, .016), goldM, 0, .12, .04);
+    P(BOX(.2, .05, .02), goldM, 0, .3, .045); for (let i = -1; i <= 1; i++) P(new THREE.ConeGeometry(.03, .1, 4), goldM, i * .08, .37, .045);
+    P(new THREE.SphereGeometry(.035, 8, 6), M(0x2040c0, { emissive: 0x081030 }), 0, .12, .055);
+    backGrip(.24);
   } else if (kind === 'heater') {
-    part(BOX(.5, .5, .05), paint, g, 0, .12, 0);
-    const tip = part(new THREE.CylinderGeometry(.35, .02, .45, 4), paint, g, 0, -.32, 0); tip.rotation.y = Math.PI / 4; tip.scale.set(1, 1, .14);
-    part(BOX(.54, .04, .07), metal, g, 0, .37, 0); part(BOX(.05, .7, .065), M(0xd4a84a, { metalness: .7 }), g, 0, .0, .005); part(BOX(.36, .05, .065), M(0xd4a84a, { metalness: .7 }), g, 0, .12, .005);
+    const sh = new THREE.Shape(); sh.moveTo(-.27, .38); sh.lineTo(.27, .38); sh.lineTo(.27, .02); sh.quadraticCurveTo(.25, -.36, 0, -.56); sh.quadraticCurveTo(-.25, -.36, -.27, .02);
+    const body = new THREE.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelThickness: .01, bevelSize: .01, bevelSegments: 1, curveSegments: 10 }); body.translate(0, 0, -.015);
+    P(body, paint);
+    const half = new THREE.Shape(); half.moveTo(0, .38); half.lineTo(.27, .38); half.lineTo(.27, .02); half.quadraticCurveTo(.25, -.36, 0, -.56);
+    P(new THREE.ExtrudeGeometry(half, { depth: .006, bevelEnabled: false, curveSegments: 10 }), cream, 0, 0, .026);
+    for (const sd of [-1, 1]) { const c = P(BOX(.36, .06, .014), goldM, sd * .11, -.06, .036); c.rotation.z = sd * .62; }
+    const pts = sh.getPoints(8); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = a.distanceTo(b); if (len < .001) continue; const s = P(BOX(len + .01, .028, .05), metal, (a.x + b.x) / 2, (a.y + b.y) / 2, 0); s.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); }
+    for (let i = 0; i < 5; i++) P(new THREE.SphereGeometry(.012, 5, 4), metal, -.2 + i * .1, .35, .03);
+    backGrip(.22);
   } else if (kind === 'scutum') {
-    part(BOX(.62, .98, .06), paint, g);
-    part(BOX(.66, .05, .08), metal, g, 0, .47, 0); part(BOX(.66, .05, .08), metal, g, 0, -.47, 0);
-    part(new THREE.SphereGeometry(.1, 8, 6, 0, TAU, 0, Math.PI / 2), metal, g, 0, 0, .03).rotation.x = Math.PI / 2;
-    part(BOX(.05, .8, .07), metal, g, 0, 0, .01);
-    for (const s of [-1, 1]) { const w = part(BOX(.18, .05, .07), metal, g, s * .17, .25, .005); w.rotation.z = s * .5; }
+    const R = .55, th = .58, H = .98;
+    const front = new THREE.CylinderGeometry(R, R, H, 20, 1, true, -th, th * 2); front.translate(0, 0, -R);
+    const pm = paint.clone(); pm.side = THREE.DoubleSide; P(front, pm);
+    const back = new THREE.CylinderGeometry(R - .03, R - .03, H, 14, 1, true, -th, th * 2); back.translate(0, 0, -R);
+    const wb = woodB.clone(); wb.side = THREE.DoubleSide; P(back, wb);
+    for (const y of [-H / 2, H / 2]) { const rim = new THREE.CylinderGeometry(R + .005, R + .005, .04, 20, 1, true, -th, th * 2); rim.translate(0, y, -R); const mm = metal.clone(); mm.side = THREE.DoubleSide; P(rim, mm); }
+    for (const sd of [-1, 1]) { const e = P(BOX(.035, H + .02, .045), metal, Math.sin(th) * R * sd, 0, Math.cos(th) * R - R - .012); e.rotation.y = sd * th; }
+    const gold2 = goldM.clone(); gold2.side = THREE.DoubleSide;
+    for (const y of [-.4, .4]) { const ln = new THREE.CylinderGeometry(R + .004, R + .004, .02, 20, 1, true, -th * .86, th * 1.72); ln.translate(0, y, -R); P(ln, gold2); }
+    for (const sd of [-1, 1]) { const vl = P(BOX(.02, .8, .01), goldM, Math.sin(th * .86) * (R + .004) * sd, 0, Math.cos(th * .86) * (R + .004) - R); vl.rotation.y = sd * th * .86; }
+    // eagle wings & thunderbolts
+    for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) { const a = sd * (.16 + k * .085), w = P(BOX(.05, .11 - k * .015, .01), goldM, Math.sin(a) * (R + .005), .13 + k * .035, Math.cos(a) * (R + .005) - R); w.rotation.set(0, a, sd * (.5 + k * .18)); }
+    for (const sd of [-1, 1]) for (const yy of [-1, 1]) { const a = sd * .24, b2 = P(BOX(.022, .2, .01), goldM, Math.sin(a) * (R + .005), yy * .24, Math.cos(a) * (R + .005) - R); b2.rotation.set(0, a, sd * yy * .5); }
+    P(BOX(.62, .04, .02), metal, 0, 0, .005).scale.set(.95, 1, 1);
+    P(CYL(.12, .12, .02, 18), metal, 0, 0, .012).rotation.x = X;
+    P(new THREE.SphereGeometry(.095, 14, 8, 0, TAU, 0, X), metal, 0, 0, .015).rotation.x = X;
+    rivetRing(.105, 8, .025, goldM);
+    P(BOX(.2, .04, .035), woodB, 0, 0, -.06); for (const y of [-.14, .14]) P(BOX(.3, .045, .012), strap, 0, y, -.04);
   }
-  return g;
+  return mergeKeep(g);
 }
 function addCape(m, color) {
   if (m.cape) return;
@@ -1168,28 +1325,186 @@ function addPlate(m, metal, gold, leather, dark) {
   });
 }
 function buildCatalogHelmet(H, head, metal, dark, crestM) {
-  const S = (r, w = 12, h = 8) => new THREE.SphereGeometry(r, w, h);
-  const mail = M(0x5c6066, { metalness: .45, roughness: .55 });
-  const dome = (r = .175, y = .25, sy = 1.15) => { const d = part(S(r), metal, head, 0, y, 0); d.scale.set(1, sy, 1.05); return d; };
-  const slit = (w, y, z = .17, h = .025) => part(BOX(w, h, .02), dark, head, 0, y, z);
+  const hg = new THREE.Group(), V2 = THREE.Vector2;
+  const hm = metal.clone(); hm.side = THREE.DoubleSide; hm.flatShading = false;
+  const mail = M(0x6a6e74, { metalness: .45, roughness: .55, side: THREE.DoubleSide });
+  const gold = M(0xd4a84a, { metalness: .45, roughness: .28, side: THREE.DoubleSide, flatShading: false });
+  const holeM = M(0x0a0a0c, { roughness: 1 });
+  const P = (geo, mat, x = 0, y = 0, z = 0) => part(geo, mat, hg, x, y, z);
+  const lathe = (pts, mat = hm, seg = 22, y = 0, p0 = 0, pl = TAU) => P(new THREE.LatheGeometry(pts.map(p => new V2(p[0], p[1])), seg, p0, pl), mat, 0, y, 0);
+  // place a piece on a vertical surface of radius r at azimuth a (0 = straight forward)
+  const surf = (geo, mat, a, y, r) => { const m = P(geo, mat, Math.sin(a) * r, y, Math.cos(a) * r); m.rotation.y = a; return m; };
+  const band = (r, y, h, mat = gold, p0 = 0, pl = TAU) => P(new THREE.CylinderGeometry(r, r, h, 24, 1, true, p0, pl), mat, 0, y, 0);
+  const rivets = (r, y, n, mat = gold, a0 = 0, a1 = TAU) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + .5) / n; P(new THREE.SphereGeometry(.009, 5, 4), mat, Math.sin(a) * r, y, Math.cos(a) * r); } };
+  const holes = (r, y0, rows, cols, a0, a1, dy = .028) => { for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = a0 + (a1 - a0) * (cols > 1 ? i / (cols - 1) : .5); surf(new THREE.CylinderGeometry(.007, .007, .012, 5).rotateX(Math.PI / 2), holeM, a, y0 - j * dy, r + .002); } };
+  const slit = (r, y, w, h, a = 0) => surf(BOX(w, h, .014), holeM, a, y, r + .003);
+  const aventail = (r0 = .19, y0 = .05) => lathe([[r0, y0], [r0 + .02, y0 - .06], [r0 + .05, y0 - .13], [r0 + .09, y0 - .19], [r0 + .1, y0 - .2]], mail, 18);
+  const ROUND = [[.192, .04], [.197, .14], [.194, .23], [.183, .31], [.16, .38], [.12, .44], [.066, .475], [0, .487]];
+  const POINT = [[.19, .06], [.196, .15], [.192, .25], [.174, .33], [.14, .41], [.095, .48], [.045, .54], [.012, .575], [0, .58]];
+  const GREAT = [[.205, -.02], [.207, .1], [.205, .3], [.2, .38], [.185, .425], [.15, .45], [0, .46]];
+  const halfDisc = (r, th, mat, x, y, z) => { const d = P(new THREE.CylinderGeometry(r, r, th, 20, 1, false, 0, Math.PI), mat, x, y, z); d.rotation.set(0, Math.PI / 2, Math.PI / 2); return d; };
   switch (H) {
-    case 'hk1': { dome(); const v = part(new THREE.ConeGeometry(.14, .3, 8), metal, head, 0, .2, .2); v.rotation.x = Math.PI / 2; v.scale.set(1, 1, .8); for (const sd of [-1, 1]) { const e = part(BOX(.09, .02, .02), dark, head, sd * .05, .25, .24); e.rotation.y = sd * .5; } for (let i = 0; i < 4; i++) part(BOX(.012, .012, .02), dark, head, (i % 2 ? 1 : -1) * .03, .14 - (i >> 1) * .03, .3); break; }
-    case 'hk2': { part(BOX(.3, .34, .31), metal, head, 0, .24, 0); slit(.2, .27, .16); slit(.04, .2, .16, .1); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; part(new THREE.ConeGeometry(.02, .1, 4), metal, head, Math.cos(a) * .14, .46, Math.sin(a) * .14); } part(CYL(.2, .24, .16, 10), mail, head, 0, .02, -.01); break; }
-    case 'hk3': { dome(.18, .25, 1.1); const vz = part(new THREE.SphereGeometry(.16, 10, 6, 0, TAU, 0, Math.PI / 2), metal, head, 0, .2, .07); vz.rotation.x = Math.PI / 2; slit(.18, .25, .225); slit(.03, .2, .225, .12); part(CYL(.2, .22, .12, 10), mail, head, 0, .03, 0); break; }
-    case 'hk4': { part(CYL(.17, .17, .38, 12), metal, head, 0, .24, 0); part(CYL(.172, .172, .02, 12), M(0xc8a052, { metalness: .8, roughness: .3 }), head, 0, .43, 0); slit(.24, .27, .172); slit(.035, .2, .172, .16); for (let i = 0; i < 6; i++) part(BOX(.012, .012, .02), dark, head, (i % 3 - 1) * .04, .12 - Math.floor(i / 3) * .03, .171); break; }
-    case 'hk5': { dome(.175, .26, 1.15); part(BOX(.22, .22, .06), metal, head, 0, .2, .15); part(BOX(.025, .22, .07), metal, head, 0, .2, .17); for (const sd of [-1, 1]) part(BOX(.07, .02, .02), dark, head, sd * .05, .27, .185); for (let i = 0; i < 3; i++) part(BOX(.12, .01, .02), dark, head, 0, .16 - i * .025, .185); break; }
-    case 'hk6': { const dm = M(0x24242a, { metalness: .45, roughness: .4 }); part(BOX(.28, .36, .3), dm, head, 0, .24, 0); for (let i = 0; i < 5; i++) part(new THREE.ConeGeometry(.02, .1, 4), dm, head, 0, .46, -.12 + i * .06); slit(.22, .27, .155); slit(.025, .19, .155, .12); part(BOX(.29, .02, .31), M(0x6a1010), head, 0, .33, 0); break; }
-    case 'hk7': { dome(.18, .26, 1.2); part(BOX(.3, .16, .3), metal, head, 0, .14, 0); slit(.14, .26, .175, .04); slit(.05, .17, .178, .14); break; }
-    case 'hk8': { dome(.18, .28, 1.0); const tail = part(BOX(.3, .04, .22), metal, head, 0, .17, -.17); tail.rotation.x = -.35; part(BOX(.26, .12, .05), metal, head, 0, .2, .15); slit(.2, .27, .17, .02); for (let i = 0; i < 5; i++) part(new THREE.CylinderGeometry(.008, .008, .02, 5), dark, head, (i - 2) * .035, .21, .177).rotation.x = Math.PI / 2; break; }
-    case 'hk9': { part(BOX(.32, .34, .32), metal, head, 0, .24, 0); part(BOX(.2, .16, .02), M(0xe8e0d0), head, 0, .22, .165); for (const sd of [-1, 1]) part(BOX(.05, .04, .022), dark, head, sd * .05, .25, .167); part(BOX(.04, .03, .022), dark, head, 0, .19, .167); for (let i = 0; i < 4; i++) part(BOX(.34, .015, .33), M(0xc8a052, { metalness: .8 }), head, 0, .08 + i * .1, 0); part(CYL(.22, .26, .16, 4), mail, head, 0, .0, 0); break; }
-    case 'hk10': { dome(.18, .26, 1.1); part(BOX(.24, .2, .05), metal, head, 0, .2, .15); for (let i = -3; i <= 3; i++) part(BOX(.012, .14, .02), dark, head, i * .03, .21, .178); part(BOX(.22, .012, .02), dark, head, 0, .21, .179); break; }
-    case 'hk11': { for (let i = 0; i < 6; i++) { const p = part(BOX(.32, .06, .3 - i * .02), metal, head, 0, .14 + i * .055, -.01); p.rotation.x = (i - 2) * .08; } for (const sd of [-1, 1]) { part(new THREE.ConeGeometry(.03, .14, 4), metal, head, sd * .17, .4, 0).rotation.z = -sd * .9; for (let k = 0; k < 3; k++) part(new THREE.ConeGeometry(.012, .05, 3), M(0xe8e0d0), head, sd * (.03 + k * .03), .13, .16).rotation.x = Math.PI; } slit(.2, .25, .17); break; }
-    case 'hk12': { part(BOX(.3, .3, .3), metal, head, 0, .23, 0); part(CYL(.32, .32, .03, 14), metal, head, 0, .1, 0); part(BOX(.04, .3, .44), metal, head, 0, .44, -.02); part(BOX(.2, .14, .02), dark, head, 0, .22, .155); for (let i = -3; i <= 3; i++) for (let j = 0; j < 3; j++) part(new THREE.CylinderGeometry(.007, .007, .02, 4), metal, head, i * .028, .18 + j * .035, .162).rotation.x = Math.PI / 2; break; }
-    case 'hk13': { dome(.175, .27, 1.0); for (const sd of [-1, 1]) part(BOX(.04, .16, .14), metal, head, sd * .15, .17, .07); part(BOX(.04, .1, .05), metal, head, 0, .27, .17); break; }
-    case 'hk14': { part(BOX(.3, .32, .3), metal, head, 0, .24, 0); const v = part(BOX(.24, .2, .08), metal, head, 0, .2, .16); v.rotation.x = .2; for (let i = -2; i <= 2; i++) { const f = part(BOX(.02, .1, .02), dark, head, i * .045, .18 - Math.abs(i) * .02, .205); f.rotation.z = i * .25; } slit(.18, .27, .2, .02); break; }
-    case 'hk15': { part(CYL(.175, .175, .46, 12), metal, head, 0, .28, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; part(BOX(.06, .07, .04), M(0xc8a052, { metalness: .85 }), head, Math.cos(a) * .17, .53, Math.sin(a) * .17).lookAt(0, .53, 0); } part(BOX(.26, .02, .02), dark, head, 0, .3, .176); part(BOX(.04, .2, .02), dark, head, 0, .2, .176); part(BOX(.18, .06, .02), M(0xc8a052, { metalness: .85 }), head, 0, .4, .176); break; }
-    case 'hk16': { dome(.18, .27, 1.15); part(BOX(.04, .06, .34), metal, head, 0, .46, -.01); part(BOX(.3, .12, .3), metal, head, 0, .13, 0); slit(.16, .26, .178, .035); slit(.05, .19, .18, .12); break; }
+    case 'hk1': { // hounskull bascinet: pointed skull, conical snout visor full of breaths
+      lathe(POINT); aventail();
+      const vis = new THREE.LatheGeometry([[0, .29], [.05, .25], [.1, .17], [.14, .08], [.165, .02], [.17, 0]].map(p => new V2(p[0], p[1])), 18);
+      const v = P(vis, hm, 0, .2, .04); v.rotation.x = Math.PI / 2; v.scale.set(1.15, 1.25, .9);
+      for (const sd of [-1, 1]) { const e = P(BOX(.085, .016, .02), holeM, sd * .055, .245, .2); e.rotation.set(-.55, sd * .42, sd * -.12); e.position.z = .24; e.position.y = .25; }
+      for (const sd of [-1, 1]) for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) P(new THREE.SphereGeometry(.007, 4, 3), holeM, sd * (.03 + i * .028), .16 - j * .022, .24 - i * .03 - j * .012);
+      for (const sd of [-1, 1]) { P(new THREE.SphereGeometry(.022, 8, 6), gold, sd * .2, .22, 0); P(BOX(.02, .1, .02), hm, sd * .198, .27, 0); }
+      band(.198, .055, .02, gold); rivets(.2, .055, 18);
+      break;
+    }
+    case 'hk2': { // spiked great helm with mail
+      lathe(GREAT); aventail(.205, .0);
+      for (const sd of [-1, 1]) slit(.207, .27, .12, .022, sd * .3);
+      surf(BOX(.05, .42, .02), hm, 0, .21, .207); surf(BOX(.05, .42, .015), gold, 0, .21, .214);
+      band(.209, .32, .035, hm); band(.212, .32, .012, gold);
+      holes(.207, .17, 4, 4, .35, .75); holes(.207, .17, 4, 4, -.75, -.35);
+      for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; const s = P(new THREE.ConeGeometry(.018, .11, 6), hm, Math.sin(a) * .18, .48, Math.cos(a) * .18); s.rotation.set(Math.cos(a) * .5, 0, -Math.sin(a) * .5); }
+      P(new THREE.ConeGeometry(.03, .16, 8), hm, 0, .53, 0); rivets(.21, .4, 14, hm); rivets(.21, .02, 16, hm);
+      break;
+    }
+    case 'hk3': { // klappvisor bascinet with a cross opening
+      lathe(POINT.map(([r, y]) => [r, y * .92])); aventail();
+      const vz = P(new THREE.SphereGeometry(.2, 20, 12, 0, Math.PI, Math.PI * .32, Math.PI * .5), hm, 0, .2, .0); vz.scale.set(1.02, 1, 1.12);
+      surf(BOX(.17, .026, .02), holeM, 0, .25, .226); surf(BOX(.03, .15, .02), holeM, 0, .19, .226);
+      P(new THREE.TorusGeometry(.2, .008, 4, 20, Math.PI), gold, 0, .2, 0).rotation.set(Math.PI / 2, 0, 0);
+      for (const sd of [-1, 1]) P(new THREE.SphereGeometry(.02, 8, 6), gold, sd * .205, .24, 0);
+      band(.196, .055, .018); rivets(.198, .055, 16);
+      break;
+    }
+    case 'hk4': { // crusader great helm, flat top, golden cross
+      lathe([[.2, -.02], [.205, .12], [.205, .38], [.2, .42], [.0, .425]]);
+      band(.206, .41, .03); P(new THREE.CylinderGeometry(.19, .19, .01, 24), gold, 0, .425, 0);
+      surf(BOX(.045, .43, .022), gold, 0, .2, .207); band(.209, .3, .04, gold, -.9, 1.8);
+      for (const sd of [-1, 1]) slit(.206, .275, .11, .024, sd * .34);
+      for (const sd of [-1, 1]) { holes(.206, .17, 3, 3, sd * .3, sd * .55); holes(.206, .2, 1, 1, sd * .9, sd * .9); }
+      rivets(.21, .3, 12, hm, -.9, .9); rivets(.21, 0, 18, hm);
+      break;
+    }
+    case 'hk5': { // closed armet: rounded skull, beak visor with a ridge, rondel, plume
+      lathe(ROUND);
+      lathe([[.19, .1], [.2, .04], [.18, -.02], [.15, -.05]], hm, 18);
+      for (const sd of [-1, 1]) { const pl = P(BOX(.16, .2, .012), hm, sd * .07, .18, .2); pl.rotation.y = sd * .62; }
+      P(BOX(.014, .2, .03), hm, 0, .18, .245); P(BOX(.012, .2, .012), gold, 0, .18, .258);
+      slit(.205, .275, .2, .02); for (let i = 0; i < 5; i++) { const s = P(BOX(.008, .045, .01), holeM, .045 + i * .02, .19, .225 - i * .016); s.rotation.y = .62; }
+      const ron = P(new THREE.CylinderGeometry(.05, .05, .012, 14), gold, 0, .1, -.24); ron.rotation.x = Math.PI / 2; P(BOX(.012, .012, .05), hm, 0, .1, -.215);
+      band(.195, .32, .012); rivets(.197, .32, 14);
+      for (let i = 0; i < 5; i++) { const f = P(new THREE.SphereGeometry(.05 - i * .005, 6, 5), crestM, 0, .5 + i * .02, -.06 - i * .055); f.scale.set(.7, .8, 1.4); }
+      break;
+    }
+    case 'hk6': { // Reaper: black spiked helm with red band and skull slits
+      const dm = M(0x1e1e24, { metalness: .45, roughness: .38, side: THREE.DoubleSide, flatShading: false }), red = M(0x8a1010, { side: THREE.DoubleSide }), glowE = M(0xff3018, { emissive: 0xc01000 });
+      lathe(POINT.map(([r, y]) => [r * 1.05, y]), dm); lathe([[.2, .1], [.205, .02], [.19, -.04]], dm, 18);
+      band(.205, .32, .03, red);
+      for (const sd of [-1, 1]) { const e = surf(new THREE.SphereGeometry(.028, 8, 6), holeM, sd * .3, .25, .2); e.scale.set(1.3, .7, .4); surf(new THREE.SphereGeometry(.012, 6, 4), glowE, sd * .3, .25, .207); }
+      for (let i = -3; i <= 3; i++) surf(BOX(.008, .06, .012), holeM, i * .07, .12, .203);
+      for (let i = 0; i < 7; i++) { const z = .13 - i * .05, y = .5 + Math.sin(i / 6 * Math.PI) * .06 - i * .015; const s = P(new THREE.ConeGeometry(.022, .13 - Math.abs(i - 3) * .012, 5), dm, 0, y, z); s.rotation.x = -.35 - i * .1; }
+      rivets(.207, .32, 14, M(0x9a9aa0, { metalness: .45 }));
+      break;
+    }
+    case 'hk7': { // barbute: deep rounded helm with a T opening
+      lathe([[.17, -.03], [.19, .06], [.2, .17], [.196, .27], [.178, .36], [.135, .43], [.07, .47], [0, .482]]);
+      surf(BOX(.2, .045, .02), holeM, 0, .26, .2); surf(BOX(.065, .2, .02), holeM, 0, .13, .2);
+      P(new THREE.TorusGeometry(.2, .012, 5, 24, Math.PI * .85), hm, 0, .26, 0).rotation.set(0, Math.PI / 2, Math.PI * .58);
+      rivets(.19, .0, 14, gold); band(.192, .0, .015);
+      break;
+    }
+    case 'hk8': { // sallet: dome with a long swept tail and visor
+      lathe(ROUND.map(([r, y]) => [r, y + .02]));
+      lathe([[.19, .1], [.21, .05], [.25, -.0], [.29, -.04]], hm, 14, 0, Math.PI * .55, Math.PI * .9);
+      const vz = P(new THREE.SphereGeometry(.205, 18, 8, 0, Math.PI, Math.PI * .3, Math.PI * .22), hm, 0, .22, 0); vz.scale.set(1.02, 1, 1.08);
+      slit(.212, .27, .2, .02);
+      lathe([[.15, -.04], [.19, .02], [.205, .1], [.2, .18]], hm, 16, 0, -Math.PI * .45, Math.PI * .9);
+      band(.2, .2, .012, gold, -1.3, 2.6); rivets(.205, .21, 10, gold, -1.3, 1.3);
+      for (const sd of [-1, 1]) P(new THREE.SphereGeometry(.018, 6, 4), gold, sd * .205, .26, 0);
+      break;
+    }
+    case 'hk9': { // the King's Executioner: angular helm with a bone skull mask and gold hoops
+      const bone = M(0xe6dcc6, { roughness: .7 });
+      const b = P(new THREE.CylinderGeometry(.2, .205, .44, 8, 1, true), hm, 0, .22, 0); b.rotation.y = Math.PI / 8; P(new THREE.CylinderGeometry(.19, .2, .04, 8), hm, 0, .45, 0).rotation.y = Math.PI / 8;
+      for (let i = 0; i < 4; i++) { const g = P(new THREE.CylinderGeometry(.21, .21, .018, 8, 1, true), gold, 0, .05 + i * .12, 0); g.rotation.y = Math.PI / 8; }
+      const sk = P(new THREE.SphereGeometry(.13, 14, 10), bone, 0, .25, .14); sk.scale.set(1, 1.05, .45);
+      P(BOX(.12, .06, .06), bone, 0, .13, .17);
+      for (const sd of [-1, 1]) { const e = P(new THREE.SphereGeometry(.034, 8, 6), holeM, sd * .048, .27, .19); e.scale.set(1, 1.15, .5); }
+      const n = P(new THREE.ConeGeometry(.018, .04, 3), holeM, 0, .215, .2); n.rotation.x = Math.PI;
+      for (let i = -2; i <= 2; i++) P(BOX(.016, .03, .012), M(0xf4ecda), i * .022, .14, .2);
+      P(new THREE.CylinderGeometry(.24, .28, .1, 8, 1, true), mail, 0, -.03, 0);
+      break;
+    }
+    case 'hk10': { // armet with a barred grille visor
+      lathe(ROUND); lathe([[.19, .1], [.2, .04], [.18, -.02], [.15, -.05]], hm, 18);
+      const fr = P(new THREE.TorusGeometry(.215, .012, 5, 20, Math.PI * .7), hm, 0, .3, 0); fr.rotation.set(Math.PI / 2, 0, Math.PI * .15);
+      const fr2 = P(new THREE.TorusGeometry(.215, .012, 5, 20, Math.PI * .7), hm, 0, .06, 0); fr2.rotation.set(Math.PI / 2, 0, Math.PI * .15);
+      surf(BOX(.36, .24, .01), holeM, 0, .18, .175).scale.set(.6, 1, 1);
+      for (let i = -4; i <= 4; i++) { const a = i * .13; surf(new THREE.CylinderGeometry(.008, .008, .25, 5), hm, a, .18, .214); }
+      band(.216, .18, .01, hm, -.55, 1.1); band(.196, .33, .012); rivets(.198, .33, 14);
+      const ron = P(new THREE.CylinderGeometry(.045, .045, .012, 14), gold, 0, .1, -.235); ron.rotation.x = Math.PI / 2;
+      break;
+    }
+    case 'hk11': { // the Beast: scaled helm, curled horns, fanged visor
+      lathe(ROUND.map(([r, y]) => [r * 1.05, y]));
+      for (let i = 0; i < 5; i++) { const y = .07 + i * .075, rr = Math.sqrt(Math.max(0, .2 * .2 - Math.pow(Math.max(0, y - .2) * 1.15, 2))) + .016; lathe([[rr - .012, y + .05], [rr, y], [rr + .006, y - .012]], hm, 20); }
+      const vz = P(new THREE.SphereGeometry(.21, 18, 8, 0, Math.PI, Math.PI * .38, Math.PI * .42), hm, 0, .2, 0); vz.scale.set(1.02, 1, 1.12);
+      P(new THREE.SphereGeometry(.07, 10, 6), hm, 0, .5, 0);
+      const horn = M(0xe2d6b8, { roughness: .5 });
+      for (const sd of [-1, 1]) {
+        const h = P(new THREE.TorusGeometry(.13, .032, 6, 14, Math.PI * 1.1), horn, sd * .24, .38, -.02); h.rotation.set(0, sd > 0 ? 0 : Math.PI, -.3);
+        const tip = P(new THREE.ConeGeometry(.03, .1, 6), horn, sd * .37, .26, -.02); tip.rotation.z = sd * 2.6;
+        const e = surf(BOX(.08, .02, .014), M(0xffb020, { emissive: 0xc06000 }), sd * .33, .27, .2); e.rotation.z = -sd * .25;
+        for (let k = 0; k < 3; k++) { const f = P(new THREE.ConeGeometry(.012, .06, 4), horn, sd * (.025 + k * .035), .085, .2 - k * .015); f.rotation.x = Math.PI; }
+      }
+      break;
+    }
+    case 'hk12': { // murmillo: wide brim, fish-fin crest, grille face
+      lathe([[.19, .1], [.2, .2], [.19, .3], [.165, .38], [.12, .43], [.06, .46], [0, .47]]);
+      lathe([[.19, .12], [.24, .1], [.3, .085], [.33, .075], [.335, .07]], hm, 26);
+      band(.335, .07, .012, gold);
+      halfDisc(.2, .022, hm, 0, .42, -.02); P(new THREE.TorusGeometry(.2, .01, 4, 20, Math.PI), gold, 0, .42, -.02).rotation.y = Math.PI / 2;
+      const gz = P(new THREE.SphereGeometry(.2, 18, 10, 0, Math.PI, Math.PI * .4, Math.PI * .4), hm, 0, .18, 0); gz.scale.set(1, 1.2, 1.12);
+      for (let j = 0; j < 4; j++) for (let i = -3; i <= 3; i++) surf(new THREE.SphereGeometry(.009, 5, 4), holeM, i * .14, .26 - j * .035, .222 - Math.abs(i) * .004);
+      lathe([[.2, .1], [.2, .02], [.17, -.04]], hm, 18);
+      break;
+    }
+    case 'hk13': { // infantry helm: open face, cheek guards, neck flare
+      lathe(ROUND.map(([r, y]) => [r, y * .9 + .05]));
+      lathe([[.19, .12], [.22, .09], [.27, .06], [.29, .05]], hm, 14, 0, Math.PI * .6, Math.PI * .8);
+      band(.2, .14, .025, gold, -1.1, 2.2);
+      for (const sd of [-1, 1]) { const c = P(new THREE.CylinderGeometry(.2, .19, .2, 10, 1, true, sd > 0 ? .55 : -1.4, .85), hm, 0, .08, 0); }
+      P(new THREE.CylinderGeometry(.02, .025, .06, 8), gold, 0, .52, 0); P(new THREE.SphereGeometry(.03, 8, 6), gold, 0, .56, 0);
+      rivets(.2, .14, 10, gold, -1.1, 1.1);
+      break;
+    }
+    case 'hk14': { // Dragon: faceted snout visor with fangs, swept horns and crest
+      lathe(ROUND);
+      const sn = new THREE.LatheGeometry([[0, .26], [.06, .22], [.12, .14], [.16, .06], [.17, 0]].map(p => new V2(p[0], p[1])), 6);
+      const v = P(sn, hm, 0, .19, .03); v.rotation.set(Math.PI / 2, 0, Math.PI / 6); v.scale.set(1.1, 1, .8);
+      for (const sd of [-1, 1]) { const e = P(BOX(.09, .016, .02), holeM, sd * .06, .25, .19); e.rotation.set(-.45, sd * .5, sd * .3); const hh = P(new THREE.ConeGeometry(.03, .3, 6), hm, sd * .13, .45, -.12); hh.rotation.set(-1.0, 0, -sd * .4); }
+      for (let i = -2; i <= 2; i++) { const f = P(new THREE.ConeGeometry(.01, .05, 4), M(0xf0e8d8), i * .025, .12, .23 - Math.abs(i) * .02); f.rotation.x = Math.PI; }
+      for (let i = 0; i < 5; i++) { const s = P(new THREE.ConeGeometry(.02, .1, 4), crestM, 0, .49 - i * .025, .05 - i * .06); s.rotation.x = -.5 - i * .15; }
+      break;
+    }
+    case 'hk15': { // royal great helm with a crown
+      lathe([[.2, -.03], [.205, .1], [.205, .44], [.195, .48], [0, .485]]);
+      band(.208, .47, .045); surf(BOX(.04, .46, .02), gold, 0, .22, .208); band(.21, .3, .035, gold, -.9, 1.8);
+      for (const sd of [-1, 1]) slit(.206, .27, .11, .024, sd * .33);
+      for (const sd of [-1, 1]) holes(.206, .17, 3, 3, sd * .3, sd * .55);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const pt = P(new THREE.ConeGeometry(.025, .09, 4), gold, Math.sin(a) * .2, .53, Math.cos(a) * .2); P(new THREE.SphereGeometry(.014, 6, 4), gold, Math.sin(a) * .2, .58, Math.cos(a) * .2); P(new THREE.SphereGeometry(.014, 6, 4), i % 2 ? M(0x2040c0, { emissive: 0x081030 }) : M(0xc01818, { emissive: 0x400000 }), Math.sin(a) * .212, .47, Math.cos(a) * .212); }
+      rivets(.21, .02, 18, hm);
+      break;
+    }
+    case 'hk16': { // burgonet: tall comb, front peak, cheek pieces, buffe with a slit
+      lathe(ROUND);
+      halfDisc(.17, .016, hm, 0, .43, -.01); P(new THREE.TorusGeometry(.17, .008, 4, 18, Math.PI), gold, 0, .43, -.01).rotation.y = Math.PI / 2;
+      lathe([[.19, .25], [.22, .23], [.26, .22]], hm, 12, 0, -Math.PI * .35, Math.PI * .7);
+      lathe([[.19, .1], [.21, .04], [.24, 0]], hm, 12, 0, Math.PI * .6, Math.PI * .8);
+      lathe([[.15, -.04], [.19, .02], [.205, .1], [.2, .2]], hm, 16, 0, -Math.PI * .5, Math.PI);
+      slit(.205, .2, .18, .018); holes(.2, .12, 2, 4, .25, .6); holes(.2, .12, 2, 4, -.6, -.25);
+      band(.2, .2, .012, gold, -1.5, 3); rivets(.2, .22, 10, gold, -1.4, 1.4);
+      break;
+    }
   }
+  head.add(mergeStatic(hg));
 }
 function makeHumanoid(cfg) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -1607,7 +1922,7 @@ function mergeStatic(obj) {
   const groups = new Map();
   obj.traverse(o => {
     if (!o.isMesh || !o.visible) return;
-    const m = o.material, key = m.type + m.color.getHexString() + (m.metalness || 0).toFixed(2) + (m.roughness || 0).toFixed(2) + (m.emissive ? m.emissive.getHexString() : '') + (m.side || 0);
+    const m = o.material, key = (m.userData.uid || '') + m.type + (m.flatShading ? 'f' : 's') + m.color.getHexString() + (m.metalness || 0).toFixed(2) + (m.roughness || 0).toFixed(2) + (m.emissive ? m.emissive.getHexString() : '') + (m.side || 0);
     let g = groups.get(key); if (!g) groups.set(key, g = { mat: m, pos: [], nor: [] });
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); geo.applyMatrix4(o.matrixWorld);
     if (!geo.attributes.normal) geo.computeVertexNormals();
@@ -1669,7 +1984,7 @@ const G = {
   units: [], projectiles: [], pickups: [], spawnQueue: [], lock: null,
   record: parseInt(store.get('arena-record') || '0', 10) || 0,
   up: {}, gold: 0, pila: 2, bandages: 2, armor: 0, allyMode: 'attack', mod: null, trapsOn: false,
-  damageDealt: 0, giftMeter: 0, mode: store.get('arena-mode') || 'campaign', view: store.get('arena-view') || 'third', cls: store.get('arena-class') || 'murmillo', mercyTimer: 0, mercyUnit: null, beastsReleased: false,
+  damageDealt: 0, giftMeter: 0, mode: store.get('arena-mode') || 'campaign', view: store.get('arena-view') || 'third', cls: 'murmillo', mercyTimer: 0, mercyUnit: null, beastsReleased: false,
 };
 if (!CLASSES[G.cls]) G.cls = 'murmillo';
 const freshUp = () => ({ dmg: 1, speed: 1, regen: 1, lifesteal: 0, gloryMul: 1, heavyMul: 1 });
@@ -1687,6 +2002,12 @@ function buildPlayerModel() {
   if (player.model) scene.remove(player.model.root);
   const gs = window.__armReady ? gearStats() : null;
   player.cls = Object.assign({}, CLASSES[G.cls], { look: window.__armReady ? gearLook(CLASSES[G.cls].look) : CLASSES[G.cls].look });
+  if (window.__armReady) { // the skill follows the weapon you carry
+    const lk = player.cls.look, w = lk.weapon;
+    const sk = lk.shield ? 'bash' : w === 'katana' ? 'iaido' : THRUST.includes(w) ? 'lunge' : w === 'hammer' ? 'quake' : TWOH.includes(w) ? 'whirl' : ['axe', 'mace', 'darksword'].includes(w) ? 'berserk' : ['rapier', 'sica', 'longsword'].includes(w) ? 'riposte' : 'flurry';
+    const src = Object.values(CLASSES).find(c => c.skill === sk);
+    if (src) Object.assign(player.cls, { skill: src.skill, skillName: src.skillName, skillCd: src.skillCd });
+  }
   if (gs) { player.gear = gs; if (gs.block !== null) player.cls.blockMul = gs.block; if (gs.bonus === 'parry') player.cls.parry += .08; if (gs.poison) player.cls.poisonHit = Math.max(player.cls.poisonHit || 0, gs.poison); }
   player.model = makeHumanoid(player.cls.look);
   applyArmor(player.model, G.armor || 0);
@@ -3711,35 +4032,80 @@ function resolve() {
 const vmScene = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(62, 1, .01, 10);
 const vmHemi = new THREE.HemisphereLight(0xfff0d8, 0x5a3a22, 1.0), vmDir = new THREE.DirectionalLight(0xffe0b0, 1.4);
 vmDir.position.set(-1, 2, 1.5); vmScene.add(vmHemi, vmDir);
+const vmRim = new THREE.DirectionalLight(0xbcd4ff, .9); vmRim.position.set(1.5, 1.2, -2); vmScene.add(vmRim);
 const VM = { root: null, cur: {} };
 function buildViewModel() {
   if (VM.root) vmScene.remove(VM.root);
   const C = player.cls, look = C.look, lvl = G.armor || 0;
   const root = new THREE.Group(); vmScene.add(root);
-  const skin = M(look.skin || 0xc8905f), bronze = M(0xc9a050, { metalness: .8, roughness: .3 }), leather = M(0x5a3a22);
-  const metal = M(look.metal || 0xc79a4a, { metalness: .75, roughness: .35 }), wood = M(0x4a301b), glow = M(0xd8dadc, { metalness: .85, roughness: .28 });
+  const plated = !!(look.plate || look.chest === 'armor' || lvl >= 2);
+  const skin = M(look.skin && !look.plate ? look.skin : 0xc8905f), leather = M(0x4a2e1a), leatherD = M(0x2a1a0e), cloth = M(look.cloth || 0x7a2a1a);
+  const metal = M(look.metal || 0xb8bcc2, { metalness: .45, roughness: .32 }), steel = M(0xb8bcc2, { metalness: .45, roughness: .3 }), wood = M(0x4a301b), glow = M(0xd8dadc, { metalness: .45, roughness: .28 });
+  const gloveM = plated ? steel : leather;
   function arm(side) {
     const g = new THREE.Group(); root.add(g);
-    part(BOX(.1, .1, .6), skin, g, 0, -.02, .26);
-    part(BOX(.125, .125, .24), lvl >= 2 || (look.manica && side > 0) ? bronze : leather, g, 0, -.02, .14);
-    const hand = new THREE.Group(); hand.position.z = -.06; g.add(hand); part(BOX(.11, .11, .11), skin, hand);
+    // forearm: tapered, with a sleeve, bracer or vambrace
+    const fa = part(new THREE.CylinderGeometry(.045, .062, .56, 10), skin, g, 0, -.03, .3); fa.rotation.x = Math.PI / 2;
+    part(new THREE.CylinderGeometry(.07, .072, .16, 10), cloth, g, 0, -.03, .56).rotation.x = Math.PI / 2;
+    if (plated) {
+      const vb = part(new THREE.CylinderGeometry(.056, .07, .36, 12), metal, g, 0, -.03, .26); vb.rotation.x = Math.PI / 2;
+      for (const z of [.1, .42]) part(new THREE.TorusGeometry(.064 + z * .02, .007, 4, 14), M(0xd8b060, { metalness: .45, roughness: .3 }), g, 0, -.03, z);
+      part(BOX(.012, .02, .32), metal, g, 0, .03, .26);
+    } else {
+      const br = part(new THREE.CylinderGeometry(.052, .062, .2, 10), leather, g, 0, -.03, .18); br.rotation.x = Math.PI / 2;
+      for (const z of [.11, .18, .25]) part(new THREE.TorusGeometry(.058, .006, 4, 12), leatherD, g, 0, -.03, z);
+    }
+    const hand = new THREE.Group(); hand.position.z = -.04; g.add(hand);
     return { g, hand };
   }
+  // fist wrapped around a grip that runs along the weapon's local z axis
+  function fist(parent, z0, r, mirror) {
+    const fg = new THREE.Group(); parent.add(fg); fg.position.z = z0;
+    for (let i = 0; i < 4; i++) { const f = part(new THREE.TorusGeometry(r + .015, .016, 6, 10, Math.PI * 1.45), gloveM, fg, 0, 0, -.036 + i * .024); f.rotation.z = mirror ? Math.PI * .8 : Math.PI * .75; }
+    const palm = part(BOX(.05, .1, .1), gloveM, fg, mirror ? .035 : -.035, -.01, 0); palm.rotation.z = mirror ? -.3 : .3;
+    const th = part(new THREE.CylinderGeometry(.014, .016, .07, 6), gloveM, fg, mirror ? -.02 : .02, .035, -.05); th.rotation.set(Math.PI / 2, 0, mirror ? .5 : -.5);
+    if (plated) for (let i = 0; i < 3; i++) { const lm = part(BOX(.08, .012, .1), metal, fg, mirror ? .045 : -.045, .03 - i * .025, 0); lm.rotation.z = mirror ? -.3 : .3; }
+    return fg;
+  }
   const R = arm(1), L = arm(-1);
-  const mountW = (w, hand, mirror) => { const wp = buildWeapon(w, metal, wood, glow); wp.rotation.set(THRUST.includes(w) ? Math.PI - .08 : -2.45, mirror ? .12 : -.12, 0); hand.add(wp); return wp; };
-  if (look.weapon) mountW(look.weapon, R.hand);
+  const mountW = (w, hand, mirror) => {
+    const wp = buildWeapon(w, metal, wood, glow);
+    wp.rotation.set(THRUST.includes(w) ? Math.PI - .25 : -2.3, mirror ? .18 : -.18, mirror ? .25 : -.25); hand.add(wp);
+    const thin = ['rapier', 'dagger', 'katana', 'sica'].includes(w), pole = THRUST.includes(w) || TWOH.includes(w) || ['axe', 'staff', 'banner'].includes(w);
+    fist(wp, 0, pole ? .03 : thin ? .02 : .025, mirror);
+    return wp;
+  };
+  let wpn = null;
+  if (look.weapon) wpn = mountW(look.weapon, R.hand);
   if (look.weapon2) mountW(look.weapon2, L.hand, true);
-  if (look.shield) { const sh = buildShield(look.shield, M(look.paint || 0x8c1f14), metal); sh.scale.setScalar(look.shield === 'scutum' ? .48 : .85); sh.position.set(-.02, .02, -.14); sh.rotation.y = .55; L.hand.add(sh); }
+  let shield = null;
+  if (look.shield) {
+    const sh = buildShield(look.shield, M(look.paint || 0x8c1f14), metal);
+    const s = look.shield === 'scutum' ? .62 : look.shield === 'hoplon' ? .78 : .9; sh.scale.setScalar(s);
+    // the arm passes through the straps: the painted face looks at the enemy, the back with its straps at you
+    sh.rotation.set(.12, Math.PI + .38, 0); sh.position.set(-.06, .02, -.08);
+    L.hand.add(sh); shield = sh;
+    fist(L.hand, 0, .02, true).rotation.set(0, 0, Math.PI / 2);
+  } else if (TWOH.includes(look.weapon) && wpn) { const gg = new THREE.Group(); gg.rotation.copy(wpn.rotation); L.hand.add(gg); fist(gg, 0, THRUST.includes(look.weapon) || look.weapon !== 'greatsword' ? .03 : .025, true); }
+  else if (!look.weapon2) fist(L.hand, 0, .0, true);
   if (look.net) part(BOX(.2, .15, .15), M(0x9a8a5a), L.hand);
   root.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-  Object.assign(VM, { root, R, L, cur: {}, twoHanded: TWOH.includes(look.weapon), thrust: THRUST.includes(look.weapon), hasShield: !!look.shield });
+  Object.assign(VM, { root, R, L, cur: {}, wpn, shield, twoHanded: TWOH.includes(look.weapon), thrust: THRUST.includes(look.weapon), hasShield: !!look.shield, lastYaw: G.camYaw, lastPitch: G.fpPitch, swayX: 0, swayY: 0 });
 }
+const _vmV = new V3();
 function updateViewModel(dt) {
   if (!VM.root) return;
   const p = player, look = p.cls.look;
   VM.root.visible = G.view === 'fp' && p.alive;
   if (!VM.root.visible) return;
-  const T = { x: .34, y: -.36, z: -.52, rx: 0, ry: 0, rz: 0, lx: -.42, ly: -.4, lz: -.58, lrx: 0, lry: .2, lrz: 0 };
+  const T = { x: .25, y: -.25, z: -.5, rx: .12, ry: .12, rz: 0, lx: -.32, ly: -.3, lz: -.55, lrx: 0, lry: .25, lrz: 0 };
+  if (VM.thrust) { T.x = .22; T.y = -.24; T.rx = .1; }
+  if (VM.twoHanded) { T.x = .16; T.y = -.24; T.z = -.46; }
+  if (VM.hasShield) { T.lx = -.32; T.ly = -.33; T.lz = -.62; T.lry = .1; }
+  // weapon lags behind fast camera turns
+  const dyaw = angDiff(VM.lastYaw || 0, G.camYaw), dpit = (G.fpPitch || 0) - (VM.lastPitch || 0); VM.lastYaw = G.camYaw; VM.lastPitch = G.fpPitch;
+  VM.swayX = lerp(VM.swayX || 0, clamp(dyaw * 3, -.08, .08), 1 - Math.exp(-10 * dt)); VM.swayY = lerp(VM.swayY || 0, clamp(-dpit * 3, -.06, .06), 1 - Math.exp(-10 * dt));
+  T.x += VM.swayX; T.lx += VM.swayX; T.y += VM.swayY; T.ly += VM.swayY; T.ry += VM.swayX * 2;
   const bob = Math.sin(p.walk * 2) * .028 * p.moveAmt, sway = Math.cos(p.walk) * .02 * p.moveAmt, br = Math.sin(G.time * 2) * .006;
   T.y += bob + br; T.x += sway; T.ly += bob + br; T.lx += sway;
   const K = (k, a, b, c) => seg(k, [[0, 0], [a[0], a[1]], [b[0], b[1]], [1, c || 0]]);
@@ -3754,7 +4120,7 @@ function updateViewModel(dt) {
     else swing(k, 1);
   }
   if (p.state === 'execute') swing(clamp(p.t / 1.0, 0, 1), 1.4, .5, .64);
-  if (p.blocking) { if (VM.hasShield) { T.lx = -.1; T.ly = -.24; T.lz = -.42; T.lry = -.1; } else { T.rz = 1.35; T.x = .12; T.y = -.18; T.lx = -.12; T.ly = -.24; T.lrz = -1.2; } }
+  if (p.blocking) { if (VM.hasShield) { T.lx = -.08; T.ly = -.2; T.lz = -.46; T.lry = -.3; T.lrx = .05; T.x = .36; T.y = -.4; } else { T.rz = 1.35; T.x = .12; T.y = -.18; T.lx = -.12; T.ly = -.24; T.lrz = -1.2; } }
   if (p.state === 'skill') {
     const k = clamp(p.t / .6, 0, 1);
     if (p.skill === 'bash') { T.lz = -.55 - K(k, [.25, .3], [.5, 0]); T.lx = -.12; }
@@ -3767,12 +4133,16 @@ function updateViewModel(dt) {
   if (p.state === 'bandage') { T.y -= .18; T.ly -= .18; T.rx = -.6; T.lrx = -.6; T.x = .15; T.lx = -.15; }
   if (p.state === 'dodge') { T.y -= .12; T.ly -= .12; T.rz = .2; }
   if (p.state === 'stagger' || p.state === 'netted') { T.x += rand(-.02, .02); T.y += rand(-.02, .02) - .05; }
-  if (VM.twoHanded) { T.lx = T.x - .3; T.ly = T.y - .03; T.lz = T.z - .06; T.lrx = T.rx; T.lry = T.ry; T.lrz = T.rz; }
   const c = VM.cur, a = 1 - Math.exp(-24 * dt);
   for (const k in T) c[k] = c[k] === undefined ? T[k] : lerp(c[k], T[k], a);
   const vs = isTouch ? 1.12 : 1; VM.root.position.set(0, isTouch ? -.05 : 0, isTouch ? -.08 : 0); VM.root.scale.setScalar(isTouch ? .82 : 1);
   VM.R.g.position.set(c.x * vs, c.y, c.z); VM.R.g.rotation.set(c.rx, c.ry, c.rz);
   VM.L.g.position.set(c.lx * vs, c.ly, c.lz); VM.L.g.rotation.set(c.lrx, c.lry, c.lrz);
+  if (VM.twoHanded && VM.wpn) { // second hand lower on the same grip
+    VM.L.g.quaternion.copy(VM.R.g.quaternion);
+    const v = _vmV.set(0, 0, -.16).applyQuaternion(VM.wpn.quaternion).applyQuaternion(VM.R.g.quaternion);
+    VM.L.g.position.copy(VM.R.g.position).add(v);
+  }
   vmHemi.intensity = todCur.hi + .25; vmDir.intensity = todCur.si * .45 + .25 + todCur.torch * .12;
 }
 window.__vmReady = true; buildViewModel();
@@ -4758,7 +5128,7 @@ function itemThumb(tab, it) {
   const r = thumbRenderer(); r.setSize(160, 160, false);
   const obj = itemObject(tab, it); r.scene.add(obj); obj.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new V3()), sz = box.getSize(new V3());
-  if (tab === 'helmets') { c.y = 1.85; sz.set(.5, .5, .5); }
+  if (tab === 'helmets') { c.y = 1.9; sz.set(.62, .62, .62); }
   const dist = Math.max(sz.x, sz.y, sz.z) * 2.1 + .2;
   r.cam.position.set(c.x + dist * .55, c.y + dist * .18, c.z + dist * .85); r.cam.lookAt(c);
   r.render(r.scene, r.cam);
@@ -4904,7 +5274,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__arena = { King, renderer, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
+window.__arena = { Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
   jumpToWave(n) { G.wave = n - 1; for (const u of G.units) if (u.team === 'enemy') { u.alive = false; u.removed = true; scene.remove(u.model.root); u.tag && u.tag.remove(); } G.units = G.units.filter(u => !u.removed); startWave(); } };
 })();
 </script>
