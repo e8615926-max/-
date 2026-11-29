@@ -331,8 +331,8 @@
     <div class="hero-detail" id="heroDetail" hidden></div>
     <div class="arm-entry"><button class="cta alt" id="armOpen" type="button">Оружейная — шлемы, доспехи, оружие</button><span class="gold" id="menuCoins"></span></div>
     <div class="heroes" id="classCards" hidden></div>
-    <div class="section-h"><span>Мультиплеер по коду</span></div>
-    <div class="mp" id="mpBox">
+    <div class="section-h" hidden><span>Мультиплеер по коду</span></div>
+    <div class="mp" id="mpBox" hidden>
       <p class="lede" id="mpUnavail" style="font-size:14px">Мультиплеер работает, когда игра открыта по ссылке claude.ai и вы оба вошли в аккаунт с доступом к ней (поделись страницей через меню «Поделиться»). В скачанном файле он недоступен.</p>
       <div id="mpControls" hidden>
         <div class="mp-row"><label for="mpName">Имя</label><input id="mpName" maxlength="18" placeholder="Твоё имя на арене"></div>
@@ -1730,23 +1730,78 @@ function dressArmor(m, type, o = {}) {
   if (m.beltBox && (type === 'plate' || type === 'segmentata' || type === 'samurai')) m.beltBox.visible = false;
   if (m.skirt) { if (type === 'plate') { m.skirt.material = mailMat(); m.skirt.scale.set(.82, .7, .82); m.skirt.position.y = -.06; } else if (type === 'chain') m.skirt.scale.set(.8, .9, .8); else if (type === 'samurai') m.skirt.scale.set(.8, .8, .8); }
   const T = m.torso, plate = type === 'plate', seg = type === 'segmentata', chain = type === 'chain', scaleA = type === 'scale', leather = type === 'leather';
+  // ---- full outfits for the lighter armours: smooth limbs, sleeves, trousers, boots, skirts, pteruges ----
+  const outfit = () => {
+    const light = ['leather', 'scale', 'segmentata', 'chain', 'samurai'].includes(type); if (!light) return;
+    const sam = type === 'samurai', roman = type === 'scale' || type === 'segmentata';
+    const skin0 = (m.R.upper && m.R.upper.material) || M(0xc8905f), skinM = skin0.clone(); skinM.flatShading = false; skinM.userData = { uid: 'skinS' + skin0.color.getHexString() };
+    const cloth = (c) => { const k = 'cloth' + c; if (STEEL.mat[k]) return STEEL.mat[k]; const tx = genCanvas(128, 128, (x, w, h) => { const cc = new THREE.Color(c); x.fillStyle = '#' + cc.getHexString(); x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 2) { x.fillStyle = `rgba(0,0,0,${.04 + Math.random() * .05})`; x.fillRect(i, 0, 1, h); x.fillStyle = `rgba(255,255,255,${.02 + Math.random() * .03})`; x.fillRect(0, i, w, 1); } }, 'clothT' + c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(4, 4); const mm = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tx, roughness: .9, side: THREE.DoubleSide }); mm.userData.uid = k; return STEEL.mat[k] = mm; };
+    const tunicC = o.tunic || (sam ? 0x1c1c26 : type === 'segmentata' ? 0x7a1c16 : type === 'scale' ? 0x6a2418 : type === 'leather' ? 0x4a3020 : 0x6a5a40);
+    const tunic = cloth(tunicC), trim = cloth(sam ? 0x8a1a14 : 0xc8a050), trousers = cloth(sam ? 0x1c1c26 : type === 'chain' ? 0x3a3a3e : 0x3a2a1c);
+    const bootM = leatherMat(0x3a2414), gloveM = leatherMat(0x4a3020);
+    // smooth limbs instead of the blocky body underneath
+    for (const A of [m.R, m.L]) { if (A.upper) A.upper.visible = false; if (A.fore) A.fore.visible = false; if (A.cuff) A.cuff.visible = false; }
+    for (const Lg of [m.LL, m.RL]) { if (Lg.thigh) Lg.thigh.visible = false; if (Lg.shin) Lg.shin.visible = false; if (Lg.foot) Lg.foot.visible = false; }
+    if (m.skirt) m.skirt.visible = false;
+    for (const [A, sd] of [[m.R, -1], [m.L, 1]]) {
+      bakeOn(A.sh, g => {
+        tube(g, .03, -.33, .068, .058, skinM);
+        if (type === 'chain') { const L = tube(g, .05, -.33, .086, .072, mailMat()); rim(g, L, -.325, -Math.PI, Math.PI, mailMat(), .01); }
+        else if (sam) { const L = tube(g, .05, -.33, .09, .078, tunic); for (let k = 0; k < 4; k++) { const s = loftSurf(L, sd > 0 ? Math.PI / 2 : -Math.PI / 2, -.05 - k * .065, .004); part(BOX(.045, .05, .012), steelMat(0x22222a, .3), g, s.p.x, s.p.y, s.p.z).lookAt(s.p.clone().add(s.n)); } }
+        else { const L = tube(g, .05, -.16, .092, .084, tunic); rim(g, L, -.155, -Math.PI, Math.PI, trim, .007); }
+      });
+      bakeOn(A.el, g => {
+        tube(g, .02, -.3, .058, .048, skinM);
+        if (type === 'chain') { tube(g, .03, -.24, .07, .058, mailMat()); const G2 = tube(g, -.22, -.31, .06, .062, gloveM); rim(g, G2, -.225, -Math.PI, Math.PI, bootM, .008); }
+        else { const L = tube(g, -.06, -.28, .066, .058, sam ? steelMat(0x22222a, .3) : type === 'scale' ? steelMat(0xa8864e, .3) : leatherMat(0x5a3820)); for (let k = 0; k < 3; k++) rim(g, L, -.08 - k * .085, -Math.PI, Math.PI, sam ? steelMat(0xb8954e, .3) : bootM, .006); }
+      });
+    }
+    for (const [Lg, sd] of [[m.LL, 1], [m.RL, -1]]) {
+      const covered = type === 'chain' || sam || type === 'leather';
+      bakeOn(Lg.hp, g => { tube(g, .02, -.44, .086, .07, covered ? (type === 'chain' ? mailMat() : trousers) : skinM); });
+      bakeOn(Lg.kn, g => {
+        tube(g, .02, -.4, .07, .052, covered ? trousers : skinM);
+        // boots / caligae with a shaped foot
+        const B = [lv(-.48, .062, .17, .07, 2.4), lv(-.44, .066, .15, .072, 2.4), lv(-.38, .062, .075, .066), lv(roman ? -.34 : type === 'leather' ? -.12 : -.24, .062, .064, .062)];
+        shell(g, B, sam ? cloth(0xe8e4da) : bootM, -Math.PI, Math.PI, 18); part(new THREE.CircleGeometry(1, 16).scale(.062, .16, 1).rotateX(Math.PI / 2), sam ? cloth(0xe8e4da) : bootM, g, 0, -.48, .05);
+        if (roman) for (let k = 0; k < 4; k++) rim(g, B, -.36 - k * .025, -Math.PI, Math.PI, leatherMat(0x2a1a0e), .006);
+        else rim(g, B, B[3].y + .005, -Math.PI, Math.PI, leatherMat(0x2a1a0e), .008);
+        if (type === 'leather') { const Gv = tube(g, -.06, -.3, .078, .066, leatherMat(0x6a4428), -2.2, 2.2, .01); for (let k = 0; k < 3; k++) rim(g, Gv, -.1 - k * .08, -2.1, 2.1, bootM, .006); }
+      });
+    }
+    // skirt: tunic, mail hauberk or hakama, with a neat hem
+    bakeOn(m.hips, g => {
+      const deep = sam ? -.48 : type === 'chain' ? -.42 : -.34, w = sam ? .03 : 0;
+      const S = [lv(deep, .3 + w, .24 + w, .25 + w, 2.4), lv((deep - .02) / 2, .27 + w * .5, .21 + w * .5, .22 + w * .5, 2.4), lv(.04, .235, .175, .17, 2.4)];
+      shell(g, S, type === 'chain' ? mailMat() : tunic, -Math.PI, Math.PI, 30);
+      rim(g, S, deep + .006, -Math.PI, Math.PI, type === 'chain' ? cloth(0x6a5a40) : trim, .008);
+      if (type === 'chain') { const S2 = [lv(deep - .08, .31, .25, .26, 2.4), lv(deep + .01, .3, .24, .25, 2.4)]; shell(g, S2, cloth(0x6a5a40), -Math.PI, Math.PI, 30); }
+      // pteruges: even, curved leather strips with brass tips in two staggered rows
+      if (roman || type === 'leather') for (let row = 0; row < 2; row++) { const n = 16, len = row ? .2 : .26; for (let i = 0; i < n; i++) { const a = (i + row * .5) / n * TAU, hw = TAU / n * .4, r0 = .245 + row * .012; const L = [lv(-len, r0 + .03, r0 * .76 + .03, r0 * .74 + .03, 2.4), lv(0, r0, r0 * .76, r0 * .74, 2.4)]; shell(g, L, leatherMat(0x5a3420), a - hw, a + hw, 3); rim(g, L, -len + .01, a - hw, a + hw, brass, .009); } }
+      if (type === 'segmentata') for (let i = 0; i < 5; i++) { const x = (i - 2) * .05; part(BOX(.03, .3, .008), leatherMat(0x3a2414), g, x, -.14, .28); for (let k = 0; k < 5; k++) part(new THREE.SphereGeometry(.009, 6, 4), brass, g, x, -.03 - k * .055, .286); part(BOX(.034, .02, .012), brass, g, x, -.29, .286); }
+    });
+  };
   if (type === 'samurai') {
     const lac = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x15151a).convertSRGBToLinear(), roughness: .22, metalness: .1, side: THREE.DoubleSide }); lac.userData.uid = 'lac';
     const lace = M(o.lace || 0xb3261a), goldS = steelMat(0xb8954e, .3);
+    const laceTex = genCanvas(128, 128, (x, w, h) => { const g2 = x.createLinearGradient(0, 0, 0, h); g2.addColorStop(0, '#3a3a44'); g2.addColorStop(.18, '#1a1a20'); g2.addColorStop(.7, '#0c0c10'); g2.addColorStop(1, '#020203'); x.fillStyle = g2; x.fillRect(0, 0, w, h);
+      x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(0, 6, w, 4); x.fillStyle = '#b8903e'; x.fillRect(0, 0, w, 3);
+      for (const cx of [32, 96]) { for (const dx of [-7, 7]) { const gg = x.createLinearGradient(cx + dx - 4, 0, cx + dx + 4, 0); gg.addColorStop(0, '#5a0a06'); gg.addColorStop(.5, '#d8362a'); gg.addColorStop(1, '#5a0a06'); x.fillStyle = gg; x.fillRect(cx + dx - 4, 10, 8, h - 10); } x.strokeStyle = '#c02a1e'; x.lineWidth = 5; x.beginPath(); x.moveTo(cx - 7, 30); x.lineTo(cx + 7, 52); x.moveTo(cx + 7, 30); x.lineTo(cx - 7, 52); x.stroke(); x.fillStyle = '#d4af5a'; x.beginPath(); x.arc(cx, 92, 4, 0, TAU); x.fill(); } }, 'sugake');
+    laceTex.wrapS = laceTex.wrapT = THREE.RepeatWrapping;
+    const lacM = new THREE.MeshStandardMaterial({ map: laceTex, roughness: .28, metalness: .1, side: THREE.DoubleSide }); lacM.userData.uid = 'odoshiM';
+    const lameUV = (mesh, y0, y1, tiles) => { const g3 = mesh.geometry, P3 = g3.attributes.position, U3 = g3.attributes.uv; for (let i = 0; i < P3.count; i++) { U3.setY(i, 1 - (P3.getY(i) - y0) / (y1 - y0)); U3.setX(i, U3.getX(i) / 3 * tiles); } U3.needsUpdate = true; };
     bakeOn(T, g => {
       const C = [lv(.02, .23, .165, .155, 2.8), lv(.2, .24, .175, .16, 2.8), lv(.4, .252, .18, .16, 2.8), lv(.52, .232, .16, .148, 2.8), lv(.57, .16, .11, .11, 2.4)];
       shell(g, C, lac);
-      for (let k = 0; k < 7; k++) { const y = .03 + k * .072, a = loftAt(C, y + .035); const L = [lv(y, a.ax + .012, a.bf + .014, a.bb + .012, 2.8), lv(y + .07, a.ax + .004, a.bf + .005, a.bb + .004, 2.8)]; shell(g, L, lac, -Math.PI, Math.PI, 28); for (let i = 0; i < 56; i++) { const t = -Math.PI + (i + .5) * TAU / 56, s = loftSurf(L, t, y + .03, .003), q = part(BOX(.005, .045, .003), lace, g, s.p.x, s.p.y, s.p.z); q.lookAt(s.p.clone().add(s.n)); } }
+      for (let k = 0; k < 7; k++) { const y = .03 + k * .072, a = loftAt(C, y + .035); const L = [lv(y, a.ax + .012, a.bf + .014, a.bb + .012, 2.8), lv(y + .075, a.ax + .004, a.bf + .005, a.bb + .004, 2.8)]; lameUV(shell(g, L, lacM, -Math.PI, Math.PI, 36), y, y + .075, 7); }
       rim(g, C, .555, -Math.PI, Math.PI, goldS, .009);
-      for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) { const a = -Math.PI + (i + .5) * TAU / 4, y = .0 - row * .07; const L = [lv(y - .08, .27 + row * .02, .2 + row * .02, .19 + row * .02, 2.6), lv(y, .25 + row * .015, .18 + row * .015, .17 + row * .015, 2.6)]; shell(g, L, lac, a - .72, a + .72, 8); rim(g, L, y - .005, a - .7, a + .7, lace, .005); rim(g, L, y - .075, a - .7, a + .7, lace, .005); }
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) { const a = -Math.PI + (i + .5) * TAU / 4, y = .0 - row * .07; const L = [lv(y - .08, .27 + row * .02, .2 + row * .02, .19 + row * .02, 2.6), lv(y, .25 + row * .015, .18 + row * .015, .17 + row * .015, 2.6)]; lameUV(shell(g, L, lacM, a - .72, a + .72, 12), y - .08, y, 2); }
     });
-    for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.sh, g => { for (let k = 0; k < 5; k++) { const y = .04 - k * .065; const L = [lv(y - .07, .15 + k * .004, .16, .15), lv(y, .14 + k * .004, .15, .14)]; shell(g, L, lac, sd > 0 ? -.6 : -2.5, sd > 0 ? 2.5 : .6, 10); rim(g, L, y - .068, sd > 0 ? -.6 : -2.5, sd > 0 ? 2.5 : .6, lace, .005); } });
-    if (m.skirt) { m.skirt.material = M(0x1a1a22, { flatShading: false }); m.skirt.scale.set(.95, 1.05, .95); }
+    for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.sh, g => { for (let k = 0; k < 5; k++) { const y = .04 - k * .065; const L = [lv(y - .07, .15 + k * .004, .16, .15), lv(y, .14 + k * .004, .15, .14)]; lameUV(shell(g, L, lacM, sd > 0 ? -.6 : -2.5, sd > 0 ? 2.5 : .6, 14), y - .07, y, 3); } });
     if (m.beltBox) m.beltBox.visible = false;
-    for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.sh, g => { const L = [lv(.02, .088, .088, .088), lv(-.3, .08, .08, .08)]; shell(g, L, M(0x22222c, { flatShading: false, side: THREE.DoubleSide }), -Math.PI, Math.PI, 12); for (let k = 0; k < 4; k++) { const s = loftSurf(L, sd > 0 ? Math.PI / 2 : -Math.PI / 2, -.04 - k * .065, .003); part(BOX(.04, .045, .012), lac, g, s.p.x, s.p.y, s.p.z).lookAt(s.p.clone().add(s.n)); } });
     for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.el, g => { const L = tube(g, -.06, -.27, .068, .06, lac); for (let k = 0; k < 3; k++) rim(g, L, -.1 - k * .06, -Math.PI, Math.PI, goldS, .004); });
-    for (const Lg of [m.LL, m.RL]) { bakeOn(Lg.hp, g => { for (let k = 0; k < 3; k++) { const y = -.04 - k * .07; const L = [lv(y - .07, .105, .13, .06), lv(y, .1, .12, .06)]; shell(g, L, lac, -1.4, 1.4, 10); rim(g, L, y - .068, -1.3, 1.3, lace, .005); } }); bakeOn(Lg.kn, g => { const L = [lv(-.05, .08, .09, .075), lv(-.4, .072, .08, .07)]; shell(g, L, lac, -1.9, 1.9, 12); for (let k = 0; k < 4; k++) rim(g, L, -.09 - k * .08, -1.8, 1.8, goldS, .004); }); }
-    m.armored = type; return;
+    for (const Lg of [m.LL, m.RL]) { bakeOn(Lg.hp, g => { for (let k = 0; k < 3; k++) { const y = -.04 - k * .07; const L = [lv(y - .07, .105, .13, .06), lv(y, .1, .12, .06)]; lameUV(shell(g, L, lacM, -1.4, 1.4, 12), y - .07, y, 1.5); } }); bakeOn(Lg.kn, g => { const L = [lv(-.05, .08, .09, .075), lv(-.4, .072, .08, .07)]; shell(g, L, lac, -1.9, 1.9, 12); for (let k = 0; k < 4; k++) rim(g, L, -.09 - k * .08, -1.8, 1.8, goldS, .004); }); }
+    outfit(); m.armored = type; return;
   }
   const bodyMat = plate ? steel : seg ? steel : chain ? mailMat() : scaleA ? scaleMat(o.metal || 0x8a8c90) : lea;
   // ---- torso ----
@@ -1804,8 +1859,6 @@ function dressArmor(m, type, o = {}) {
       const L = tube(g, -.06, -.28, .07, .058, steel); rim(g, L, -.27, -Math.PI, Math.PI, steel2, .006);
     });
     if (plate) bakeOn(A.hand, g => { for (let k = 0; k < 3; k++) { const L = [lv(.05 - k * .03, .07, .07, .07, 2.6), lv(.02 - k * .03, .068, .072, .068, 2.6)]; shell(g, L, steel, -Math.PI, Math.PI, 14); } part(BOX(.13, .05, .13), steel, g, 0, -.045, .01); });
-    if (leather || scaleA || chain) bakeOn(A.el, g => { const L = tube(g, -.1, -.27, .066, .06, chain ? mailMat() : lea); rim(g, L, -.11, -Math.PI, Math.PI, strapM, .006); rim(g, L, -.26, -Math.PI, Math.PI, strapM, .006); if (!chain) for (let k = 0; k < 3; k++) { const s = loftSurf(L, Math.PI, -.14 - k * .045, .003); part(BOX(.02, .01, .012), brass, g, s.p.x, s.p.y, s.p.z); } });
-    if (chain) bakeOn(A.sh, g => tube(g, .02, -.3, .085, .075, mailMat()));
   }
   // ---- legs ----
   for (const [Lg, sd] of [[m.LL, 1], [m.RL, -1]]) {
@@ -1819,8 +1872,6 @@ function dressArmor(m, type, o = {}) {
     });
     if (plate) bakeOn(Lg.hp, g => { const L = tube(g, -.05, -.4, .092, .082, steel, -Math.PI * .7, Math.PI * .7, .01); rim(g, L, -.06, -Math.PI * .7, Math.PI * .7, steel2, .006); rivets(g, L, -.08, -.8, .8, 3); });
     if (plate || seg) bakeOn(Lg.hp, g => { for (let k = 0; k < 2; k++) { const L = [lv(-.02 - k * .07, .1, .125, .06), lv(.05 - k * .07, .1, .12, .06)]; shell(g, L, steel, -1.3, 1.3, 14); rim(g, L, -.02 - k * .07, -1.2, 1.2, steel2, .005); } });
-    if (chain) bakeOn(Lg.hp, g => tube(g, .02, -.4, .09, .08, mailMat()));
-    if (leather) bakeOn(Lg.kn, g => { const L = tube(g, -.08, -.36, .08, .07, lea, -1.9, 1.9, .01); rim(g, L, -.1, -1.8, 1.8, strapM, .006); rim(g, L, -.34, -1.8, 1.8, strapM, .006); });
   }
   // ---- generals' trappings: fur collar, shoulder rondels, chest badge, belt ----
   if (o.furCollar || o.rondels || o.badge || o.belt) bakeOn(T, g => {
@@ -1837,11 +1888,10 @@ function dressArmor(m, type, o = {}) {
       if (plate && o.mailSkirt) { m.skirt.visible = true; m.skirt.material = mailMat(); m.skirt.scale.set(.9, 1.1, .9); m.skirt.position.y = -.12; }
       else if (plate) m.skirt.visible = false;
       else if (chain) m.skirt.visible = false;
-      else { m.skirt.material = tunic; m.skirt.scale.set(.9, .85, .9); }
+      else { /* replaced by the outfit skirt */ }
     }
     const ptery = (g, rows, len, mat, tip) => { for (let row = 0; row < rows; row++) { const n = 12, r = .245 + row * .012; for (let i = 0; i < n; i++) { const a = (i + row * .5) / n * TAU, L = len - row * .05; const st = part(BOX(.07, L, .012), mat, g, Math.sin(a) * r, -.04 - L / 2 + row * .03, Math.cos(a) * r * .78); st.rotation.y = a; st.rotation.x = Math.cos(a) * .08; const tp = part(BOX(.072, .024, .016), tip, g, Math.sin(a) * (r + .002), -.04 - L + .012 + row * .03, Math.cos(a) * (r + .002) * .78); tp.rotation.y = a; } } };
     if (plate && !o.mailSkirt) bakeOn(m.hips, g => { for (let k = 0; k < 3; k++) { const y = -.02 - k * .07; const L = [lv(y - .085, .27 + k * .02, .2 + k * .02, .23 + k * .02, 2.4), lv(y, .25 + k * .015, .18 + k * .015, .21 + k * .015, 2.4)]; shell(g, L, steel, 1.05, TAU - 1.05, 22); rim(g, L, y - .083, 1.1, TAU - 1.1, steel2, .005); rivets(g, L, y - .02, 1.5, TAU - 1.5, 5); } });
-    if (seg || scaleA || leather) bakeOn(T, g => ptery(g, 2, .26, lea, brass));
     if (chain) bakeOn(T, g => { // belt with a sword frog, steel knees & spaulders later
       const B = [lv(-.02, .232, .17, .16, 2.6), lv(.03, .225, .162, .152, 2.6)]; shell(g, B, strapM, -Math.PI, Math.PI, 24);
       part(BOX(.05, .05, .02), brass, g, 0, .005, .178); for (let i = 0; i < 5; i++) { const s = loftSurf(B, -1.2 + i * .6, .005, .002); part(new THREE.SphereGeometry(.008, 5, 4), brass, g, s.p.x, s.p.y, s.p.z); }
@@ -1862,7 +1912,6 @@ function dressArmor(m, type, o = {}) {
     });
     // tunic sleeves on bare upper arms; leather lamellar / scale shoulder guards
     for (const [A, sd] of [[m.R, -1], [m.L, 1]]) {
-      if (seg || scaleA || leather) bakeOn(A.sh, g => { const L = [lv(.02, .088, .088, .088), lv(-.13, .084, .084, .084)]; shell(g, L, tunic, -Math.PI, Math.PI, 14); });
       if (leather) bakeOn(A.sh, g => { for (let k = 0; k < 3; k++) { const y = .05 - k * .05; const L = [lv(y - .06, .13 + k * .006, .12, .12), lv(y, .12 + k * .006, .11, .11)]; shell(g, L, lea, sd > 0 ? -.3 : -2.8, sd > 0 ? 2.8 : .3, 10); rim(g, L, y - .058, sd > 0 ? -.3 : -2.8, sd > 0 ? 2.8 : .3, strapM, .004); } });
       if (scaleA) bakeOn(A.sh, g => { const L = [lv(-.1, .13, .12, .12), lv(.04, .125, .115, .115), lv(.09, .07, .07, .07)]; shell(g, L, scaleMat(o.metal || 0x8a8c90), sd > 0 ? -.4 : -2.7, sd > 0 ? 2.7 : .4, 12); rim(g, L, -.098, sd > 0 ? -.4 : -2.7, sd > 0 ? 2.7 : .4, brass, .005); });
       if (chain) bakeOn(A.sh, g => { const D = dome(g, .11, -.03, steel, .8); part(new THREE.TorusGeometry(.11, .007, 5, 16), steel2, g, 0, -.03, 0).rotation.x = Math.PI / 2; });
@@ -1872,6 +1921,7 @@ function dressArmor(m, type, o = {}) {
       if (scaleA) bakeOn(Lg.kn, g => { const L = [lv(-.05, .085, .095, .08), lv(-.22, .088, .098, .084), lv(-.4, .072, .08, .074)]; shell(g, L, brass, -1.7, 1.7, 14); rim(g, L, -.05, -1.6, 1.6, brass, .006); });
     }
   }
+  outfit();
   m.armored = type;
 }
 /* =================== Generals: heraldry, fur, engraved steel =================== */
@@ -5518,7 +5568,8 @@ function renderAll() {
 const ST_CODES = ['move', 'windup', 'strike', 'recover', 'stagger', 'kneel', 'netted', 'dazed', 'dead', 'enter', 'charge', 'dash', 'rise', 'sidestep', 'taunt', 'latch'];
 const ACT_CODES = [null, 'melee', 'bow', 'net', 'lunge', 'swipe', 'stomp', 'charge', 'slam', 'sweep', 'rock', 'summon', 'volley', 'kick', 'ride', 'dash', 'bash', 'throw3'];
 const NET = { api: null, room: null, mode: null, role: null, code: '', hitSeq: 0, out: [], seen: {}, peers: [], others: [], lastSend: 0, started: false, deaths: 0, proxies: {}, hostPeer: null, lastPh: '', lastWave: 0, waitingRespawn: 0 };
-(async () => { try { NET.api = await window.claude?.use?.('room'); } catch (e) { NET.api = null; } netUi(); })();
+// multiplayer is switched off
+NET.api = null;
 const nick = () => (($('mpName') && $('mpName').value) || store.get('arena-nick') || 'Гладиатор').slice(0, 18);
 function netUi() {
   const box = $('mpBox'); if (!box) return;
