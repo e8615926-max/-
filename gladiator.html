@@ -231,6 +231,7 @@
   .arm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; width: 100%; }
   .arm-card { display: grid; gap: 5px; align-content: start; text-align: left; background: linear-gradient(180deg, rgba(48,36,24,.92), rgba(18,13,9,.96)); border: 1px solid rgba(240,196,122,.25); border-radius: 4px; padding: 10px; min-width: 0; }
   .arm-card.on { border-color: var(--bronze-hi); box-shadow: 0 0 0 1px var(--bronze-hi), 0 6px 22px rgba(196,138,63,.25); }
+  .arm-card.on2 { border-color: #9ab4d8; box-shadow: 0 0 0 1px #9ab4d8; }
   .arm-card img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: radial-gradient(circle at 50% 42%, #505257, #1f2023 62%, #141416); border: 1px solid #3a3b3f; border-radius: 3px; }
   .arm-card h4 { margin: 0; font: 400 18px var(--font-display); color: var(--bronze-hi); line-height: 1.15; }
   .arm-card p { margin: 0; font-size: 12.5px; color: var(--marble-dim); line-height: 1.35; }
@@ -298,6 +299,7 @@
     <div class="act"><kbd>H</kbd><span>Бинты <b id="bandN">2</b></span></div>
     <div class="act"><kbd>Tab</kbd><span id="lockTxt">Цель</span></div>
     <div class="act"><kbd>C</kbd><span id="modeTxt">Отряд: в атаку</span></div>
+    <div class="act"><kbd>X</kbd><span>Сменить оружие</span></div>
   </div>
   <div class="top-btns">
     <button class="icon-btn" id="muteBtn" type="button">Звук: вкл</button>
@@ -315,6 +317,7 @@
     <button class="tbtn" data-act="bandage" type="button" id="tBand">Бинт</button>
     <button class="tbtn" data-act="skill" type="button" id="tSkill">Навык</button>
     <button class="tbtn" data-act="throw" type="button" id="tPila">Пилум</button>
+    <button class="tbtn" data-act="swap" type="button" id="tSwap">Сменить</button>
     <button class="tbtn" data-act="block" type="button">Блок</button>
     <button class="tbtn" data-act="dodge" type="button">Рывок</button>
     <button class="tbtn" data-act="heavy" type="button">Мощный</button>
@@ -969,7 +972,8 @@ function part(geo, mat, parent, x = 0, y = 0, z = 0) {
 }
 const BOX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n);
-const SKINS = [0xd6a27a, 0xb67c55, 0x8d5a3a, 0xe8bd96];
+const SKINS = [0xf1c9a5, 0xe8bd96, 0xd6a27a, 0xc68a5e, 0xb67c55, 0x9a6440, 0x8d5a3a, 0x6e4428, 0x5a3820];
+const HAIRS = [0x141010, 0x2a1a10, 0x3e2614, 0x5a3a1e, 0x7a4a24, 0x9a5a2a, 0xc8a060, 0xd8c08a, 0x8a8a8a, 0xb0b0b0, 0x8a2a14];
 const THRUST = ['spear', 'trident', 'lance', 'rapier'];
 const BLUNT = ['club', 'tree', 'mace', 'hammer', 'staff', 'polehammer'];
 const TWOH = ['labrys', 'tree', 'greatsword', 'halberd', 'hammer', 'exaxe', 'staff', 'waraxe', 'polehammer'];
@@ -1474,6 +1478,50 @@ function skullLv(y0, yTop, a, bf, bb, o = {}) {
   }
   return out;
 }
+// real see-through openings in helmet shells: slits, breaths and face openings are painted into an alpha mask
+function helmCutter() {
+  const S = [], dummy = () => new THREE.Object3D();
+  const reg = (L, mesh, t0 = -Math.PI, t1 = Math.PI) => {
+    const ys = L.map(l => l.y), e = { L, mesh, t0, t1, ymin: Math.min(...ys), ymax: Math.max(...ys), ops: [] }; S.push(e);
+    const g = mesh.geometry, U = g.attributes.uv, Pp = g.attributes.position;
+    for (let i = 0; i < U.count; i++) { U.setX(i, U.getX(i) / 3); U.setY(i, (Pp.getY(i) - e.ymin) / ((e.ymax - e.ymin) || 1)); } U.needsUpdate = true;
+  };
+  const targets = (t, y) => S.filter(e => y >= e.ymin - .005 && y <= e.ymax + .005 && t >= e.t0 - .02 && t <= e.t1 + .02);
+  const push = (t, y, op) => { for (const e of targets(t, y)) e.ops.push(op); };
+  return {
+    reg,
+    rect(L, t, y, w, h, roll = 0) { push(t, y, { k: 'rect', t, y, w, h, roll }); return dummy(); },
+    circ(L, t, y, rx, ry = rx) { push(t, y, { k: 'circ', t, y, rx, ry }); return dummy(); },
+    line(L, pts, w) { const m = pts[Math.floor(pts.length / 2)]; push(m[0], m[1], { k: 'line', pts, w }); return dummy(); },
+    poly(L, pts) { const m = pts[0]; push(m[0], m[1], { k: 'poly', pts }); return dummy(); },
+    geo(L, geo, t, y, roll = 0) {
+      const sh = geo.parameters && geo.parameters.shapes;
+      if (sh) { const r = Math.max(.05, loftAt(L, y).ax), pts = (Array.isArray(sh) ? sh[0] : sh).getPoints(12).map(p => [t + p.x / r, y + p.y]); return this.poly(L, pts); }
+      geo.computeBoundingBox(); const b = geo.boundingBox, w = b.max.x - b.min.x, h = b.max.y - b.min.y;
+      if (geo.type === 'CircleGeometry' || geo.type === 'SphereGeometry' || geo.type === 'CylinderGeometry') return this.circ(L, t, y, w / 2, h / 2);
+      return this.rect(L, t, y, w, h, roll);
+    },
+    finalize() {
+      for (const e of S) {
+        if (!e.ops.length) continue;
+        const W = 256, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.strokeStyle = '#000'; x.lineCap = 'round'; x.lineJoin = 'round';
+        const span = e.t1 - e.t0, hy = (e.ymax - e.ymin) || 1;
+        const UV = (t, y) => [(t - e.t0) / span * W, (1 - (y - e.ymin) / hy) * H];
+        const sx = (y) => W / (Math.max(.05, loftAt(e.L, y).ax) * span), sy = H / hy;
+        for (const o of e.ops) {
+          if (o.k === 'rect') { const [px, py] = UV(o.t, o.y); x.save(); x.translate(px, py); x.scale(sx(o.y), sy); x.rotate(-o.roll); x.fillRect(-o.w / 2, -o.h / 2, o.w, o.h); x.restore(); }
+          else if (o.k === 'circ') { const [px, py] = UV(o.t, o.y); x.beginPath(); x.ellipse(px, py, Math.max(1.2, o.rx * sx(o.y)), Math.max(1.2, o.ry * sy), 0, 0, TAU); x.fill(); }
+          else if (o.k === 'line') { x.lineWidth = Math.max(2, o.w * 2 * (sx(o.pts[0][1]) + sy) / 2); x.beginPath(); o.pts.forEach((p, i) => { const [px, py] = UV(p[0], p[1]); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
+          else if (o.k === 'poly') { x.beginPath(); o.pts.forEach((p, i) => { const [px, py] = UV(p[0], p[1]); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.closePath(); x.fill(); }
+        }
+        const tex = new THREE.CanvasTexture(c), base = e.mesh.material, m = base.clone();
+        m.onBeforeCompile = base.onBeforeCompile; m.customProgramCacheKey = base.customProgramCacheKey; m.alphaMap = tex; m.alphaTest = .5; m.side = THREE.DoubleSide; m.userData = { uid: 'cut' + m.uuid };
+        e.mesh.material = m;
+      }
+    },
+  };
+}
 function buildCatalogHelmet(H, head) {
   const hg = new THREE.Group(), V2 = THREE.Vector2;
   const num = +H.slice(2), dark = [6, 14].includes(num);
@@ -1482,16 +1530,17 @@ function buildCatalogHelmet(H, head) {
   const mail = new THREE.MeshStandardMaterial({ color: 0x55575c, metalness: .35, roughness: .5, map: T.mail, bumpMap: T.mail, bumpScale: .004, side: THREE.DoubleSide });
   mail.userData.uid = 'mail';
   const P = (geo, mat, x = 0, y = 0, z = 0) => part(geo, mat, hg, x, y, z);
-  const shell = (L, mat = st, t0, t1, seg) => P(makeLoft(L, t0, t1, seg), mat);
+  const CUT = helmCutter();
+  const shell = (L, mat = st, t0 = -Math.PI, t1 = Math.PI, seg = 40) => { const m = P(makeLoft(L, t0, t1, seg), mat); if (mat !== mail) CUT.reg(L, m, t0, t1); return m; };
   const lathe = (pts, mat = st, seg = 28, p0 = 0, pl = TAU) => P(new THREE.LatheGeometry(pts.map(p => new V2(p[0], p[1])), seg, p0, pl), mat);
   // things attached to a loft surface
-  const onS = (L, geo, mat, t, y, off = .002, roll = 0) => { const s = loftSurf(L, t, y, off), m = P(geo, mat, s.p.x, s.p.y, s.p.z); m.lookAt(s.p.clone().add(s.n)); if (roll) m.rotateZ(roll); return m; };
+  const onS = (L, geo, mat, t, y, off = .002, roll = 0) => { if (mat === hole) return CUT.geo(L, geo, t, y, roll); const s = loftSurf(L, t, y, off), m = P(geo, mat, s.p.x, s.p.y, s.p.z); m.lookAt(s.p.clone().add(s.n)); if (roll) m.rotateZ(roll); return m; };
   const rivet = (L, t, y, r = .009) => onS(L, new THREE.SphereGeometry(r, 6, 4), st, t, y, .001);
   const rivRow = (L, y, t0, t1, n, r) => { for (let i = 0; i < n; i++) rivet(L, t0 + (t1 - t0) * (n > 1 ? i / (n - 1) : .5), y, r); };
   const holeAt = (L, t, y, r = .008) => onS(L, new THREE.CircleGeometry(r, 8), hole, t, y, .003);
   const holeGrid = (L, y0, rows, t0, t1, cols, dy = .026, r = .008) => { for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) holeAt(L, t0 + (t1 - t0) * (cols > 1 ? i / (cols - 1) : .5), y0 - j * dy, r); };
   // a curve laid on the surface: a black groove (slit) or a raised steel ridge
-  const curveOn = (L, pts, r, mat, off) => { const c = new THREE.CatmullRomCurve3(pts.map(([t, y]) => loftSurf(L, t, y, off).p)); return P(new THREE.TubeGeometry(c, Math.max(8, pts.length * 6), r, 6, false), mat); };
+  const curveOn = (L, pts, r, mat, off) => { if (mat === hole) return CUT.line(L, pts, r); const c = new THREE.CatmullRomCurve3(pts.map(([t, y]) => loftSurf(L, t, y, off).p)); return P(new THREE.TubeGeometry(c, Math.max(8, pts.length * 6), r, 6, false), mat); };
   const slit = (L, y, t0, t1, w = .011, n = 6) => curveOn(L, Array.from({ length: n }, (_, i) => [t0 + (t1 - t0) * i / (n - 1), y]), w, hole, .002);
   const ridgeH = (L, y, t0, t1, r = .006, n = 10) => curveOn(L, Array.from({ length: n }, (_, i) => [t0 + (t1 - t0) * i / (n - 1), y]), r, st, .001);
   const ridgeV = (L, t, y0, y1, r = .007, n = 8) => curveOn(L, Array.from({ length: n }, (_, i) => [t, y0 + (y1 - y0) * i / (n - 1)]), r, st, .001);
@@ -1591,7 +1640,7 @@ function buildCatalogHelmet(H, head) {
       const L = [loftLv(-.03, .19, .19, .19, 5, .05), loftLv(.2, .2, .2, .2, 5.5, .05), loftLv(.38, .2, .2, .2, 6, .04), loftLv(.44, .25, .24, .24, 6, .03), loftLv(.46, .24, .23, .23, 6, 0), loftLv(.47, 0, 0, 0, 6)];
       shell(L, st, -Math.PI, Math.PI, 48);
       flare(L, -.03, -.16, .1, 5);
-      for (const sd of [-1, 1]) { const pnl = onS(L, BOX(.12, .08, .006), stD, sd * .28, .29, .003); onS(L, BOX(.09, .016, .006), hole, sd * .28, .29, .007, .6); onS(L, BOX(.09, .016, .006), hole, sd * .28, .29, .007, -.6); for (let j = 0; j < 4; j++) for (let i = 0; i <= j; i++) holeAt(L, sd * (.15 + i * .07), .2 - j * .03, .007); }
+      for (const sd of [-1, 1]) { onS(L, BOX(.09, .016, .006), hole, sd * .28, .29, .007, .6); onS(L, BOX(.09, .016, .006), hole, sd * .28, .29, .007, -.6); for (let j = 0; j < 4; j++) for (let i = 0; i <= j; i++) holeAt(L, sd * (.15 + i * .07), .2 - j * .03, .007); }
       ridgeV(L, 0, -.03, .44, .01); ridgeH(L, .44, -Math.PI, Math.PI, .01, 24);
       for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4, s = loftSurf(L, a, .45, 0); const c = P(new THREE.ConeGeometry(.02, .07, 4), st, s.p.x * 1.06, s.p.y + .015, s.p.z * 1.06); c.rotation.set(Math.cos(a) * 1.0, 0, -Math.sin(a) * 1.0); }
       break;
@@ -1658,7 +1707,7 @@ function buildCatalogHelmet(H, head) {
       const L = [loftLv(-.06, .14, .16, .18, 4, .07), loftLv(.06, .19, .19, .2, 5, .03), loftLv(.4, .2, .2, .2, 5.5, .01), loftLv(.46, .2, .2, .2, 5.5), loftLv(.465, 0, 0, 0, 5.5)];
       shell(L, st, -Math.PI, Math.PI, 48);
       slit(L, .31, -.85, .85, .014);
-      const pnl = onS(L, BOX(.26, .2, .006), stD, 0, .16, .003); for (let j = 0; j < 6; j++) for (let i = -5; i <= 5; i++) onS(L, new THREE.CircleGeometry(.0055, 6), hole, i * .07, .24 - j * .03, .007);
+      for (let j = 0; j < 6; j++) for (let i = -5; i <= 5; i++) onS(L, new THREE.CircleGeometry(.0055, 6), hole, i * .07, .24 - j * .03, .007);
       ridgeV(L, 0, -.05, .46, .013); onS(L, BOX(.09, .022, .012), st, 0, .36, .008);
       ridgeH(L, .45, -Math.PI, Math.PI, .01, 28); ridgeH(L, .36, -1.4, 1.4, .007);
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, s = loftSurf(L, a, .46, -.006); P(BOX(.03, .03, .03), st, s.p.x, .47, s.p.z).rotation.y = a; }
@@ -1677,6 +1726,7 @@ function buildCatalogHelmet(H, head) {
       break;
     }
   }
+  CUT.finalize();
   const merged = mergeStatic(hg); merged.traverse(o => { if (o.isMesh) o.castShadow = true; }); head.add(merged);
   return merged;
 }
@@ -1718,7 +1768,7 @@ function mailMat() {
 // build pieces in a scratch group, merge by material, and attach to a body part
 function bakeOn(parent, fn) { const g = new THREE.Group(); fn(g); const merged = mergeStatic(g); for (const c of [...merged.children]) parent.add(c); }
 // moulded leather cuirass: a dense loft displaced into pectorals, abdominals, a central groove, iliac lines and shoulder blades
-function sculptCuirass(C) {
+function sculptCuirass(C, amp = 1, skinMode = false) {
   const rows = [], N = 30; for (let i = 0; i <= N; i++) { const y = C[0].y + (C[C.length - 2].y - C[0].y) * i / N; rows.push(loftAt(C, y)); } rows.push(C[C.length - 1]);
   const geo = makeLoft(rows, -Math.PI, Math.PI, 72), P = geo.attributes.position, Nn = geo.attributes.normal;
   const G = (t, y, t0, y0, st, sy) => Math.exp(-(((t - t0) / st) ** 2) - (((y - y0) / sy) ** 2));
@@ -1726,6 +1776,8 @@ function sculptCuirass(C) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i), lv0 = loftAt(C, y), t = Math.atan2(x / Math.max(.01, lv0.ax), z / Math.max(.01, z >= 0 ? lv0.bf : lv0.bb));
     let b = 0;
     for (const sd of [-1, 1]) {
+      if (skinMode) { b += .012 * G(t, y, sd * 1.2, .48, .25, .06); b += .007 * (G(t, y, sd * .85, .3, .07, .03) + G(t, y, sd * .9, .25, .07, .03) + G(t, y, sd * .95, .2, .07, .03)); }
+      b += .008 * G(t, y, sd * .72, .14, .12, .06);
       b += .045 * G(t, y, sd * .42, .41, .32, .075) * (y < .36 ? Math.max(0, 1 - (.36 - y) * 22) : 1);
       for (const [yy, k] of [[.3, 1], [.225, .9], [.15, .8]]) b += .02 * k * G(t, y, sd * .155, yy, .1, .026);
       b += .016 * G(t, y, sd * .6, .2, .16, .1);
@@ -1735,7 +1787,7 @@ function sculptCuirass(C) {
     b -= .011 * Math.exp(-((t / .045) ** 2)) * (y > .1 && y < .46 ? 1 : 0);
     b -= .01 * G(t, y, 0, .085, .05, .016);
     b -= .006 * Math.exp(-(((Math.abs(t) - Math.PI) / .06) ** 2)) * (y > .1 && y < .5 ? 1 : 0);
-    P.setXYZ(i, x + Nn.getX(i) * b, y + Nn.getY(i) * b, z + Nn.getZ(i) * b);
+    b *= amp; P.setXYZ(i, x + Nn.getX(i) * b, y + Nn.getY(i) * b, z + Nn.getZ(i) * b);
   }
   geo.computeVertexNormals(); return geo;
 }
@@ -2082,10 +2134,11 @@ function paintedShield(g, shape, key, rimMat, depth = .03) {
 // ---- generals' helmets ----
 function buildGeneralHelmet(H, head, crestM) {
   const hg = new THREE.Group(), V2 = THREE.Vector2, P = (geo, mat, x = 0, y = 0, z = 0) => part(geo, mat, hg, x, y, z);
-  const shell = (L, mat, t0, t1, seg) => P(makeLoft(L, t0, t1, seg), mat);
+  const CUT = helmCutter();
+  const shell = (L, mat, t0 = -Math.PI, t1 = Math.PI, seg = 40) => { const m = P(makeLoft(L, t0, t1, seg), mat); if (mat && mat.userData && String(mat.userData.uid || '').startsWith('steel')) CUT.reg(L, m, t0, t1); return m; };
   const hole = M(0x050506);
-  const onS = (L, geo, mat, t, y, off = .002) => { const s = loftSurf(L, t, y, off), m = P(geo, mat, s.p.x, s.p.y, s.p.z); m.lookAt(s.p.clone().add(s.n)); return m; };
-  const slit = (L, y, t0, t1, w = .011) => { const pts = []; for (let i = 0; i < 6; i++) pts.push(loftSurf(L, t0 + (t1 - t0) * i / 5, y, .002).p); P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, w, 6, false), hole); };
+  const onS = (L, geo, mat, t, y, off = .002) => { if (mat === hole) return CUT.geo(L, geo, t, y, 0); const s = loftSurf(L, t, y, off), m = P(geo, mat, s.p.x, s.p.y, s.p.z); m.lookAt(s.p.clone().add(s.n)); return m; };
+  const slit = (L, y, t0, t1, w = .011) => CUT.line(L, Array.from({ length: 6 }, (_, i) => [t0 + (t1 - t0) * i / 5, y]), w);
   if (H === 'gWinged' || H === 'gWingedLite') { // polished sallet with a visor and swept falcon wings
     const st = steelMat(0xb4b9c2, .26, 1.15);
     const L = [loftLv(.1, .2, .21, .27), loftLv(.18, .2, .21, .23), ...skullLv(.26, .52, .195, .2, .21, { peak: .35 })]; shell(L, st);
@@ -2130,11 +2183,12 @@ function buildGeneralHelmet(H, head, crestM) {
     }
     if (H === 'gSerpent') { const hair = M(0x1e6a2c, { roughness: .8, side: THREE.DoubleSide }); P(new THREE.CylinderGeometry(.02, .03, .06, 8), st2, 0, .56, -.04); for (let i = 0; i < 16; i++) { const a = (i / 15 - .5) * 1.2, len = rand(.5, .8), h2 = P(BOX(.012, len, .006), hair, Math.sin(a) * .03, .56 - len * .45, -.08 - Math.cos(a) * .03); h2.rotation.set(-.35 - rand(0, .25), a * .5, a * .3); } }
   }
+  CUT.finalize();
   const merged = mergeStatic(hg); head.add(merged); return merged;
 }
 function makeHumanoid(cfg) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const skin = M(cfg.skin !== undefined ? cfg.skin : pick(SKINS)), cloth = M(cfg.cloth || 0x7a5a3a), leather = M(0x5a3a22);
+  const skinC = cfg.skin !== undefined ? cfg.skin : pick(SKINS), skin = M(skinC, { flatShading: false, roughness: .7 }), cloth = M(cfg.cloth || 0x7a5a3a), leather = M(0x5a3a22);
   const metal = M(cfg.metal || 0x9a8f80, { metalness: .75, roughness: .35 }), crestM = M(cfg.crest || 0x8a2a1a), wood = M(0x4a301b), dark = M(0x111111);
   const glow = bladeSteel();
   const AT = cfg.armorType || (cfg.plate ? 'plate' : cfg.chest === 'chain' ? 'chain' : cfg.chest === 'samurai' ? 'samurai' : cfg.chest === 'plate' ? 'plate' : cfg.chest === 'tabard' && cfg.greaves ? 'plate' : cfg.chest === 'tabard' && (cfg.weapon === 'exaxe' || cfg.weapon === 'longsword' || cfg.weapon === 'greatsword') ? 'chain' : (cfg.greaves || cfg.manica) && cfg.chest !== 'fur' ? 'limbs' : cfg.chest === 'armor' ? (cfg.manica || cfg.pads ? 'segmentata' : 'scale') : null);
@@ -2143,8 +2197,9 @@ function makeHumanoid(cfg) {
   if (!AT && (cfg.chest === 'armor' || cfg.pteruges)) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const st = part(BOX(.09, .3, .03), leather, hips, Math.sin(a) * .28, -.18, Math.cos(a) * .28); st.rotation.y = a; }
   const torso = new THREE.Group(); torso.position.y = .1; hips.add(torso);
   const beltBox = part(BOX(.48, .1, .3), leather, torso, 0, .03, 0);
-  const torsoBox = part(BOX(.46, .5, .27), AT ? cloth : cfg.chest === 'fur' ? cloth : skin, torso, 0, .3, 0);
-  if (cfg.chest === 'muscle') { for (const s of [-1, 1]) part(BOX(.19, .13, .05), skin, torso, s * .1, .44, .14); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) part(BOX(.08, .07, .04), skin, torso, s * .05, .3 - i * .08, .135); }
+  const bare = !AT && !['fur', 'robe', 'plate', 'chain', 'tabard'].includes(cfg.chest);
+  const TL = [loftLv(.0, .215, .15, .14, 2.6), loftLv(.16, .228, .162, .146, 2.6), loftLv(.32, .244, .172, .15, 2.6), loftLv(.46, .248, .166, .148, 2.6), loftLv(.54, .218, .142, .132, 2.6), loftLv(.58, .14, .1, .1, 2.2)];
+  const torsoBox = part(bare ? sculptCuirass(TL, cfg.chest === 'muscle' ? 1.6 : 1.2, true) : makeLoft(TL, -Math.PI, Math.PI, 32), AT ? cloth : cfg.chest === 'fur' ? cloth : skin, torso, 0, 0, 0);
   if (cfg.chest === 'strap' && !AT) { const st = part(BOX(.08, .6, .3), leather, torso, 0, .3, 0); st.rotation.z = .7; }
   if (cfg.chest === 'samurai' && AT !== 'samurai') {
     const lac = M(0x141418, { roughness: .35 }), red = M(cfg.crest || 0xb01818);
@@ -2166,8 +2221,32 @@ function makeHumanoid(cfg) {
   if (cfg.bow) { const q = part(BOX(.14, .5, .14), leather, torso, .1, .32, -.2); q.rotation.z = -.35; for (let i = 0; i < 3; i++) part(BOX(.03, .1, .03), M(0xe8e0d0), q, (i - 1) * .04, .28, 0); }
   const head = new THREE.Group(); head.position.y = .58; torso.add(head);
   part(CYL(.06, .07, .1, 6), skin, head, 0, .03, 0);
-  if (cfg.helmet !== 'bull') part(BOX(.24, .27, .25), skin, head, 0, .2, 0);
-  if (cfg.beard) part(BOX(.22, .15, .08), M(cfg.beard), head, 0, .1, .11);
+  if (cfg.helmet !== 'bull') {
+    part(BOX(.24, .27, .25), skin, head, 0, .2, 0);
+    const hairC = cfg.hairColor || pick(HAIRS), hairM = M(hairC, { roughness: .9 }), white = M(0xf2ede4, { roughness: .4 }), irisM = M(pick([0x2a1a10, 0x3a5a2a, 0x2a4a6a, 0x5a3a1e]), { roughness: .3 }), lip = M(new THREE.Color(skinC).multiplyScalar(.72).getHex());
+    for (const sd of [-1, 1]) {
+      part(BOX(.05, .026, .01), white, head, sd * .055, .222, .126); part(BOX(.02, .022, .01), irisM, head, sd * .055, .222, .13);
+      const br = part(BOX(.062, .016, .016), hairM, head, sd * .055, .252, .128); br.rotation.z = -sd * rand(.05, .25);
+      part(BOX(.03, .06, .04), skin, head, sd * .126, .2, 0);
+    }
+    part(BOX(.032, .05, .03), skin, head, 0, .19, .135).rotation.x = -.25; part(BOX(.065, .012, .01), lip, head, 0, .138, .126);
+    // hair
+    const H0 = cfg.helmet, bareHead = !H0 || H0 === 'band' || H0 === 'monk', openFace = bareHead || ['hk13', 'gBearHood', 'lionpelt', 'horned', 'kettle', 'giant', 'cyclops'].includes(H0);
+    const hs = bareHead ? (cfg.hairStyle || pick(['short', 'short', 'long', 'bald', 'curly', 'pony', 'crop'])) : 'bald';
+    if (hs !== 'bald') { part(BOX(.26, hs === 'crop' ? .035 : .06, .27), hairM, head, 0, .35, -.005); part(BOX(.26, hs === 'long' ? .3 : .16, .045), hairM, head, 0, hs === 'long' ? .2 : .27, -.125); for (const sd of [-1, 1]) part(BOX(.02, hs === 'long' ? .2 : .1, .2), hairM, head, sd * .125, hs === 'long' ? .22 : .29, -.03); }
+    if (hs === 'curly') for (let i = 0; i < 9; i++) part(new THREE.SphereGeometry(.04, 6, 5), hairM, head, (i % 3 - 1) * .08, .36 + (i > 5 ? .01 : 0), (Math.floor(i / 3) - 1) * .08);
+    if (hs === 'pony') { part(BOX(.05, .05, .04), hairM, head, 0, .3, -.15); part(BOX(.04, .18, .04), hairM, head, 0, .2, -.17).rotation.x = .25; }
+    // beard
+    const bc = cfg.beard !== undefined ? cfg.beard : (openFace && Math.random() < .55 ? hairC : null), bst = openFace ? (cfg.beardStyle || pick(['full', 'full', 'goatee', 'stubble', 'moustache', 'long'])) : 'compact';
+    if (bc && bst === 'compact') { const cb = part(new THREE.SphereGeometry(.09, 10, 8, 0, TAU, Math.PI * .5, Math.PI * .5), M(bc, { roughness: .9 }), head, 0, .16, .03); cb.scale.set(1.1, .8, .9); }
+    if (bc) { const bm = M(bc, { roughness: .9 });
+      if (bst === 'full' || bst === 'long') { const bd = part(new THREE.SphereGeometry(.1, 12, 8, 0, TAU, Math.PI * .45, Math.PI * .55), bm, head, 0, .17, .055); bd.scale.set(1.18, bst === 'long' ? 1.25 : .85, .85); if (bst === 'long') { const lb = part(new THREE.ConeGeometry(.065, .14, 10), bm, head, 0, .02, .1); lb.rotation.x = Math.PI + .25; } for (const sd of [-1, 1]) part(BOX(.022, .1, .1), bm, head, sd * .119, .19, .045); }
+      if (bst === 'goatee') { const gt = part(new THREE.SphereGeometry(.04, 10, 8), bm, head, 0, .105, .12); gt.scale.set(1, 1.3, .7); }
+      if (bst === 'stubble') part(BOX(.24, .1, .02), M(new THREE.Color(skinC).lerp(new THREE.Color(bc), .45).getHex()), head, 0, .12, .126);
+      if (bst !== 'stubble') { const ms = part(new THREE.CylinderGeometry(.01, .01, .1, 6), bm, head, 0, .152, .132); ms.rotation.z = Math.PI / 2; }
+      if (bst === 'moustache') { for (const sd of [-1, 1]) part(BOX(.02, .05, .02), bm, head, sd * .05, .13, .134); }
+    }
+  }
   const H = cfg.helmet;
   if (H === 'full') {
     part(BOX(.3, .3, .3), metal, head, 0, .22, 0); part(CYL(.27, .27, .03, 12), metal, head, 0, .1, 0);
@@ -2255,27 +2334,33 @@ function makeHumanoid(cfg) {
   function arm(side) {
     const sh = new THREE.Group(); sh.position.set(side * .3, .47, 0); torso.add(sh);
     const armored = cfg.manica && side < 0 && !AT;
-    const upper = part(BOX(.13, .33, .13), armored ? metal : skin, sh, 0, -.16, 0);
+    const upper = part(new THREE.CylinderGeometry(.068, .058, .34, 12), armored ? metal : skin, sh, 0, -.16, 0); part(new THREE.SphereGeometry(.072, 12, 8), armored ? metal : skin, sh, 0, 0, 0);
     if (cfg.pads && side < 0 && !AT) part(BOX(.2, .1, .2), metal, sh, 0, 0, 0);
     const el = new THREE.Group(); el.position.y = -.32; sh.add(el);
-    const fore = part(BOX(.12, .3, .12), armored ? metal : skin, el, 0, -.15, 0);
-    const cuff = part(BOX(.13, .08, .13), leather, el, 0, -.24, 0);
+    const fore = part(new THREE.CylinderGeometry(.06, .046, .31, 12), armored ? metal : skin, el, 0, -.15, 0); part(new THREE.SphereGeometry(.05, 10, 8), armored ? metal : skin, el, 0, 0, 0);
+    const cuff = part(new THREE.CylinderGeometry(.056, .054, .08, 12), leather, el, 0, -.24, 0);
     const hand = new THREE.Group(); hand.position.y = -.33; el.add(hand);
-    const handBox = part(BOX(.11, .11, .11), skin, hand);
+    const handBox = part(BOX(.09, .1, .1), skin, hand); handBox.geometry = new THREE.SphereGeometry(.058, 10, 8); handBox.scale.set(.85, 1.05, 1);
     return { sh, el, hand, upper, fore, cuff, handBox };
   }
   const R = arm(-1), L = arm(1);
   function leg(side) {
     const hp = new THREE.Group(); hp.position.set(side * .12, -.06, 0); hips.add(hp);
-    const thigh = part(BOX(.16, .43, .17), skin, hp, 0, -.21, 0);
+    const thigh = part(new THREE.CylinderGeometry(.09, .068, .44, 12), skin, hp, 0, -.21, 0);
     const kn = new THREE.Group(); kn.position.y = -.43; hp.add(kn);
-    const shin = part(BOX(.14, .42, .15), cfg.greaves && !AT ? metal : skin, kn, 0, -.21, 0);
+    const shin = part(new THREE.CylinderGeometry(.072, .05, .43, 12), cfg.greaves && !AT ? metal : skin, kn, 0, -.21, 0); part(new THREE.SphereGeometry(.06, 10, 8), cfg.greaves && !AT ? metal : skin, kn, 0, 0, 0);
     const foot = part(BOX(.15, .08, .26), leather, kn, 0, -.44, .05);
     return { hp, kn, thigh, shin, foot };
   }
   const LL = leg(1), RL = leg(-1);
   let weapon = null, weapon2 = null, shield = null, netBundle = null;
   if (cfg.weapon) { weapon = buildWeapon(cfg.weapon, metal, wood, glow); weapon.position.set(0, -.02, .02); R.hand.add(weapon); }
+  if (cfg.holster && cfg.holster !== cfg.weapon) {
+    const hw = buildWeapon(cfg.holster, metal, wood, bladeSteel()), long = TWOH.includes(cfg.holster) || THRUST.includes(cfg.holster) || (hw.userData.reach || 0) > 2.4;
+    if (long) { hw.position.set(.06, .12, -.21); hw.rotation.set(-Math.PI / 2 + .15, 0, -.55); torso.add(hw); }
+    else { hw.position.set(-.235, .02, .03); hw.rotation.set(Math.PI / 2 + .25, 0, .22); hips.add(hw); }
+    hw.userData.holster = true;
+  }
   if (cfg.weapon2) { weapon2 = buildWeapon(cfg.weapon2, metal, wood, glow); weapon2.position.set(0, -.02, .02); L.hand.add(weapon2); }
   if (cfg.bow) { weapon = buildWeapon('bow', metal, wood, glow); L.hand.add(weapon); }
   if (cfg.shield) { shield = buildShield(cfg.shield, M(cfg.paint || 0x8c1f14), metal); shield.position.set(.02, -.2, .09); L.el.add(shield); }
@@ -2692,11 +2777,17 @@ const CURVE = {
 };
 function applyCurve(pose, curve, p) { for (const k in curve) pose[k] = seg(p, curve[k]); }
 function walkPose(pose, f, amt, leg = 0) {
-  const s = Math.sin(f.walk), c = Math.cos(f.walk);
-  pose.hipLx = s * .7 * amt; pose.hipRx = -s * .7 * amt;
-  pose.knLx = .15 + Math.max(0, -c) * .9 * amt; pose.knRx = .15 + Math.max(0, c) * .9 * amt * (1 - leg * .35);
-  pose.bodyY += Math.abs(c) * .05 * amt - (leg ? Math.max(0, s) * .07 * leg * amt : 0);
-  pose.torX += .08 * amt + leg * .06;
+  const s = Math.sin(f.walk), c = Math.cos(f.walk), run = clamp((amt - .8) / .5, 0, 1);
+  // legs: longer stride when running, knee lifts through the swing, slight flex on contact
+  pose.hipLx = s * (.62 + run * .3) * amt; pose.hipRx = -s * (.62 + run * .3) * amt;
+  pose.knLx = .12 + (Math.max(0, -c) * (.85 + run * .6) + Math.max(0, s) * .12) * amt; pose.knRx = .12 + (Math.max(0, c) * (.85 + run * .6) + Math.max(0, -s) * .12) * amt * (1 - leg * .35);
+  // pelvis bob twice per stride, side sway, counter-rotating chest, forward lean with speed
+  pose.bodyY += (Math.abs(c) * .055 - .02) * amt - (leg ? Math.max(0, s) * .07 * leg * amt : 0);
+  pose.bodyZ += Math.sin(f.walk) * .025 * amt;
+  pose.torY -= s * (.1 + run * .06) * amt; pose.torX += (.06 + run * .12) * amt + leg * .06;
+  pose.headX -= (.05 + run * .08) * amt; pose.headY += s * .06 * amt;
+  // the weapon arm swings a little with the gait
+  pose.shRx += s * .14 * amt; pose.elRx -= Math.abs(s) * .08 * amt;
 }
 function applyPose(m, pose, cur, dt, rate = 22) {
   const a = 1 - Math.exp(-rate * dt);
@@ -2712,7 +2803,7 @@ function applyPose(m, pose, cur, dt, rate = 22) {
 }
 function lifePose(u, pose, dt, tgtPos, look) {
   const tired = u.isPlayer ? clamp(1 - u.st / Math.max(1, u.maxSt), 0, 1) : (u.hp < u.maxHp * .3 ? .6 : 0);
-  const br = Math.sin(G.time * (2.1 + tired * 2.4) + (u.seed || 0)) * (.025 + tired * .05);
+  const bt = G.time * (2.1 + tired * 2.4) + (u.seed || 0), br = Math.sin(bt) * (.025 + tired * .05), br2 = Math.sin(bt * .5 + 1.3);
   const still = 1 - Math.min(1, u.moveAmt * 3);
   if (still > 0 && tgtPos) {
     const ws = Math.sin(G.time * 1.3 + (u.seed || 0) * 3);
@@ -2720,7 +2811,9 @@ function lifePose(u, pose, dt, tgtPos, look) {
     pose.bodyZ += ws * .035 * still; pose.torY += ws * .05 * still; pose.headX += tired * .25;
   }
   if (Math.abs(u.turnRate || 0) > 2.2 && u.moveAmt < .25) { u.walk += dt * 9; const s2 = Math.sin(u.walk); pose.hipLx += s2 * .35; pose.hipRx -= s2 * .35; pose.knLx += Math.max(0, -Math.cos(u.walk)) * .5; pose.knRx += Math.max(0, Math.cos(u.walk)) * .5; }
-  pose.torX += br; pose.shRz -= br * .6; pose.shLz += br * .6;
+  // breathing: chest rises, shoulders lift, head counters; a slow weight shift and weapon sway when standing
+  pose.torX += br; pose.shRz -= br * .6; pose.shLz += br * .6; pose.bodyY += br * .25; pose.headX -= br * .5;
+  if (still > 0) { pose.bodyZ += br2 * .012 * still; pose.elRx += Math.sin(bt * .7) * .06 * still; pose.shRx += Math.sin(bt * .45 + .7) * .05 * still; pose.headY += Math.sin(bt * .23) * .12 * still; }
   if (tgtPos) { const rel = angDiff(u.facing, Math.atan2(tgtPos.x - u.pos.x, tgtPos.z - u.pos.z)); pose.headY = clamp(rel, -.7, .7); }
   const amt = Math.min(1, u.moveAmt);
   const freeL = look && !look.shield && !look.weapon2 && !look.bow && !(u.model && u.model.twoHanded);
@@ -2786,6 +2879,30 @@ function fxSlash(pos, dir, color = 0xffffff, big = false) {
 function fxRing(pos, size = 2.4, color = 0xffd8a0) {
   const o = fxGet('ring'); o.position.set(pos.x, .06, pos.z); o.rotation.set(-Math.PI / 2, 0, 0); o.material.color.setHex(color);
   fxAdd(o, .35, (k) => { o.scale.setScalar(.3 + k * size); o.material.opacity = (1 - k) * .8; });
+}
+FX.pool.streak = []; FX.pool.shock = []; FX.pool.mist = [];
+function fxStreaks(pos, dir, n = 6, color = 0xffd27a, len = .5) {
+  for (let i = 0; i < n; i++) {
+    let o = FX.pool.streak.find(x => !x.visible);
+    if (!o) { o = new THREE.Mesh(new THREE.PlaneGeometry(1, .035), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false })); o.frustumCulled = false; o.renderOrder = 6; scene.add(o); FX.pool.streak.push(o); }
+    o.visible = true; o.material.color.setHex(color).multiplyScalar(2);
+    const d = dir.clone().add(new V3(rand(-.9, .9), rand(-.3, .9), rand(-.9, .9))).normalize(), L = len * rand(.5, 1.2), sp = rand(3, 7);
+    const p0 = pos.clone();
+    fxAdd(o, rand(.12, .22), (k) => { const c = p0.clone().addScaledVector(d, sp * k * .25 + L * .5); o.position.copy(c); o.lookAt(c.clone().add(d)); o.rotateY(Math.PI / 2); o.scale.set(L * (1 - k * .6), 1, 1); o.material.opacity = 1 - k; o.quaternion.multiply(_fxQ.setFromAxisAngle(_fxX, Math.atan2(camera.position.y - c.y, 1))); });
+  }
+}
+const _fxQ = new THREE.Quaternion(), _fxX = new V3(1, 0, 0);
+function fxShock(pos, size = 1, color = 0xffffff) {
+  let o = FX.pool.shock.find(x => !x.visible);
+  if (!o) { o = new THREE.Mesh(new THREE.RingGeometry(.42, .5, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false })); o.frustumCulled = false; o.renderOrder = 6; scene.add(o); FX.pool.shock.push(o); }
+  o.visible = true; o.position.copy(pos); o.material.color.setHex(color);
+  fxAdd(o, .22, (k) => { o.quaternion.copy(camera.quaternion); o.scale.setScalar(size * (.2 + k * 1.1)); o.material.opacity = (1 - k) * .9; });
+}
+function fxMist(pos, dir, color = 0x7a0e08) {
+  let o = FX.pool.mist.find(x => !x.visible);
+  if (!o) { o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: fxTex().flash, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); o.frustumCulled = false; o.renderOrder = 5; scene.add(o); FX.pool.mist.push(o); }
+  o.visible = true; const p0 = pos.clone(); o.material.color.setHex(color);
+  fxAdd(o, .5, (k) => { o.position.copy(p0).addScaledVector(dir, k * .5); o.position.y -= k * k * .3; o.quaternion.copy(camera.quaternion); o.scale.setScalar(.35 + k * .7); o.material.opacity = (1 - k) * .55; });
 }
 function burstDir(pos, dir, type, n, speed = 5, spread = .5) {
   const c = PCOL[type] || 0xffffff, glow = PGLOW[type] || 1;
@@ -3186,6 +3303,7 @@ function createUnit(key, team, opts = {}) {
     const HB = { tiro: ['band', 'hk13', 'hk7'], rebel: ['band', 'hk13'], murmillo: ['fish', 'hk12'], dimachaerus: ['full', 'hk16', 'hk5', 'hk7'], sagittarius: ['band', 'hk13', 'hk8'], poisoner: ['hood'] };
     const pool = HB[key] || (key.startsWith('h_') ? [a.look.helmet, a.look.helmet, 'hk3', 'hk5', 'hk10', 'hk14', 'hk16', 'hk1'] : null);
     if (pool && Math.random() < .7) lookV.helmet = pick(pool);
+    if (Math.random() < .75) lookV.skin = pick(SKINS);
     if (G.wave > 8 && Math.random() < .3) lookV.cape = pick([0x6a1a14, 0x1e2a4a, 0x2a3a1e, 0x3a2a14]);
   }
   if (a.kind === 'human') model = makeHumanoid(Object.assign({}, lookV, { scale: a.scale }, allyTint));
@@ -3334,7 +3452,7 @@ function hit(t, dmg, src, o = {}) {
     if (kind === 'net') { sfx.clang(); floatText(hp, 'сеть отбита', 'block'); return false; }
     t.st -= dmg * C.blockCost * (o.guardBreak ? 3.2 : 1); t.stDelay = o.guardBreak ? 1.4 : .8; t.__shieldSnd = !!(C.look && C.look.shield) && !t.shieldLost;
     if (o.guardBreak) { G.shake = .3; t.vel.addScaledVector(dirFromTo(sp, t.pos), 4); }
-    if (t.__shieldSnd) sfx.shieldHit(t.pos, o.guardBreak || kind === 'heavy'); else sfx.clang(); burst(hp.clone().addScaledVector(dirFromTo(t.pos, sp), .5), 'spark', 12, 6); fxFlash(hp.clone().addScaledVector(dirFromTo(t.pos, sp), .5), .8, 0xfff0c8);
+    if (t.__shieldSnd) sfx.shieldHit(t.pos, o.guardBreak || kind === 'heavy'); else sfx.clang(); burst(hp.clone().addScaledVector(dirFromTo(t.pos, sp), .5), 'spark', 12, 6); fxFlash(hp.clone().addScaledVector(dirFromTo(t.pos, sp), .5), .9, 0xfff0c8); fxStreaks(hp.clone().addScaledVector(dirFromTo(t.pos, sp), .5), dirFromTo(t.pos, sp), 7, 0xffe0a0, .45); fxShock(hp.clone().addScaledVector(dirFromTo(t.pos, sp), .5), .8, 0xfff0d8);
     t.vel.addScaledVector(dirFromTo(sp, t.pos), 3); gainGlory(3); G.shake = .12; G.hitstop = .05;
     if (srcUnit && srcUnit.state === 'strike' && srcUnit.a.kind === 'human') { srcUnit.state = 'recover'; srcUnit.t = -.25; clearGlow(srcUnit); }
     if (t.st < 0) { t.st = 0; floatText(hp, 'Защита пробита', 'hurt'); dmg *= .6; if (o.guardBreak && C.look.shield && !t.shieldLost && Math.random() < .6) disarm(t, 'shield', sp); }
@@ -3371,7 +3489,8 @@ function hit(t, dmg, src, o = {}) {
   { const hd = dirFromTo(sp, t.pos), blunt = ['club', 'tree', 'mace', 'hammer', 'staff'].includes(wk), clad = t.model && (t.model.armored || (t.a && t.a.look && /^hk|full|knight|greathelm|armet|royal|dark/.test(t.a.look.helmet || '')));
     const fp = hp.clone().addScaledVector(hd, -.15);
     burstDir(fp, hd, 'blood', crit ? 16 : 9, crit ? 6.5 : 4.8, .45);
-    if (clad && Math.random() < .7) { burst(fp, 'spark', crit ? 10 : 5, 6); fxFlash(fp, crit ? 1.2 : .8, 0xfff0c8); } else fxFlash(fp, crit ? 1.1 : .65, 0xff6a40);
+    if (clad && Math.random() < .7) { burst(fp, 'spark', crit ? 10 : 5, 6); fxFlash(fp, crit ? 1.4 : .9, 0xfff0c8); fxStreaks(fp, hd.clone().negate(), crit ? 9 : 5, 0xffd27a, crit ? .6 : .4); } else { fxFlash(fp, crit ? 1.2 : .7, 0xff6a40); fxMist(fp, hd, 0x8a1008); }
+    if (crit || playerInvolved) fxShock(fp, crit ? 1.3 : .7, crit ? 0xffe6c0 : 0xffd0b0);
     if (kind !== 'arrow' && kind !== 'bite' && kind !== 'claw' && !blunt && (playerInvolved || Math.random() < .5)) fxSlash(fp, hd, crit ? 0xffe6c8 : 0xffffff, crit);
     if (crit && (playerInvolved || kind === 'stomp' || kind === 'charge')) fxRing(t.pos, kind === 'stomp' ? 4 : 2.2);
     if (blunt && crit) burst(t.pos.clone().setY(.1), 'dust', 10, 3, 1); }
@@ -4461,6 +4580,13 @@ function startAttack(kind) {
   else faceTarget(nearestEnemy(kind === 'heavy' ? 6 : 5));
   return true;
 }
+function swapWeapon() {
+  if ((player.swapT || 0) > G.time) return;
+  const E = Bank.equip; if (!E.weapon2) { toast('Второго оружия нет — возьми его в оружейной', 1.6); return; }
+  [E.weapon, E.weapon2] = [E.weapon2, E.weapon]; Bank.save(); player.swapT = G.time + .7;
+  const hp = player.hp; buildPlayerModel(); player.hp = Math.min(hp, player.maxHp);
+  sfx.swing(player.cls.look.weapon, false); sfx.clang(); floatText(player.pos.clone().setY(2.4), findItem(E.weapon) ? findItem(E.weapon).name : 'Смена оружия', 'block');
+}
 function playerStrikeCheck(kind) {
   const C = player.cls, reachBonus = Math.max(0, (player.model.reach - 1.95) * .85), thrust = THRUST.includes(C.look.weapon);
   const range = player.fists ? 1.6 : (kind === 'heavy' ? 2.5 : 2.15) + reachBonus, cone = C.cleave ? 1.6 : thrust ? .75 : kind === 'heavy' ? 1.25 : 1.05;
@@ -4602,6 +4728,7 @@ function updatePlayer(dt) {
       p.facing = Math.atan2(p.dodgeDir.x, p.dodgeDir.z);
       burst(p.pos.clone().setY(.1), 'dust', 6, 2, .5);
     }
+    else if (input.swap) swapWeapon();
     else if (input.skill) useSkill();
     else if (input.throw) throwPilum();
     else if (input.bandage) startBandage();
@@ -4614,7 +4741,7 @@ function updatePlayer(dt) {
   } else if (p.state === 'netted') {
     if (input.light || input.heavy || input.dodge) { p.t += .35; burst(p.pos.clone().setY(1), 'dust', 2, 1, .3); }
   }
-  input.light = input.heavy = input.dodge = input.special = input.skill = input.throw = input.bandage = input.execute = false;
+  input.light = input.heavy = input.dodge = input.special = input.skill = input.throw = input.bandage = input.execute = input.swap = false;
 
   if (p.state === 'free') {
     p.blocking = input.block && p.st > 1 && fighting;
@@ -5498,6 +5625,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF' || e.code === 'KeyR') input.special = true;
   if (e.code === 'KeyG') input.skill = true;
   if (e.code === 'KeyT') input.throw = true;
+  if (e.code === 'KeyX') input.swap = true;
   if (e.code === 'KeyH') input.bandage = true;
   if (e.code === 'KeyC') { G.allyMode = G.allyMode === 'attack' ? 'guard' : 'attack'; aliveAllies().forEach(a => a.retarget = 0); toast(G.allyMode === 'attack' ? 'Отряд: в атаку!' : 'Отряд: охранять меня!', 1.2); }
 });
@@ -5968,6 +6096,7 @@ function gearLook(base) {
   if (ar) Object.assign(look, ar.look);
   if (hm) look.helmet = hm.id;
   if (wp) { look.weapon = wp.w; if (TWOH.includes(wp.w)) { delete look.shield; delete look.weapon2; delete look.net; } }
+  const wp2 = findItem(E.weapon2); look.holster = wp2 && (!wp || wp2.w !== wp.w) ? wp2.w : null;
   if (sh && !(wp && TWOH.includes(wp.w)) && !TWOH.includes(look.weapon)) { look.shield = sh.s; delete look.weapon2; delete look.net; }
   return look;
 }
@@ -6048,7 +6177,9 @@ function renderArmory() {
       else Bank.equip[slot] = on ? null : it.id;
       Bank.save(); renderArmory(); armPreviewModel();
     });
-    card.append(img, h, p, st, b); grid.appendChild(card);
+    card.append(img, h, p, st, b);
+    if (armTab === 'weapons' && owned && !on) { const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'cta alt arm-btn'; const sec = Bank.equip.weapon2 === it.id; b2.textContent = sec ? 'Убрать второе' : 'Взять вторым'; b2.addEventListener('click', () => { Bank.equip.weapon2 = sec ? null : it.id; Bank.save(); renderArmory(); armPreviewModel(); }); card.appendChild(b2); if (sec) card.classList.add('on2'); }
+    grid.appendChild(card);
   }
 }
 refreshCoins(); buildPlayerModel();
