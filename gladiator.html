@@ -2223,29 +2223,31 @@ function makeHumanoid(cfg) {
   part(CYL(.06, .07, .1, 6), skin, head, 0, .03, 0);
   if (cfg.helmet !== 'bull') {
     part(BOX(.24, .27, .25), skin, head, 0, .2, 0);
+    const fh = new THREE.Group();
     const hairC = cfg.hairColor || pick(HAIRS), hairM = M(hairC, { roughness: .9 }), white = M(0xf2ede4, { roughness: .4 }), irisM = M(pick([0x2a1a10, 0x3a5a2a, 0x2a4a6a, 0x5a3a1e]), { roughness: .3 }), lip = M(new THREE.Color(skinC).multiplyScalar(.72).getHex());
     for (const sd of [-1, 1]) {
-      part(BOX(.05, .026, .01), white, head, sd * .055, .222, .126); part(BOX(.02, .022, .01), irisM, head, sd * .055, .222, .13);
-      const br = part(BOX(.062, .016, .016), hairM, head, sd * .055, .252, .128); br.rotation.z = -sd * rand(.05, .25);
-      part(BOX(.03, .06, .04), skin, head, sd * .126, .2, 0);
+      part(BOX(.05, .026, .01), white, fh, sd * .055, .222, .126); part(BOX(.02, .022, .01), irisM, fh, sd * .055, .222, .13);
+      const br = part(BOX(.062, .016, .016), hairM, fh, sd * .055, .252, .128); br.rotation.z = -sd * rand(.05, .25);
+      part(BOX(.03, .06, .04), skin, fh, sd * .126, .2, 0);
     }
-    part(BOX(.032, .05, .03), skin, head, 0, .19, .135).rotation.x = -.25; part(BOX(.065, .012, .01), lip, head, 0, .138, .126);
+    part(BOX(.032, .05, .03), skin, fh, 0, .19, .135).rotation.x = -.25; part(BOX(.065, .012, .01), lip, fh, 0, .138, .126);
     // hair
     const H0 = cfg.helmet, bareHead = !H0 || H0 === 'band' || H0 === 'monk', openFace = bareHead || ['hk13', 'gBearHood', 'lionpelt', 'horned', 'kettle', 'giant', 'cyclops'].includes(H0);
     const hs = bareHead ? (cfg.hairStyle || pick(['short', 'short', 'long', 'bald', 'curly', 'pony', 'crop'])) : 'bald';
-    if (hs !== 'bald') { part(BOX(.26, hs === 'crop' ? .035 : .06, .27), hairM, head, 0, .35, -.005); part(BOX(.26, hs === 'long' ? .3 : .16, .045), hairM, head, 0, hs === 'long' ? .2 : .27, -.125); for (const sd of [-1, 1]) part(BOX(.02, hs === 'long' ? .2 : .1, .2), hairM, head, sd * .125, hs === 'long' ? .22 : .29, -.03); }
-    if (hs === 'curly') for (let i = 0; i < 9; i++) part(new THREE.SphereGeometry(.04, 6, 5), hairM, head, (i % 3 - 1) * .08, .36 + (i > 5 ? .01 : 0), (Math.floor(i / 3) - 1) * .08);
-    if (hs === 'pony') { part(BOX(.05, .05, .04), hairM, head, 0, .3, -.15); part(BOX(.04, .18, .04), hairM, head, 0, .2, -.17).rotation.x = .25; }
+    if (hs !== 'bald') { part(BOX(.26, hs === 'crop' ? .035 : .06, .27), hairM, fh, 0, .35, -.005); part(BOX(.26, hs === 'long' ? .3 : .16, .045), hairM, fh, 0, hs === 'long' ? .2 : .27, -.125); for (const sd of [-1, 1]) part(BOX(.02, hs === 'long' ? .2 : .1, .2), hairM, fh, sd * .125, hs === 'long' ? .22 : .29, -.03); }
+    if (hs === 'curly') for (let i = 0; i < 9; i++) part(new THREE.SphereGeometry(.04, 6, 5), hairM, fh, (i % 3 - 1) * .08, .36 + (i > 5 ? .01 : 0), (Math.floor(i / 3) - 1) * .08);
+    if (hs === 'pony') { part(BOX(.05, .05, .04), hairM, fh, 0, .3, -.15); part(BOX(.04, .18, .04), hairM, fh, 0, .2, -.17).rotation.x = .25; }
     // beard
     const bc = cfg.beard !== undefined ? cfg.beard : (openFace && Math.random() < .55 ? hairC : null), bst = openFace ? (cfg.beardStyle || pick(['full', 'full', 'goatee', 'stubble', 'moustache', 'long'])) : 'compact';
-    if (bc && bst === 'compact') { const cb = part(new THREE.SphereGeometry(.09, 10, 8, 0, TAU, Math.PI * .5, Math.PI * .5), M(bc, { roughness: .9 }), head, 0, .16, .03); cb.scale.set(1.1, .8, .9); }
+    if (bc && bst === 'compact') { const cb = part(new THREE.SphereGeometry(.09, 10, 8, 0, TAU, Math.PI * .5, Math.PI * .5), M(bc, { roughness: .9 }), fh, 0, .16, .03); cb.scale.set(1.1, .8, .9); }
     if (bc) { const bm = M(bc, { roughness: .9 });
-      if (bst === 'full' || bst === 'long') { const bd = part(new THREE.SphereGeometry(.1, 12, 8, 0, TAU, Math.PI * .45, Math.PI * .55), bm, head, 0, .17, .055); bd.scale.set(1.18, bst === 'long' ? 1.25 : .85, .85); if (bst === 'long') { const lb = part(new THREE.ConeGeometry(.065, .14, 10), bm, head, 0, .02, .1); lb.rotation.x = Math.PI + .25; } for (const sd of [-1, 1]) part(BOX(.022, .1, .1), bm, head, sd * .119, .19, .045); }
-      if (bst === 'goatee') { const gt = part(new THREE.SphereGeometry(.04, 10, 8), bm, head, 0, .105, .12); gt.scale.set(1, 1.3, .7); }
-      if (bst === 'stubble') part(BOX(.24, .1, .02), M(new THREE.Color(skinC).lerp(new THREE.Color(bc), .45).getHex()), head, 0, .12, .126);
-      if (bst !== 'stubble') { const ms = part(new THREE.CylinderGeometry(.01, .01, .1, 6), bm, head, 0, .152, .132); ms.rotation.z = Math.PI / 2; }
-      if (bst === 'moustache') { for (const sd of [-1, 1]) part(BOX(.02, .05, .02), bm, head, sd * .05, .13, .134); }
+      if (bst === 'full' || bst === 'long') { const bd = part(new THREE.SphereGeometry(.1, 12, 8, 0, TAU, Math.PI * .45, Math.PI * .55), bm, fh, 0, .17, .055); bd.scale.set(1.18, bst === 'long' ? 1.25 : .85, .85); if (bst === 'long') { const lb = part(new THREE.ConeGeometry(.065, .14, 10), bm, fh, 0, .02, .1); lb.rotation.x = Math.PI + .25; } for (const sd of [-1, 1]) part(BOX(.022, .1, .1), bm, fh, sd * .119, .19, .045); }
+      if (bst === 'goatee') { const gt = part(new THREE.SphereGeometry(.04, 10, 8), bm, fh, 0, .105, .12); gt.scale.set(1, 1.3, .7); }
+      if (bst === 'stubble') part(BOX(.24, .1, .02), M(new THREE.Color(skinC).lerp(new THREE.Color(bc), .45).getHex()), fh, 0, .12, .126);
+      if (bst !== 'stubble') { const ms = part(new THREE.CylinderGeometry(.01, .01, .1, 6), bm, fh, 0, .152, .132); ms.rotation.z = Math.PI / 2; }
+      if (bst === 'moustache') { for (const sd of [-1, 1]) part(BOX(.02, .05, .02), bm, fh, sd * .05, .13, .134); }
     }
+    bakeOn(head, g => { for (const c of [...fh.children]) g.add(c); });
   }
   const H = cfg.helmet;
   if (H === 'full') {
