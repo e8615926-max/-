@@ -78,6 +78,11 @@
   .glory.ready .bar.gl { box-shadow: 0 0 14px rgba(240,196,122,.8); animation: pulse 0.9s ease-in-out infinite; }
   .glory .hint { font-size: 12px; color: var(--bronze-hi); opacity: 0; transition: opacity .3s; }
   .glory.ready .hint { opacity: 1; }
+  .coins { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-family: var(--font-display); font-size: 17px; color: #f2d27a; font-variant-numeric: tabular-nums; transition: transform .15s; }
+  .coins.pop { transform: scale(1.25); }
+  .coin-ico { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b0, #d8a030 55%, #8a6010); box-shadow: 0 0 6px rgba(240,190,80,.6); }
+  .coin-tally { margin-top: 10px; font-family: var(--font-display); font-size: 22px; color: #f2d27a; display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+  .coin-tally b { font-size: 30px; }
   .gold { font-family: var(--font-display); font-size: 20px; color: var(--bronze-hi); font-variant-numeric: tabular-nums; }
   @keyframes pulse { 50% { box-shadow: 0 0 2px rgba(240,196,122,.3); } }
 
@@ -287,6 +292,7 @@
     <div class="label"><span>Слава</span><span id="killTxt">Побед: 0</span></div>
     <div class="bar gl thin"><i id="glBar"></i></div>
     <div class="gold" id="goldTxt">0 ден.</div>
+    <div class="coins" id="coinTxt"><span class="coin-ico"></span><b id="coinN">0</b> монет</div>
     <div class="hint" id="gloryHint">Толпа требует крови — F</div>
   </div>
   <div class="banner" id="banner"><h2 id="bannerH">Бой I</h2><p id="bannerP"></p><p class="mod" id="bannerM"></p></div>
@@ -294,6 +300,7 @@
   <div class="toast" id="toast"></div>
   <div class="exec" id="execPrompt" hidden></div>
   <div class="actions" id="actions">
+    <div class="act"><kbd>Пробел</kbd><span>Уклон</span></div>
     <div class="act"><kbd>G</kbd><span id="skillName">Удар щитом</span><i class="cd" id="skillCd"></i></div>
     <div class="act"><kbd>T</kbd><span>Пилумы <b id="pilaN">2</b></span></div>
     <div class="act"><kbd>H</kbd><span>Бинты <b id="bandN">2</b></span></div>
@@ -319,7 +326,7 @@
     <button class="tbtn" data-act="throw" type="button" id="tPila">Пилум</button>
     <button class="tbtn" data-act="swap" type="button" id="tSwap">Сменить</button>
     <button class="tbtn" data-act="block" type="button">Блок</button>
-    <button class="tbtn" data-act="dodge" type="button">Рывок</button>
+    <button class="tbtn gold" data-act="dodge" type="button">Уклон</button>
     <button class="tbtn" data-act="heavy" type="button">Мощный</button>
     <button class="tbtn big" data-act="light" type="button">Удар</button>
   </div>
@@ -355,7 +362,7 @@
       </div>
     </div>
     <div class="opts">
-      <div class="opt"><span class="opt-l">Режим</span><div class="seg" id="modeSeg"><button type="button" data-v="campaign">Кампания</button><button type="button" data-v="bosses">Арена богов · 8 боссов</button><button type="button" data-v="generals">Генералы · 4 битвы</button></div></div>
+      <div class="opt"><span class="opt-l">Режим</span><div class="seg" id="modeSeg"><button type="button" data-v="campaign">Кампания</button><button type="button" data-v="bosses">Арена богов · 8 боссов</button><button type="button" data-v="generals">Генералы · 4 битвы</button><button type="button" data-v="horsemen">Четыре всадника</button></div></div>
       <div class="opt"><span class="opt-l">Камера</span><div class="seg" id="viewSeg"><button type="button" data-v="third">Третье лицо</button><button type="button" data-v="fp">Первое лицо</button></div></div>
       <div class="opt"><span class="opt-l">Графика</span><div class="seg" id="qualSeg"><button type="button" data-v="high">Высокая</button><button type="button" data-v="medium">Средняя</button><button type="button" data-v="low">Низкая</button></div></div>
       <div class="opt"><span class="opt-l">Музыка</span><div class="seg"><button type="button" class="music-btn">Музыка: вкл</button></div></div>
@@ -399,6 +406,7 @@
     <div class="eyebrow" id="interEyebrow">Бой выигран</div>
     <h2 class="title md">Перерыв в <em>лудусе</em></h2>
     <div class="note" id="interNotes"></div>
+    <div class="coin-tally" id="coinTally"></div>
     <div class="section-h"><span>Дар ланисты — выбери один (1, 2, 3)</span></div>
     <div class="cards" id="giftCards"></div>
     <div class="section-h"><span>Лавка и бестиарий</span><b id="shopGold">0 денариев</b></div>
@@ -607,7 +615,7 @@ const netTex = canvasTex(128, (g, s) => {
 }, 1);
 
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(1,1,1), _p = new V3(), _e = new THREE.Euler(), _yAxis = new V3(0, 1, 0);
-const M = (color, o = {}) => { if (o.metalness > .45) o = Object.assign({}, o, { metalness: .45, roughness: Math.min(o.roughness === undefined ? .4 : o.roughness, .4) }); return new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(color).convertSRGBToLinear(), roughness: .85, metalness: 0, flatShading: true }, o)); };
+const M = (color, o = {}) => { if (o.metalness > .45) o = Object.assign({}, o, { metalness: .45, roughness: Math.min(o.roughness === undefined ? .4 : o.roughness, .4) }); return new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(color).convertSRGBToLinear(), roughness: .85, metalness: 0, flatShading: false }, o)); };
 
 /* -------- arena floor -------- */
 const marbleTex = canvasTex(512, (g, s) => {
@@ -1023,7 +1031,7 @@ const SKINS = [0xf1c9a5, 0xe8bd96, 0xd6a27a, 0xc68a5e, 0xb67c55, 0x9a6440, 0x8d5
 const HAIRS = [0x141010, 0x2a1a10, 0x3e2614, 0x5a3a1e, 0x7a4a24, 0x9a5a2a, 0xc8a060, 0xd8c08a, 0x8a8a8a, 0xb0b0b0, 0x8a2a14];
 const THRUST = ['spear', 'trident', 'lance', 'rapier'];
 const BLUNT = ['club', 'tree', 'mace', 'hammer', 'staff', 'polehammer'];
-const TWOH = ['labrys', 'tree', 'greatsword', 'halberd', 'hammer', 'exaxe', 'staff', 'waraxe', 'polehammer'];
+const TWOH = ['labrys', 'tree', 'greatsword', 'halberd', 'hammer', 'exaxe', 'staff', 'waraxe', 'polehammer', 'scythe', 'flamesword'];
 
 /* ---- detailed blades: extruded with bevelled edges (diamond cross-section) ---- */
 function bladeGeo(len, w, th, tipL, o = {}) {
@@ -1067,7 +1075,7 @@ function buildWeapon(kind, metal, wood, glowMat) {
   const ring = (r, t, z, mat) => part(new THREE.TorusGeometry(r, t, 4, 10), mat, g, 0, 0, z);
   const wrap = (z0, z1, r, mat) => { part(CYL(r, r, z1 - z0, 8), mat, g, 0, 0, (z0 + z1) / 2).rotation.x = X; for (let z = z0 + .02; z < z1 - .01; z += .03) ring(r, .006, z, mat === leatherM ? M(0x241408) : leatherM); };
   const quillon = (len, r, z, mat, droop = 0) => { for (const sd of [-1, 1]) { const q = part(new THREE.CylinderGeometry(r * .7, r, len, 6), mat, g, sd * len / 2, 0, z + droop * .5); q.rotation.z = Math.PI / 2; q.rotation.y = -sd * droop * 2; part(new THREE.SphereGeometry(r * 1.25, 6, 5), mat, g, sd * len, 0, z + droop); } part(BOX(r * 2.6, r * 2.4, r * 3.2), mat, g, 0, 0, z); };
-  const DETAILED = ['sword', 'longsword', 'greatsword', 'darksword', 'katana', 'rapier', 'sica', 'dagger', 'axe', 'mace', 'goldsword', 'waraxe', 'polehammer'];
+  const DETAILED = ['scythe', 'scales', 'flamesword', 'sword', 'longsword', 'greatsword', 'darksword', 'katana', 'rapier', 'sica', 'dagger', 'axe', 'mace', 'goldsword', 'waraxe', 'polehammer'];
   if (DETAILED.includes(kind)) {
     // forged look: scratched steel with studio reflections, like the catalog helmets
     const bladeM = glowMat.onBeforeCompile && glowMat.userData.steel ? glowMat : glowMat;
@@ -1173,6 +1181,25 @@ function buildWeapon(kind, metal, wood, glowMat) {
       for (let i = 0; i < 7; i++) { const s3 = new THREE.Shape(); s3.moveTo(0, 0); s3.lineTo(.07, .02); s3.quadraticCurveTo(.1, .1, .05, .2); s3.lineTo(0, .2); const fg = new THREE.ExtrudeGeometry(s3, { depth: .01, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 1, curveSegments: 5 }); fg.translate(0, 0, -.005); fg.rotateX(X); const f = part(fg, glowMat, g, 0, 0, .56); f.rotation.z = i / 7 * TAU; }
       latheZ([[0, 0], [.03, .01], [.045, .05], [.02, .08], [0, .085]], stl, .74, 14);
       ud.reach = 2.0; ud.blunt = true; ud.base.position.z = .3; ud.tip.position.z = .72;
+    } else if (kind === 'scythe') { // long snath with a pale crescent blade
+      latheZ([[0, 0], [.026, 0], [.024, 1.0], [.028, 2.0], [0, 2.0]], M(0x2a2220, { flatShading: false }), -.6, 8);
+      for (const z of [-.2, .5]) latheZ([[.035, 0], [.035, .05], [0, .05]], stl, z, 8);
+      const sb = new THREE.Shape(); sb.moveTo(0, 0); sb.quadraticCurveTo(.25, .12, .72, -.05); sb.quadraticCurveTo(.3, .02, 0, -.08); sb.lineTo(0, 0);
+      const sg = new THREE.ExtrudeGeometry(sb, { depth: .008, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 1, curveSegments: 12 }); sg.rotateY(-X);
+      part(sg, M(0x9ad8ff, { emissive: 0x1a5a8a, metalness: .3, roughness: .2 }), g, 0, 0, 1.38);
+      part(BOX(.05, .06, .08), stl, g, 0, 0, 1.38);
+      ud.reach = 2.9; ud.base.position.z = 1.2; ud.tip.position.set(0, -.5, 1.4);
+    } else if (kind === 'scales') { // hand-held balance (decoration)
+      latheZ([[0, 0], [.015, 0], [.015, .35], [0, .35]], brs, 0, 6);
+      const bar = part(new THREE.CylinderGeometry(.01, .01, .36, 6), brs, g, 0, 0, .35); bar.rotation.z = X;
+      for (const sd of [-1, 1]) { for (let i = 0; i < 3; i++) { const ch = part(new THREE.CylinderGeometry(.003, .003, .18, 4), brs, g, sd * .18 + (i - 1) * .02, -.09, .35); } const pan = part(new THREE.SphereGeometry(.06, 10, 6, 0, TAU, Math.PI / 2, Math.PI / 2), brs, g, sd * .18, -.18, .35); }
+      ud.reach = 1.2; ud.noTrail = true;
+    } else if (kind === 'flamesword') { // a blade that burns
+      const fireM = M(0xffa040, { emissive: 0xff5010, roughness: .4 });
+      part(bladeGeo(1.3, .1, .026, .22, { taper: .55 }), fireM, g, 0, 0, .32);
+      crossGuard(.24, .016, .29, steelMat(0x3a1a14, .3), .04, 'flare');
+      grip(-.16, .27, .024); pommelPear(-.17, .045, steelMat(0x3a1a14, .3));
+      ud.reach = 2.7; ud.base.position.z = .35; ud.tip.position.z = 1.6; ud.flame = true;
     } else if (kind === 'goldsword') { // falcon knight's sword: gilded guard and pommel
       part(bladeGeo(1.22, .072, .022, .2, { taper: .6 }), glowMat, g, 0, 0, .19);
       fuller(.24, 1.05, .016, .022);
@@ -2255,6 +2282,32 @@ function buildGeneralHelmet(H, head, crestM) {
       if (H === 'gSerpent') { const hn = P(new THREE.TorusGeometry(.07, .012, 6, 14, Math.PI * 1.3), st2, sd * .06, .56, .02); hn.rotation.set(0, Math.PI / 2, sd > 0 ? .4 : Math.PI - .4); }
     }
     if (H === 'gSerpent') { const hair = M(0x1e6a2c, { roughness: .8, side: THREE.DoubleSide }); P(new THREE.CylinderGeometry(.02, .03, .06, 8), st2, 0, .56, -.04); for (let i = 0; i < 16; i++) { const a = (i / 15 - .5) * 1.2, len = rand(.5, .8), h2 = P(BOX(.012, len, .006), hair, Math.sin(a) * .03, .56 - len * .45, -.08 - Math.cos(a) * .03); h2.rotation.set(-.35 - rand(0, .25), a * .5, a * .3); } }
+  } else if (H === 'hConquest') { // golden visored helm crowned with tall spikes
+    const st = steelMat(0xc89a40, .26, 1.2), stD = steelMat(0x8a6a2a, .3);
+    const L = [loftLv(-.02, .18, .2, .2, 2.4, .04), loftLv(.12, .2, .215, .21, 2.6, .05), ...skullLv(.24, .5, .2, .21, .21, { peak: .3, prow: .03 })]; shell(L, st);
+    slit(L, .224, -.85, .85, .012); for (let i = 0; i < 4; i++) slit(L, .17 - i * .03, -.4, .4, .006);
+    const pts = []; for (let i = 0; i <= 8; i++) pts.push(loftSurf(L, 0, .0 + i * .06, .002).p); P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, .01, 5, false), stD);
+    for (let i = 0; i < 9; i++) { const a = (i - 4) * .3, s2 = loftSurf(L, a, .4, 0), h = i === 4 ? .5 : .28 + (4 - Math.abs(i - 4)) * .04; const sp = P(new THREE.ConeGeometry(.025, h, 6), st, s2.p.x, s2.p.y + h / 2, s2.p.z); sp.rotation.x = -.15; }
+    P(new THREE.TorusGeometry(.21, .02, 6, 24), stD, 0, .38, 0).rotation.x = Math.PI / 2;
+  } else if (H === 'hDeath') { // deep hood over a dark visor, pale bone mask
+    const cl = M(0x1a2a5a, { side: THREE.DoubleSide, flatShading: false, roughness: .9 }), bone = M(0xd8d4e0, { flatShading: false });
+    const L = [loftLv(-.1, .24, .22, .26, 2), loftLv(.1, .25, .24, .27, 2), loftLv(.3, .22, .23, .24, 2), loftLv(.45, .15, .17, .18, 2, .03), loftLv(.55, .06, .08, .09, 2, .05, -.04), loftLv(.6, 0, 0, 0, 2, .06, -.08)];
+    P(makeLoft(L, -Math.PI * .8, Math.PI * .8, 28), cl);
+    const mask = P(new THREE.SphereGeometry(.15, 14, 10, 0, Math.PI, 0, Math.PI), bone, 0, .2, .06); mask.rotation.y = -Math.PI / 2; mask.scale.set(1, 1.2, .7);
+    for (const sd of [-1, 1]) { const e = P(new THREE.SphereGeometry(.03, 8, 6), M(0x6ac8ff, { emissive: 0x2a8ad0 }), sd * .055, .23, .16); e.scale.set(1, .6, .4); }
+  } else if (H === 'hWar') { // red war helm with a burning crest of spikes
+    const st = steelMat(0x8a2a1a, .28, 1.1), stD = steelMat(0x3a1a14, .3);
+    const L = [loftLv(-.04, .2, .22, .22, 3, .06), loftLv(.15, .21, .225, .22, 3.2, .07), loftLv(.32, .21, .22, .22, 3.2, .05), loftLv(.42, .19, .2, .2, 3), loftLv(.46, 0, 0, 0, 3)]; shell(L, st);
+    slit(L, .224, -.7, .7, .013); for (let i = -3; i <= 3; i++) P(BOX(.01, .08, .01), M(0x0a0808), Math.sin(i * .12) * .23, .14, Math.cos(i * .12) * .23);
+    for (const sd of [-1, 1]) { const h = P(new THREE.ConeGeometry(.035, .32, 6), stD, sd * .16, .58, -.02); h.rotation.z = -sd * .35; const t = P(new THREE.SphereGeometry(.035, 8, 6), M(0xffa040, { emissive: 0xff6010 }), sd * .21, .75, -.02); t.userData.flame = true; }
+    for (let i = 0; i < 5; i++) P(new THREE.ConeGeometry(.02, .12, 5), stD, 0, .5, .12 - i * .07).rotation.x = -.3;
+  } else if (H === 'hFamine') { // tall pale bucket helm with a long beaked face plate
+    const st = steelMat(0xb8bcae, .3, 1.05), stD = steelMat(0x6a6e60, .32);
+    const L = [loftLv(-.04, .19, .2, .2, 2.8), loftLv(.4, .19, .2, .2, 2.8), loftLv(.62, .17, .18, .18, 2.6), loftLv(.66, 0, 0, 0, 2.6)]; shell(L, st);
+    const bk = P(new THREE.ConeGeometry(.07, .3, 4), st, 0, .1, .24); bk.rotation.x = Math.PI / 2 + .6; bk.scale.set(1, 1, .6);
+    slit(L, .26, -.55, .55, .011); for (const sd of [-1, 1]) slit(L, .4, sd * .15, sd * .45, .007);
+    P(new THREE.TorusGeometry(.2, .012, 6, 24), stD, 0, .5, 0).rotation.x = Math.PI / 2;
+    const halo = P(new THREE.TorusGeometry(.25, .012, 6, 32), M(0xb8f0a0, { emissive: 0x4a8a3a }), 0, .78, -.05); halo.rotation.x = Math.PI / 2 - .3;
   }
   CUT.finalize();
   const merged = mergeStatic(hg); head.add(merged); return merged;
@@ -2502,7 +2555,7 @@ function makeHumanoid(cfg) {
     part(new THREE.SphereGeometry(.04, 8, 6), gold, head, 0, .42, .17);
     part(BOX(.22, .12, .04), red, head, 0, .13, .14); part(BOX(.12, .02, .02), M(0x222222), head, 0, .16, .165);
   } else if (H && H.startsWith('hk')) { buildCatalogHelmet(H, head, metal, dark, crestM);
-  } else if (['gWinged', 'gWingedLite', 'gBear', 'gBearHood', 'gSerpent', 'gSerpentLite'].includes(H)) { buildGeneralHelmet(H, head, crestM);
+  } else if (['gWinged', 'gWingedLite', 'gBear', 'gBearHood', 'gSerpent', 'gSerpentLite', 'hConquest', 'hDeath', 'hWar', 'hFamine'].includes(H)) { buildGeneralHelmet(H, head, crestM);
   } else if (H === 'giant') {
     part(BOX(.28, .12, .28), M(0x3a2a1a), head, 0, .37, -.01); part(BOX(.3, .22, .06), M(0x3a2a1a), head, 0, .28, -.15);
     part(BOX(.27, .04, .27), M(0xe8dcc0), head, 0, .31, 0);
@@ -2685,32 +2738,56 @@ function makeElephant() {
 
 function makeHorse(c) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const coat = M(c.color || 0x6b4426, { emissive: 0x000000 }), mane = M(c.mane || 0x1a120a), hoof = M(0x2a2018), muz = M(c.muzzle || 0x3a2a1e);
+  const bone = c.skeleton, coat = M(bone ? 0xd8d0bc : c.color || 0x6b4426, { emissive: 0x000000, flatShading: false, roughness: bone ? .6 : .75 }), mane = M(c.mane || 0x1a120a, { flatShading: false, side: THREE.DoubleSide }), hoof = M(0x2a2018, { flatShading: false }), muz = M(c.muzzle || (bone ? 0xc8c0aa : 0x3a2a1e), { flatShading: false }), dark = M(0x0a0808);
   const L = 2.0, H = .78, W = .62, leg = 1.05, baseY = leg + H * .45;
   body.position.y = baseY;
-  part(BOX(W, H, L), coat, body);
-  part(BOX(W * .92, H * .7, .5), coat, body, 0, .06, L / 2 - .05);
-  part(BOX(W * .95, H * .7, .45), coat, body, 0, .02, -L / 2 + .1);
-  if (c.barding) { part(BOX(W + .06, H * .62, L * .8), M(c.barding), body, 0, -.12, 0); part(BOX(W + .08, .06, L * .82), M(0xc8a052, { metalness: .5 }), body, 0, -.43, 0); }
+  // barrel body: chest, belly, haunches
+  const BL = [loftLv(-L / 2 - .02, .0, .0, .0, 2, 0, 0), loftLv(-L / 2 + .06, .22, .3, .3), loftLv(-L / 2 + .3, .31, .4, .4), loftLv(-.2, .3, .4, .4), loftLv(.3, .29, .39, .39), loftLv(L / 2 - .25, .3, .38, .38), loftLv(L / 2 - .02, .2, .26, .26), loftLv(L / 2 + .04, 0, 0, 0)];
+  const bodyGeo = makeLoft(BL, -Math.PI, Math.PI, 28); bodyGeo.rotateX(Math.PI / 2); bodyGeo.scale(1, 1, 1);
+  const bm = part(bodyGeo, bone ? M(0x2a2420, { flatShading: false }) : coat, body); bm.scale.set(bone ? .7 : 1, bone ? .8 : .97, bone ? .92 : 1);
+  if (bone) { // a skeletal steed: ribs, spine ridge, hollow sockets
+    const ribM = M(0xece4d0, { flatShading: false });
+    for (let i = 0; i < 7; i++) { const z = .5 - i * .14, r = part(new THREE.TorusGeometry(.3, .025, 6, 18, Math.PI * 1.7), ribM, body, 0, -.02, z); r.rotation.set(0, 0, -Math.PI * .35 + Math.PI / 2); r.scale.set(.9, 1.15, 1); }
+    part(new THREE.SphereGeometry(.3, 12, 8), ribM, body, 0, .02, -.72).scale.set(.85, .9, .7);
+    part(new THREE.CylinderGeometry(.035, .035, 1.7, 6), ribM, body, 0, .36, 0).rotation.x = Math.PI / 2;
+  }
+  if (c.barding) { const P = [loftLv(-.32, .34, .44, .44), loftLv(.05, .33, .43, .43)]; const g3 = makeLoft(P, -Math.PI, Math.PI, 24); g3.rotateX(Math.PI / 2); g3.translate(0, -.04, .45); part(g3, steelMat(c.barding, .3), body); }
+  if (c.caparison) { // cloth that hangs over the horse, tattered at the hem
+    const cm = M(c.caparison, { side: THREE.DoubleSide, flatShading: false, roughness: .85 }), N = 24, len = 1.75, rows = 6, pos = [], idx = [];
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= N; i++) { const a = -Math.PI * .5 + i / N * Math.PI, sd = a < 0 ? -1 : 1, t = j / rows, z = -len / 2 + (i / N) * len, x = sd * (.34 + t * .06), drop = t * (.62 + (j === rows ? (Math.sin(i * 2.7) * .08 + (i % 3 === 0 ? .1 : 0)) : 0)); const top = .3 * Math.cos(Math.min(Math.abs(a), 1.2)); pos.push(0, 0, 0); }
+    // simpler: two side skirts
+    for (const sd of [-1, 1]) { const sk = new THREE.Shape(); sk.moveTo(-.85, 0); sk.lineTo(.85, 0); sk.lineTo(.85, -.55); for (let i = 0; i <= 10; i++) { const x = .85 - i * .17; sk.lineTo(x, -.62 - (i % 2 ? .12 : 0) - Math.sin(i * 1.7) * .04); } sk.lineTo(-.85, -.5); const sg = new THREE.ShapeGeometry(sk, 4); sg.rotateY(Math.PI / 2); const s2 = part(sg, cm, body, sd * .4, .16, 0); s2.rotation.z = sd * .12; }
+    const topG = makeLoft([loftLv(-.85, .39, .44, .44), loftLv(.85, .39, .44, .44)], -Math.PI * .55, Math.PI * .55, 18); topG.rotateX(Math.PI / 2); const tm = part(topG, cm, body); tm.rotation.z = 0; tm.rotation.y = Math.PI; tm.position.y = -.02;
+  }
   if (!c.centaur) part(BOX(W * .75, .1, .6), M(0x5a3a22), body, 0, H / 2 + .04, -.05);
   let neck = null, headG = null;
   if (!c.centaur) {
     neck = new THREE.Group(); neck.position.set(0, H * .25, L / 2 - .1); neck.rotation.x = .6; body.add(neck);
-    part(BOX(.3, .9, .38), coat, neck, 0, .4, 0); part(BOX(.08, .85, .16), mane, neck, 0, .42, -.2);
+    part(new THREE.CylinderGeometry(.15, .24, .95, 14), coat, neck, 0, .42, 0).scale.set(.85, 1, 1.05);
+    const mn = part(new THREE.CylinderGeometry(.03, .06, .9, 6), mane, neck, 0, .44, -.17); mn.scale.set(1, 1, 2.2);
+    if (c.flameMane) neck.userData.flame = true;
     headG = new THREE.Group(); headG.position.set(0, .82, 0); headG.rotation.x = 1.05; neck.add(headG);
-    part(BOX(.28, .62, .32), coat, headG, 0, .28, .02); part(BOX(.24, .2, .28), muz, headG, 0, .62, 0);
-    for (const s of [-1, 1]) { part(new THREE.ConeGeometry(.04, .14, 4), coat, headG, s * .09, -.02, -.12).rotation.x = Math.PI - .4; part(BOX(.03, .05, .05), M(0x111111), headG, s * .145, .22, .08); }
+    part(new THREE.CylinderGeometry(.1, .15, .66, 12), coat, headG, 0, .3, .02).scale.set(.95, 1, 1.15); part(new THREE.SphereGeometry(.12, 12, 8), muz, headG, 0, .63, .01).scale.set(1, .9, 1.15);
+    for (const s of [-1, 1]) {
+      part(new THREE.ConeGeometry(.04, .15, 6), coat, headG, s * .08, -.02, -.12).rotation.x = Math.PI - .4;
+      const eye = part(new THREE.SphereGeometry(bone ? .045 : .03, 8, 6), c.eyeGlow ? M(c.eyeGlow, { emissive: c.eyeGlow }) : dark, headG, s * .125, .22, .07); if (bone) eye.scale.set(.6, 1, 1);
+      part(new THREE.SphereGeometry(.02, 6, 4), dark, headG, s * .05, .72, .07);
+    }
+    if (c.barding) { const ch = part(new THREE.CylinderGeometry(.12, .16, .55, 12, 1, true, -Math.PI * .5, Math.PI), steelMat(c.barding, .3), headG, 0, .3, .03); ch.rotation.y = Math.PI; if (c.spike) { const sp = part(new THREE.ConeGeometry(.03, .22, 6), steelMat(c.barding, .3), headG, 0, .1, .18); sp.rotation.x = -.6; } }
+    if (bone) for (let i = 0; i < 5; i++) part(new THREE.ConeGeometry(.012, .05, 4), M(0xece4d0), headG, (i - 2) * .03, .62, .12).rotation.x = Math.PI;
   }
   const legs = [];
   for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
     const up = new THREE.Group(); up.position.set(sx * W * .32, -H * .3, sz * L * .4); body.add(up);
-    part(BOX(.19, .58, .25), coat, up, 0, -.27, 0);
+    part(new THREE.CylinderGeometry(.1, .075, .58, 10), coat, up, 0, -.27, 0).scale.set(1, 1, 1.25);
     const kn = new THREE.Group(); kn.position.y = -.55; up.add(kn);
-    part(BOX(.12, .52, .13), coat, kn, 0, -.25, 0); part(BOX(.16, .1, .18), hoof, kn, 0, -.53, .01);
+    part(new THREE.SphereGeometry(.07, 8, 6), coat, kn, 0, 0, 0);
+    part(new THREE.CylinderGeometry(.055, .045, .5, 8), coat, kn, 0, -.25, 0); part(new THREE.CylinderGeometry(.07, .085, .1, 10), hoof, kn, 0, -.53, .01);
+    if (c.caparison || bone) part(new THREE.CylinderGeometry(.075, .075, .12, 8), c.caparison ? M(c.caparison) : M(0xece4d0), kn, 0, -.42, 0);
     legs.push({ up, kn, front: sz > 0 });
   }
   const tail = new THREE.Group(); tail.position.set(0, H * .3, -L / 2); body.add(tail);
-  part(BOX(.12, .75, .12), mane, tail, 0, -.35, -.05); tail.rotation.x = .4;
+  part(new THREE.ConeGeometry(.08, .8, 8), mane, tail, 0, -.38, -.05).rotation.x = Math.PI; tail.rotation.x = .4;
   return { root, body, neck, headG, legs, tail, coat, baseY, dims: { W, H, L, legLen: leg } };
 }
 function makeMounted(look, tint, centaur) {
@@ -2783,6 +2860,17 @@ ARCH.capSun = CAPTAIN('Капитан Пламенного Солнца', 430, {
 ARCH.capKraken = CAPTAIN('Капитан Чёрного Спрута', 460, { weapon: 'axe', shield: 'ckraken', helmet: 'hk10', armorType: 'chain', chest: 'tabard', cloth: 0x3a2a1a, tabardEmblem: 'kraken', belt: 0x2a1a10, greaves: true }, { abil: ['bash'] });
 const CAPTAINS = ['capFalcon', 'capWolf', 'capRose', 'capDragon', 'capStag', 'capFish', 'capLion', 'capSun', 'capKraken'];
 const GENERALS = ['genFalcon', 'genBear', 'genBearskin', 'genSerpent'];
+ARCH.hmConquest = { kind: 'horse', boss: true, myth: true, horseman: true, name: 'Всадник Завоевания', epi: 'Золотой лучник на бронзовом коне: ливень стрел издалека', hp: 1500, dmg: 20, speed: 7.2, windup: .6, strike: .1, recover: .35, cool: [.8, 1.4], role: 'horsearcher', gold: 380, radius: 1.0, height: 3.3, mass: 3.5, summonKey: 'hippotoxotes',
+  look: { rider: { bow: true, helmet: 'hConquest', armorType: 'plate', armorMetal: 0xc89a40, engrave: true, chest: 'skin', cape: 0x2a4aa8, skin: 0xc8905f }, horse: { color: 0x8a6a3a, mane: 0x2a1a10, barding: 0xb08a3a, spike: true, caparison: 0x2a4aa8, eyeGlow: 0xffe080 } } };
+ARCH.hmDeath = { kind: 'horse', boss: true, myth: true, horseman: true, name: 'Всадник Смерти', epi: 'Бледный конь-скелет и коса: широкие косящие удары на скаку', hp: 1700, dmg: 34, speed: 7.8, windup: .7, strike: .12, recover: .6, cool: [1.0, 1.8], role: 'cavalry', gold: 400, radius: 1.0, height: 3.3, mass: 3.5,
+  look: { rider: { weapon: 'scythe', helmet: 'hDeath', armorType: 'plate', armorMetal: 0x3a4a6a, chest: 'skin', cape: 0x1a2a5a, skin: 0x8a90a8 }, horse: { skeleton: true, mane: 0x2a3a5a, eyeGlow: 0x6ac8ff } } };
+ARCH.hmWar = { kind: 'horse', boss: true, myth: true, horseman: true, name: 'Всадник Войны', epi: 'Красный конь и пылающий меч: каждый удар обжигает', hp: 1800, dmg: 36, speed: 7.4, windup: .65, strike: .12, recover: .55, cool: [.9, 1.6], role: 'cavalry', gold: 420, radius: 1.0, height: 3.4, mass: 3.8, flames: true,
+  look: { rider: { weapon: 'flamesword', helmet: 'hWar', armorType: 'plate', armorMetal: 0x8a2a1a, engrave: true, chest: 'skin', cape: 0x5a1410, skin: 0xb07050 }, horse: { color: 0x8a2416, mane: 0x2a0a06, barding: 0x5a1a14, spike: true, eyeGlow: 0xff6020, flameMane: true } } };
+ARCH.hmFamine = { kind: 'horse', boss: true, myth: true, horseman: true, name: 'Всадник Голода', epi: 'Иссохший рыцарь с весами: каждый удар отравляет и истощает', hp: 1600, dmg: 28, speed: 7.0, windup: .6, strike: .12, recover: .5, cool: [.9, 1.6], role: 'cavalry', gold: 400, radius: 1.0, height: 3.4, mass: 3.4, poisonMelee: true,
+  look: { rider: { weapon: 'mace', weapon2: 'scales', helmet: 'hFamine', armorType: 'plate', armorMetal: 0xb8bcae, chest: 'tabard', cloth: 0xd8d4c4, cape: 0xb8b8a8, skin: 0x9aa088 }, horse: { skeleton: true, mane: 0x3a4a2a, caparison: 0xd8d4c4, eyeGlow: 0xb8f0a0 } } };
+const HORSEMEN = ['hmConquest', 'hmDeath', 'hmWar', 'hmFamine'];
+const HM_GUARD = { hmConquest: ['hippotoxotes', 'sagittarius'], hmDeath: ['tiro', 'tiro', 'rebel'], hmWar: ['eques', 'h_berserker'], hmFamine: ['rebel', 'rebel', 'h_poisoner'] };
+
 const NAMES = ['Крикс', 'Спикул', 'Вер', 'Приск', 'Флавий', 'Тетраит', 'Карпофор', 'Марк', 'Агрон', 'Ганник', 'Тиберий', 'Луций', 'Эномай', 'Каст', 'Децим', 'Феликс', 'Варрон', 'Сабин'];
 const DOG_NAMES = ['Цербер', 'Ферокс', 'Луп', 'Фортис', 'Аргус', 'Гром'];
 
@@ -3036,8 +3124,8 @@ function lifePose(u, pose, dt, tgtPos, look) {
 function kneelPose(pose) { Object.assign(pose, { bodyY: -.42, hipLx: -1.4, knLx: 1.45, hipRx: .25, knRx: 1.7, torX: .35, headX: .45, shRx: .1, shLx: .1, elRx: -.2, elLx: -.2 }); }
 
 /* =================== Effects =================== */
-const PCOL = { breath: 0xdfe6ee, sweat: 0xcfe6ff, poison: 0x6ad13a, dark: 0x9a3aff, spark: 0xffd27a, blood: 0x8e1a10, dust: 0xc9a36d, gold: 0xffc860, star: 0xfff6c0, heal: 0x9be29b };
-const PGLOW = { poison: 1.6, spark: 2.2, gold: 2.0, star: 2.2, heal: 1.6, dark: 1.8 };
+const PCOL = { fire: 0xff7a20, breath: 0xdfe6ee, sweat: 0xcfe6ff, poison: 0x6ad13a, dark: 0x9a3aff, spark: 0xffd27a, blood: 0x8e1a10, dust: 0xc9a36d, gold: 0xffc860, star: 0xfff6c0, heal: 0x9be29b };
+const PGLOW = { fire: 2.6, poison: 1.6, spark: 2.2, gold: 2.0, star: 2.2, heal: 1.6, dark: 1.8 };
 const PMAX = isTouch ? 260 : 520;
 const particles = [];
 const pMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.07, .07, .07), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: true }), PMAX);
@@ -3052,7 +3140,7 @@ function burst(pos, type, n, speed = 4, up = 2) {
     p.pos.copy(pos); p.col.setHex(c).multiplyScalar(glow);
     p.v.set(rand(-1, 1), rand(0.2, 1), rand(-1, 1)).normalize().multiplyScalar(rand(.4, 1) * speed); p.v.y += rand(0, up);
     p.life = p.max = type === 'dust' ? rand(.5, .9) : type === 'breath' ? rand(.6, 1) : rand(.25, .6);
-    p.g = type === 'dust' ? 2 : type === 'breath' ? -.5 : type === 'sweat' ? 9 : type === 'heal' || type === 'star' ? -1 : 12;
+    p.g = type === 'dust' ? 2 : type === 'fire' ? -4 : type === 'breath' ? -.5 : type === 'sweat' ? 9 : type === 'heal' || type === 'star' ? -1 : 12;
     p.s = type === 'dust' ? rand(1.5, 3) : type === 'breath' ? rand(1.6, 2.6) : type === 'sweat' ? rand(.35, .55) : rand(.6, 1.4); p.rx = rand(0, 3); p.ry = rand(0, 3);
   }
 }
@@ -4123,6 +4211,7 @@ function updateUnit(u, dt) {
   for (const k in u.cd) u.cd[k] -= dt;
   if (u.evadeT > 0) u.evadeT -= dt; if (u.guardUp > 0) u.guardUp -= dt; if (u.tauntT > 0) u.tauntT -= dt;
   if (a.kind === 'human' && u.stuck && u.stuck.length && !u.armLLost && u.state === 'move' && !(u.pullT > 0) && Math.random() < dt * .3 && (!u.target || flatDist(u.target.pos, u.pos) > 3.5)) { u.pullT = 1; u.cool = Math.max(u.cool, 1.1); }
+  if (a.flames && u.alive && Math.random() < .9) { const rd = m.rider || m; if (rd.head) { rd.root.updateMatrixWorld(true); for (const sd of [-1, 1]) if (Math.random() < .6) burst(rd.head.localToWorld(new V3(sd * .21, .78, -.02)), 'fire', 1, .5, .6); } if (m.weapon && m.weapon.userData.tip && Math.random() < .7) { const tp = new V3(); (Math.random() < .5 ? m.weapon.userData.tip : m.weapon.userData.base).getWorldPosition(tp); burst(tp, 'fire', 1, .6, .8); } if (m.horse && m.horse.neck && Math.random() < .5) burst(m.horse.neck.localToWorld(new V3(0, rand(.1, .8), -.18)), 'fire', 1, .5, .6); }
   if (u.pullT > 0) { const was = u.pullT; u.pullT -= dt; if (was > .35 && u.pullT <= .35 && u.stuck && u.stuck.length) { const o = u.stuck.pop(); if (o.parent) { scene.attach(o); PROPS.push({ obj: o, owner: null, which: 'arrow', vel: new V3(rand(-2, 2), 2.5, rand(-2, 2)), av: new V3(rand(-8, 8), rand(-8, 8), rand(-8, 8)), rest: false, t: 0, taken: false, yaw: 0 }); burst(u.pos.clone().setY(u.height * .65), 'blood', 6, 2, .5); u.lastHitT = G.time; if (Math.random() < .5) floatText(u.pos.clone().setY(u.height + .3), 'вырвал стрелу', 'block'); } } }
   if (u.tempT !== undefined) { u.tempT -= dt; if (u.tempT <= 0) { burst(u.pos.clone().setY(1), 'dust', 15, 2, 1); u.alive = false; u.removed = true; scene.remove(m.root); if (u.tag) u.tag.remove(); if (u.trail) u.trail.dispose(); return; } }
   if (a.heroSkill === 'berserk' && !u.raged && u.hp < u.maxHp * .5) { u.raged = true; u.dmg *= 1.35; u.speedMul = 1.3; sfx.bossRoar(u.pos); floatText(u.pos.clone().setY(u.height + .4), 'Ярость!', 'crit'); }
@@ -5663,6 +5752,7 @@ function updateHud(dt) {
   if (isTouch) { const b = $('tSpecial'); const txt = exT ? 'Добить' : 'Ярость'; if (b.textContent !== txt) b.textContent = txt; b.classList.toggle('on', !!exT || G.glory >= 100); b.style.opacity = exT || G.glory >= 100 ? '1' : '.55'; }
   slowHud -= dt; if (slowHud > 0) return; slowHud = .15;
   hud.kill.textContent = `Побед: ${G.kills}`; hud.gold.textContent = `${G.gold} ден.`;
+  { const cn = $('coinN'); if (cn && cn.textContent !== String(Bank.coins)) { cn.textContent = Bank.coins; const ct = $('coinTxt'); ct.classList.add('pop'); setTimeout(() => ct.classList.remove('pop'), 160); } }
   hud.pila.textContent = G.pila; hud.band.textContent = G.bandages;
   hud.lock.textContent = G.lock ? 'Цель: ' + G.lock.label.split(' · ')[0] : 'Цель';
   hud.mode.textContent = G.allyMode === 'attack' ? 'Отряд: в атаку' : 'Отряд: охрана';
@@ -5741,6 +5831,11 @@ const MYTH = ['spartacus', 'achilles', 'minotaur', 'centaur', 'hercules', 'cyclo
 const CAMPAIGN = [null, ['tiro'], ['tiro', 'wolf', 'wolf'], ['h_swordsman', 'h_spearman'], ['eques', 'h_shieldBearer'], ['spartacus'], ['lion', 'h_berserker'], ['h_halberdier', 'h_duelist', 'sagittarius'], ['achilles'], ['bear', 'h_warriorMonk', 'h_mercCaptain'], ['hippotoxotes', 'eques', 'h_veteranKnight'], ['minotaur'], ['champion', 'h_executioner'], ['elephant', 'h_paladin'], ['centaur', 'wolf', 'wolf'], ['h_darkKnight', 'h_royalGuard', 'h_greatsword'], ['hercules'], ['h_blackKnight', 'h_giantHammer', 'hippotoxotes'], ['cyclops'], ['h_royalExecutioner', 'h_arenaChampion', 'eques'], ['giant'], ['arbaros']];
 { const EXTRA = { 3: ['murmillo'], 4: ['retiarius'], 6: ['h_barbarus'], 7: ['dimachaerus'], 9: ['h_poisoner'], 10: ['hoplomachus'], 12: ['h_samurai'], 14: ['h_achillesKatana'] }; for (const w in EXTRA) if (CAMPAIGN[w]) for (const k of EXTRA[w]) if (ARCH[k] && !CAMPAIGN[w].includes(k)) CAMPAIGN[w].push(k); }
 function waveList(n) {
+  if (G.mode === 'horsemen') {
+    const i = (n - 1) % 4, round = Math.floor((n - 1) / 4), h = HORSEMEN[i];
+    if (n === 5 && !G.hmDone) { G.hmDone = true; setTimeout(() => { toast('Четыре всадника повержены! Награда — 300 монет', 4); addCoins(300); }, 400); }
+    return { list: [h].concat(HM_GUARD[h]).concat(round ? HM_GUARD[h] : []), mult: Math.pow(1.15, round) };
+  }
   if (G.mode === 'generals') {
     const i = (n - 1) % 4, round = Math.floor((n - 1) / 4), g = GENERALS[i], guard = ARCH[g].summonKey;
     if (n === 5 && !G.genDone) { G.genDone = true; setTimeout(() => { toast('Все четыре генерала повержены! Награда — 200 монет', 4); addCoins(200); }, 400); }
@@ -5782,7 +5877,7 @@ function doSpawn(s) {
 function startWave() {
   G.wave++;
   const { list, mult } = waveList(G.wave);
-  G.phase = 'intro'; G.phaseT = 0; G.spawnQueue = []; G.beastsReleased = false;
+  G.phase = 'intro'; G.phaseT = 0; G.spawnQueue = []; G.beastsReleased = false; G.waveCoins = 0;
   const boss = list.some(k => ARCH[k].boss);
   const myth = list.find(k => ARCH[k].myth);
   Music.intensity = boss ? 2 : 1;
@@ -5907,6 +6002,8 @@ function openIntermission() {
   for (const p of G.projectiles) scene.remove(p.mesh); G.projectiles = [];
   if (aliveAllies().length) notes.push('отряд отдохнул и перевязан');
   $('interNotes').textContent = notes.join(' · ').replace(/^./, c => c.toUpperCase());
+  { const earned = G.waveCoins || 0, total = Bank.coins, el = $('coinTally'); el.innerHTML = '<span>Монеты за бой: <b id="ctE">+0</b></span><span>Всего: <b id="ctT">' + (total - earned) + '</b></span>'; const t0 = performance.now(), dur = 1200;
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / dur), e = Math.round(earned * k * (2 - k)); if ($('ctE')) { $('ctE').textContent = '+' + e; $('ctT').textContent = total - earned + e; } if (k < 1) requestAnimationFrame(step); else if (earned) sfx.coin(); }; requestAnimationFrame(step); if (earned) sfx.coin(); }
   $('interEyebrow').textContent = `Бой ${ROMAN(G.wave)} выигран · +30% здоровья`;
   const pool = UPGRADES.filter(u => u.id !== 'heal' && (!u.can || u.can()));
   const ch = [];
@@ -5971,8 +6068,8 @@ function resetGame() {
   clearWorld();
   Object.assign(G, { wave: 0, kills: 0, glory: 0, damageDealt: 0, gold: 0, pila: 2, bandages: 2, armor: 0, mod: null, trapsOn: false, giftMeter: 0, lock: null, spawnQueue: [], mercyUnit: null, mercyTimer: 0, allyMode: 'attack', hitstop: 0, slowmo: 0 });
   G.up = freshUp(); G.buffs = { berserk: 0, riposte: 0, execute: 0, wall: 0, cry: 0 };
-  if (G.mode === 'bosses' || G.mode === 'generals') Object.assign(G, { gold: 180, bandages: 4, pila: 4, armor: 1 });
-  G.genDone = false;
+  if (G.mode === 'bosses' || G.mode === 'generals' || G.mode === 'horsemen') Object.assign(G, { gold: 180, bandages: 4, pila: 4, armor: 1 });
+  G.genDone = false; G.hmDone = false;
   buildPlayerModel();
   const C = player.cls;
   const gb = player.gear ? player.gear.bonus : null; if (gb === 'glory') G.up.gloryMul *= 1.2;
@@ -6496,6 +6593,14 @@ const ARMORY = {
     { id: 'hk14', name: 'Гранёный шлем «Солнце»', desc: 'Тёмная сталь гранями и лучевые прорези на забрале.', price: 280, armor: .1, bonus: 'parry' },
     { id: 'hk15', name: 'Зубчатый топфхельм', desc: 'Плоский верх с зубцами, крестовый ремень и дыхательная панель.', price: 420, armor: .13, bonus: 'hp' },
     { id: 'hk16', name: 'Барбют с Т-вырезом', desc: 'Т-вырез в рамке, гребень на темени и расходящиеся нащёчники.', price: 200, armor: .09, bonus: 'parry' },
+    { id: 'gWinged', name: 'Крылатый салад', desc: 'Полированная сталь и крылья из стальных перьев.', price: 460, armor: .11, bonus: 'glory' },
+    { id: 'gBear', name: 'Медвежья маска', desc: 'Забрало-морда зверя с клыками — враги дрогнут.', price: 480, armor: .12, bonus: 'hp' },
+    { id: 'gSerpent', name: 'Шлем Чёрного Змея', desc: 'Тёмная сталь, перепонки, рога и зелёный плюмаж.', price: 520, armor: .12, bonus: 'parry' },
+    { id: 'gBearHood', name: 'Медвежий капюшон', desc: 'Голова настоящего медведя — открытое лицо, страшный вид.', price: 300, armor: .06, bonus: 'glory' },
+    { id: 'hConquest', name: 'Корона Завоевания', desc: 'Золотое забрало, увенчанное шипами-лучами.', price: 640, armor: .13, bonus: 'glory' },
+    { id: 'hDeath', name: 'Капюшон Смерти', desc: 'Глубокий капюшон и бледная маска с синими глазами.', price: 600, armor: .1, bonus: 'stam' },
+    { id: 'hWar', name: 'Шлем Войны', desc: 'Багровая сталь и рога, на которых горит огонь.', price: 680, armor: .14, bonus: 'hp' },
+    { id: 'hFamine', name: 'Шлем Голода', desc: 'Высокое ведро с клювом и бледным нимбом.', price: 620, armor: .13, bonus: 'parry' },
   ],
   armors: [
     { id: 'a_leather', name: 'Кожаный панцирь', desc: 'Лёгкая варёная кожа, ремни и пряжки.', price: 80, armor: .05, speed: 1, look: { armorType: 'leather', chest: 'strap', pteruges: true } },
@@ -6554,7 +6659,7 @@ const Bank = {
 window.__armReady = true;
 const findItem = id => { for (const k in ARMORY) { const it = ARMORY[k].find(x => x.id === id); if (it) return it; } return null; };
 function addCoins(n, pos) {
-  if (!n) return; Bank.coins += n; Bank.save();
+  if (!n) return; Bank.coins += n; Bank.save(); G.waveCoins = (G.waveCoins || 0) + n;
   if (pos) floatText(pos.clone().setY(pos.y + .5), `+${n} мон.`, 'gold');
 }
 function gearLook(base) {
@@ -6587,7 +6692,7 @@ function thumbRenderer() {
 function itemObject(tab, it) {
   if (tab === 'weapons') { const g = buildWeapon(it.w, steelMat(0x6e727a, .32), M(0x4a301b), bladeSteel()); g.rotation.set(0, 0, 0); const holder = new THREE.Group(); g.rotation.x = -Math.PI / 2; holder.add(g); holder.rotation.z = -.6; return holder; }
   if (tab === 'shields') return buildShield(it.s, M(0x8c1f14), M(0xc8a052, { metalness: .45, roughness: .35 }));
-  if (tab === 'helmets') { const g = new THREE.Group(); buildCatalogHelmet(it.id, g); g.rotation.y = .08; g.rotation.x = .12; const w = new THREE.Group(); w.add(g); return w; }
+  if (tab === 'helmets') { const g = new THREE.Group(); if (it.id.startsWith('hk')) buildCatalogHelmet(it.id, g); else buildGeneralHelmet(it.id, g, null); g.rotation.y = .08; g.rotation.x = .12; const w = new THREE.Group(); w.add(g); return w; }
   const look = tab === 'helmets' ? { helmet: it.id, skin: 0xc8905f, metal: 0xb4b8be, crest: 0xb3261a, chest: 'skin' } : Object.assign({ helmet: 'band', skin: 0xc8905f, cloth: 0x8c1f14, metal: 0xb4b8be, crest: 0xb3261a }, it.look);
   return makeHumanoid(look).root;
 }
@@ -6745,7 +6850,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__arena = { CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
+window.__arena = { HORSEMEN, makeMounted, CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
   jumpToWave(n) { G.wave = n - 1; for (const u of G.units) if (u.team === 'enemy') { u.alive = false; u.removed = true; scene.remove(u.model.root); u.tag && u.tag.remove(); } G.units = G.units.filter(u => !u.removed); startWave(); } };
 })();
 </script>
