@@ -2204,17 +2204,17 @@ function faceAtlas(brow, iris, gap = false) {
   for (let e = 0; e < 7; e++) for (let g = 0; g < 3; g++) {
     const f = e * 3 + g, ox = (f % FACE_COLS) * W, oy = Math.floor(f / FACE_COLS) * W, gx = (g - 1) * 3.6;
     x.save(); x.translate(ox, oy);
-    const eyeY = py(.222), browY = py(.252), mouthY = py(.138);
+    const eyeY = py(.222), browY = py(.258), mouthY = py(.138);
     for (const sd of [-1, 1]) {
       const ex = px(sd * .055);
-      const open = e === 5 || e === 6 ? 0 : e === 3 ? 2.2 : e === 1 ? 4.2 : e === 2 || e === 4 ? 6.8 : 5.4;
+      const open = e === 5 || e === 6 ? 0 : e === 3 ? 3 : e === 1 ? 5.6 : e === 2 || e === 4 ? 9 : 7.4;
       if (open > 0) {
-        x.fillStyle = '#f4efe6'; x.beginPath(); x.ellipse(ex, eyeY, 10.5, open, 0, 0, TAU); x.fill();
-        x.save(); x.beginPath(); x.ellipse(ex, eyeY, 10.5, open, 0, 0, TAU); x.clip();
-        x.fillStyle = iris; x.beginPath(); x.arc(ex + gx, eyeY + (e === 4 ? -1 : 0), e === 4 ? 3.6 : 4.6, 0, TAU); x.fill();
-        x.fillStyle = '#060404'; x.beginPath(); x.arc(ex + gx, eyeY, 2, 0, TAU); x.fill();
-        x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.arc(ex + gx + 1.4, eyeY - 1.4, .9, 0, TAU); x.fill(); x.restore();
-        x.strokeStyle = 'rgba(30,14,8,.9)'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(ex, eyeY, 10.5, open, 0, Math.PI * 1.05, Math.PI * 1.95); x.stroke();
+        x.fillStyle = '#f4efe6'; x.beginPath(); x.ellipse(ex, eyeY, 13, open, 0, 0, TAU); x.fill();
+        x.save(); x.beginPath(); x.ellipse(ex, eyeY, 13, open, 0, 0, TAU); x.clip();
+        x.fillStyle = iris; x.beginPath(); x.arc(ex + gx * 1.25, eyeY + (e === 4 ? -1 : 0), e === 4 ? 4.6 : 6, 0, TAU); x.fill(); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1; x.stroke();
+        x.fillStyle = '#060404'; x.beginPath(); x.arc(ex + gx * 1.25, eyeY, 2.7, 0, TAU); x.fill();
+        x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(ex + gx * 1.25 + 2, eyeY - 2, 1.3, 0, TAU); x.fill(); x.restore();
+        x.strokeStyle = 'rgba(30,14,8,.95)'; x.lineWidth = 2.2; x.beginPath(); x.ellipse(ex, eyeY, 13, open, 0, Math.PI * 1.02, Math.PI * 1.98); x.stroke();
       } else { x.strokeStyle = 'rgba(30,14,8,.9)'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(ex - 9, eyeY); x.quadraticCurveTo(ex, eyeY + (e === 6 ? -1 : 2.5), ex + 9, eyeY); x.stroke(); }
       // brows: inner end (towards the nose) moves for each emotion
       const inner = e === 1 || e === 2 ? 5 : e === 3 || e === 4 ? -4 : 0, lift = e === 4 ? -3 : e === 2 ? 1 : 0;
@@ -2340,8 +2340,8 @@ function makeHumanoid(cfg) {
       if (bst === 'full' || bst === 'long') { jaw(.03, .118, .014, -1.75, 1.75); jaw(.11, .18, .01, -1.7, -.55); jaw(.11, .18, .01, .55, 1.7); part(new THREE.SphereGeometry(.05, 10, 8), bm, fh, 0, .06, .1).scale.set(1.4, .8, .9); if (bst === 'long') { const lb = part(new THREE.ConeGeometry(.06, .15, 10), bm, fh, 0, -.02, .1); lb.rotation.x = Math.PI + .3; } }
       if (bst === 'goatee') jaw(.06, .135, .008, -.35, .35);
       if (bst === 'stubble') { const st2 = jaw(.05, .18, .003, -1.7, 1.7); st2.material = M(new THREE.Color(skinC).lerp(new THREE.Color(bc), .5).getHex(), { flatShading: false }); }
-      if (bst !== 'stubble') { const ms = part(new THREE.CylinderGeometry(.01, .01, .1, 6), bm, fh, 0, .152, .132); ms.rotation.z = Math.PI / 2; }
-      if (bst === 'moustache') { for (const sd of [-1, 1]) part(BOX(.02, .05, .02), bm, fh, sd * .05, .13, .134); }
+      if (bst !== 'stubble') { const droop = bst === 'moustache' ? .05 : .012, pts = [[-.42, .152 - droop], [-.3, .152], [-.12, .157], [0, .155], [.12, .157], [.3, .152], [.42, .152 - droop]].map(([tt, yy]) => loftSurf(HEAD_L, tt, yy, .008).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, bst === 'moustache' ? .011 : .008, 6, false), bm, fh); }
+
     }
     bakeOn(head, g => { for (const c of [...fh.children]) g.add(c); });
   }
@@ -3586,17 +3586,18 @@ function hit(t, dmg, src, o = {}) {
   if (t.state === 'netted') dmg *= 1.3;
   if (bySide === 'ally' && srcUnit && !srcUnit.isPlayer) dmg *= (G.buffs.cry > 0 ? 1.3 : 1) * bannerMul(srcUnit);
   dmg = Math.max(1, Math.round(dmg));
-  t.hp -= dmg; t.w.lastSrc = srcUnit; t.lastHitKind = kind; t.lastHitT = G.time; t.flinch = 1; if (t.flashMats) t.flashT = .12; t.flinchN = (t.flinchN || 0) + 1;
+  t.hp -= dmg; t.w.lastSrc = srcUnit; t.lastHitKind = kind; t.lastHitDir = o.dir || null; t.lastHitT = G.time; t.flinch = 1; if (t.flashMats) t.flashT = .12; t.flinchN = (t.flinchN || 0) + 1;
   if (srcUnit && srcUnit.isPlayer) G.damageDealt += dmg;
   const crit = ['heavy', 'special', 'pilum', 'charge'].includes(kind);
   floatText(hp, dmg, t.isPlayer ? 'hurt' : t.team === 'ally' ? 'ally' : (crit ? 'crit' : ''));
   const wk = srcUnit && srcUnit.fists ? 'club' : srcUnit ? (srcUnit.isPlayer ? player.cls.look.weapon : (srcUnit.a.look ? (srcUnit.a.look.weapon || (srcUnit.a.look.rider && srcUnit.a.look.rider.weapon)) : (kind === 'bite' || kind === 'claw' ? kind : null))) : null;
-  if (playerInvolved || Math.random() < .6) sfx.impact(kind === 'bite' || kind === 'claw' ? kind : wk, crit, t.pos);
+  if (kind !== 'arrow' && (playerInvolved || Math.random() < .6)) { if (isClad(t) && Math.random() < .65) { playSample('clash', crit ? .7 : .5, rand(1.1, 1.3), t.pos); if (!BLUNT.includes(wk) && Math.random() < .5) scrapeSound(t.pos, crit); } else sfx.impact(kind === 'bite' || kind === 'claw' ? kind : wk, crit, t.pos); }
   if (t.isPlayer) { sfx.hurt(); sfx.pain(t.pos); } else if (t.a.kind === 'human' && Math.random() < .45) sfx.pain(t.pos, t.a.boss);
   burst(hp, 'blood', crit ? 8 : 4, 3);
   { const hd = dirFromTo(sp, t.pos), blunt = ['club', 'tree', 'mace', 'hammer', 'staff'].includes(wk), clad = t.model && (t.model.armored || (t.a && t.a.look && /^hk|full|knight|greathelm|armet|royal|dark/.test(t.a.look.helmet || '')));
     const fp = hp.clone().addScaledVector(hd, -.15);
     burstDir(fp, hd, 'blood', crit ? 16 : 9, crit ? 6.5 : 4.8, .45);
+    if (clad && kind !== 'arrow' && Math.random() < .75) scratchMark(t, sp);
     if (clad && Math.random() < .7) { burst(fp, 'spark', crit ? 10 : 5, 6); fxFlash(fp, crit ? 1.4 : .9, 0xfff0c8); fxStreaks(fp, hd.clone().negate(), crit ? 9 : 5, 0xffd27a, crit ? .6 : .4); } else { fxFlash(fp, crit ? 1.2 : .7, 0xff6a40); fxMist(fp, hd, 0x8a1008); }
     if (crit || playerInvolved) fxShock(fp, crit ? 1.3 : .7, crit ? 0xffe6c0 : 0xffd0b0);
     if (kind !== 'arrow' && kind !== 'bite' && kind !== 'claw' && !blunt && (playerInvolved || Math.random() < .5)) fxSlash(fp, hd, crit ? 0xffe6c8 : 0xffffff, crit);
@@ -3741,7 +3742,7 @@ function updateProjectiles(dt) {
     }
     let hitSomething = false;
     for (const u of allUnits()) {
-      if (!u.alive || u.team === p.team || u.state === 'enter') continue;
+      if (!u.alive || u.team === p.team || u.state === 'enter' || p.spent) continue;
       if (flatDist(u.pos, p.pos) < u.radius + (p.type === 'net' ? .6 : .25) && p.pos.y > 0 && p.pos.y < u.height + .2) {
         const src = { pos: p.pos.clone().addScaledVector(p.vel, -.05), team: p.team, isPlayer: p.owner === player, a: {} };
         if (p.owner && p.owner.alive) { src.pos = p.owner.pos; Object.assign(src, { team: p.owner.team, isPlayer: !!p.owner.isPlayer }); }
@@ -3750,12 +3751,25 @@ function updateProjectiles(dt) {
         if (p.type === 'net') hit(u, 0, ownerRef, { kind: 'net', dur: 3 });
         else if (p.type === 'pilum') landed = hit(u, p.dmg, ownerRef, { kind: 'pilum', ignoreGuard: true, stun: .6 });
         else if (p.type === 'dagger') { sfx.arrowHit(u.pos); landed = hit(u, p.dmg, ownerRef, { kind: 'arrow' }); if (landed) poison(u, 2, ownerRef); }
-        else { sfx.arrowHit(u.pos); landed = hit(u, p.dmg, ownerRef, { kind: 'arrow' }); }
-        if (p.type !== 'net' && stickProjectile(p, u, landed)) { G.projectiles.splice(i, 1); hitSomething = 'stuck'; break; }
+        else {
+          const ad = p.vel.clone().setY(0).normalize(), clad = u.model && u.a && u.a.kind === 'human' && (isClad(u) || (u.isPlayer && (G.armor >= 2 || (player.gear && player.gear.armor > .1))));
+          if (clad && Math.random() < .45) {
+            scrapeSound(u.pos, false); const hp2 = p.pos.clone(); burst(hp2, 'spark', 14, 6); fxStreaks(hp2, ad.clone().negate().add(new V3(rand(-.6, .6), .6, 0)), 8, 0xffe0a0, .55); fxFlash(hp2, .8, 0xfff0d0); scratchMark(u, p.pos.clone().addScaledVector(ad, -1));
+            landed = hit(u, p.dmg * .3, ownerRef, { kind: 'arrow', dir: ad, glance: true });
+            p.vel.reflect(dirFromTo(u.pos, p.pos).setY(0).normalize()).multiplyScalar(.45); p.vel.y = Math.abs(p.vel.y) + 3; p.spent = true;
+            hitSomething = 'glance'; break;
+          }
+          if (clad) { scrapeSound(u.pos, true); burst(p.pos.clone(), 'spark', 8, 4); scratchMark(u, p.pos.clone().addScaledVector(ad, -1)); }
+          else sfx.arrowHit(u.pos);
+          landed = hit(u, p.dmg, ownerRef, { kind: 'arrow', dir: ad });
+          if (landed && !clad && u.a && (u.a.kind === 'human' || u.isPlayer)) p.spurt = true;
+        }
+        if (p.type !== 'net' && stickProjectile(p, u, landed)) { if (p.spurt) woundSpurts(p.mesh); G.projectiles.splice(i, 1); hitSomething = 'stuck'; break; }
         hitSomething = true; break;
       }
     }
     if (hitSomething === 'stuck') continue;
+    if (hitSomething === 'glance') continue;
     if (hitSomething) { scene.remove(p.mesh); G.projectiles.splice(i, 1); continue; }
     if (p.pos.y <= .05) {
       if (p.type === 'net') { scene.remove(p.mesh); G.projectiles.splice(i, 1); continue; }
@@ -4658,17 +4672,56 @@ function sever(u, src) {
   if (flatDist(u.pos, player.pos) < 12) { G.shake = Math.max(G.shake, .25); crowd.excite = 1; sfx.roar(1.4); }
   return true;
 }
+/* -------- armour scratches, arrow ricochet scrape, wound spurts -------- */
+const _rc = new THREE.Raycaster(), _rcO = new V3(), _rcD = new V3();
+function isClad(t) { const m = t.model; return !!(m && m.armored && m.armored !== 'leather' && m.armored !== 'limbs'); }
+// find where a blow coming from `from` meets the body, and which mesh it hit
+function strikePoint(t, from, yFrac) {
+  const m = t.model; if (!m || !m.torso) return null;
+  if (Math.abs(m.root.position.x - t.pos.x) + Math.abs(m.root.position.z - t.pos.z) > .05) m.root.position.set(t.pos.x, m.root.position.y, t.pos.z);
+  m.root.updateMatrixWorld(true);
+  _rcD.set(t.pos.x - from.x, 0, t.pos.z - from.z); if (_rcD.lengthSq() < 1e-6) _rcD.set(0, 0, -1); _rcD.normalize();
+  _rcO.set(t.pos.x, t.height * yFrac, t.pos.z).addScaledVector(_rcD, -1.5).add(new V3(rand(-.12, .12), 0, rand(-.12, .12)));
+  _rc.set(_rcO, _rcD); _rc.far = 3;
+  const hits = _rc.intersectObject(m.torso, true).filter(h => h.object.visible && h.object.material && !h.object.material.transparent);
+  return hits[0] || null;
+}
+function scratchMark(t, from) {
+  const h = strikePoint(t, from, rand(.45, .75)); if (!h || !h.face) return;
+  const mt = h.object.material; if (!(mt.metalness > .2 || /^(steel|cut|engr|scale|mailA)/.test(String(mt.userData && mt.userData.uid || '')))) return;
+  t.scratchN = (t.scratchN || 0) + 1; if (t.scratchN > 14) return;
+  if (!INJ_SCR) { INJ_SCR = new THREE.MeshStandardMaterial({ color: 0xe8ecf2, metalness: .3, roughness: .15, emissive: 0x2a2c30, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }); INJ_SCR.userData.uid = 'scr'; }
+  const obj = h.object, n = h.face.normal.clone().transformDirection(obj.matrixWorld), local = obj.worldToLocal(h.point.clone().addScaledVector(n, .003));
+  const nl = h.face.normal.clone(), grp = new THREE.Group(); grp.position.copy(local); grp.lookAt(local.clone().add(nl)); obj.add(grp);
+  const roll = rand(-1, 1); for (let i = 0; i < 3; i++) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(rand(.05, .1), .004), INJ_SCR); sc.position.set(rand(-.008, .008), (i - 1) * .007, 0); sc.rotation.z = roll + rand(-.12, .12); sc.renderOrder = 3; grp.add(sc); }
+}
+var INJ_SCR = null;
+const SCRAPE = { buf: null };
+function scrapeSound(pos, big) {
+  if (!A.ctx) return; const v = distVol(pos) * (big ? .9 : .65); if (v < .02) return;
+  const c = A.ctx, t0 = c.currentTime, n = c.createBufferSource(), len = .45;
+  if (!SCRAPE.buf) { const b = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.5); SCRAPE.buf = b; }
+  n.buffer = SCRAPE.buf; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 9; bp.frequency.setValueAtTime(rand(3800, 5200), t0); bp.frequency.exponentialRampToValueAtTime(rand(1600, 2400), t0 + len);
+  const g = c.createGain(); g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + len);
+  const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(rand(2400, 3200), t0); o.frequency.exponentialRampToValueAtTime(rand(900, 1300), t0 + len * .8); const og = c.createGain(); og.gain.setValueAtTime(v * .08, t0); og.gain.exponentialRampToValueAtTime(.001, t0 + len * .8);
+  n.connect(bp); bp.connect(g); g.connect(A.master); o.connect(og); og.connect(A.master); n.start(t0); o.start(t0); o.stop(t0 + len);
+}
+// blood keeps pulsing out of an arrow wound for a moment
+function woundSpurts(obj, n = 4) {
+  for (let i = 0; i < n; i++) setTimeout(() => { if (!obj.parent) return; const wp = new V3(), wq = new THREE.Quaternion(); obj.getWorldPosition(wp); obj.getWorldQuaternion(wq); const back = new V3(0, 0, -1).applyQuaternion(wq); burstDir(wp.clone().addScaledVector(back, .02), back.clone().negate().setY(.3), 'blood', 5 - i, 2.5, .35); if (i === 0) addPool(new V3(wp.x, 0, wp.z), .18); }, 90 + i * 260);
+}
 /* =================== Natural deaths: impulse-driven topple, bounce, slide, limp limbs =================== */
 function initRag(u, src, kind) {
   const away = src && src.pos && src !== u ? dirFromTo(src.pos, u.pos).setY(0) : new V3(-Math.sin(u.facing), 0, -Math.cos(u.facing));
   if (away.lengthSq() < 1e-4) away.set(0, 0, -1); away.normalize().applyAxisAngle(new V3(0, 1, 0), rand(-.55, .55));
   const f = u.facing || 0, fwd = new V3(Math.sin(f), 0, Math.cos(f)), right = new V3(Math.cos(f), 0, -Math.sin(f));
   const heavy = ['heavy', 'special', 'charge', 'stomp', 'pilum', 'bash'].includes(kind);
-  const r = Math.random(), mode = heavy ? (r < .75 ? 'topple' : 'spin') : r < .45 ? 'topple' : r < .8 ? 'knees' : 'spin';
+  const r = Math.random(); let mode = heavy ? (r < .75 ? 'topple' : 'spin') : r < .45 ? 'topple' : r < .8 ? 'knees' : 'spin';
+  if (kind === 'arrow' && u.lastHitDir) { away.copy(u.lastHitDir).setY(0).normalize(); mode = 'arrow'; }
   let lz = away.dot(fwd), lx = away.dot(right);
   if (mode === 'knees') { const s = Math.random() < .6 ? 1 : -1; lz = .75; lx = s * rand(.2, .7); }
   const L = Math.hypot(lx, lz) || 1;
-  u.rag = { mode, lx: lx / L, lz: lz / L, th: 0, w: mode === 'topple' ? (heavy ? rand(2.2, 3.2) : rand(1.0, 1.8)) : .2, slide: away.clone().multiplyScalar(heavy ? rand(3, 5) : rand(.6, 1.6)), t: 0, bounces: 0, landed: false,
+  u.rag = { mode, lx: lx / L, lz: lz / L, th: 0, w: mode === 'topple' ? (heavy ? rand(2.2, 3.2) : rand(1.0, 1.8)) : mode === 'arrow' ? rand(1.6, 2.2) : .2, slide: away.clone().multiplyScalar(mode === 'arrow' ? rand(2.2, 3.2) : heavy ? rand(3, 5) : rand(.6, 1.6)), t: 0, bounces: 0, landed: false,
     spin: (Math.random() < .5 ? -1 : 1) * rand(3, 6), armR: rand(-.6, .6), armL: rand(-.6, .6), legR: rand(0, 1), headY: rand(-.6, .6), crouch: 0 };
 }
 function animateRagHuman(u, dt) {
@@ -4678,6 +4731,7 @@ function animateRagHuman(u, dt) {
   let pre = false;
   if (R.mode === 'knees' && R.t < .5) { pre = true; R.crouch = Math.min(1, R.t / .42); }
   if (R.mode === 'spin' && R.t < .45) { pre = true; u.facing += R.spin * dt * (1 - R.t / .45); }
+  if (R.mode === 'arrow' && R.t < .28) { pre = true; u.pos.addScaledVector(R.slide, dt * .5); R.th = Math.sin(R.t / .28 * Math.PI) * .22; }
   if (!pre && !R.landed) {
     R.w += (9 * Math.sin(Math.max(.06, R.th))) * dt; R.th += R.w * dt;
     if (R.th >= 1.5) {
@@ -4692,11 +4746,12 @@ function animateRagHuman(u, dt) {
   m.body.position.set(0, Math.sin(th) * .13 - c * .42, 0);
   // limbs: inertia while falling, limp splay on the ground
   const falling = !R.landed, wv = R.w;
-  const sR = falling ? { x: -.4 - wv * .5 * R.lz + R.armR, z: -.4 - wv * .3 } : { x: R.lz > 0 ? -2.6 + R.armR : -.3 + R.armR, z: -1.1 - Math.abs(R.armR) };
+  const clutch = R.mode === 'arrow' && R.t < .6;
+  const sR = clutch ? { x: -1.2, z: .5 } : falling ? { x: -.4 - wv * .5 * R.lz + R.armR, z: -.4 - wv * .3 } : { x: R.lz > 0 ? -2.6 + R.armR : -.3 + R.armR, z: -1.1 - Math.abs(R.armR) };
   const sL = falling ? { x: -.4 - wv * .5 * R.lz + R.armL, z: .4 + wv * .3 } : { x: R.lz > 0 ? -2.6 + R.armL : -.3 + R.armL, z: 1.1 + Math.abs(R.armL) };
   m.R.sh.rotation.x = lerp(m.R.sh.rotation.x, sR.x, k(falling ? 5 : 3)); m.R.sh.rotation.z = lerp(m.R.sh.rotation.z, sR.z, k(falling ? 5 : 3));
   m.L.sh.rotation.x = lerp(m.L.sh.rotation.x, sL.x, k(falling ? 5 : 3)); m.L.sh.rotation.z = lerp(m.L.sh.rotation.z, sL.z, k(falling ? 5 : 3));
-  m.R.el.rotation.x = lerp(m.R.el.rotation.x, falling ? -.6 : -.25 - R.legR * .5, k(4)); m.L.el.rotation.x = lerp(m.L.el.rotation.x, falling ? -.5 : -.15, k(4));
+  m.R.el.rotation.x = lerp(m.R.el.rotation.x, clutch ? -2.0 : falling ? -.6 : -.25 - R.legR * .5, k(clutch ? 12 : 4)); m.L.el.rotation.x = lerp(m.L.el.rotation.x, falling ? -.5 : -.15, k(4));
   const knee = c > 0 ? 2.1 * c : falling ? .5 : .15 + R.legR * .9;
   m.LL.hp.rotation.x = lerp(m.LL.hp.rotation.x, c > 0 ? -1.1 * c : falling ? -.35 : -.1 - R.legR * .6, k(6)); m.LL.kn.rotation.x = lerp(m.LL.kn.rotation.x, knee, k(6));
   m.RL.hp.rotation.x = lerp(m.RL.hp.rotation.x, c > 0 ? -1.0 * c : falling ? .2 : .05, k(6)); m.RL.kn.rotation.x = lerp(m.RL.kn.rotation.x, c > 0 ? 2.0 * c : falling ? .3 : .1, k(6));
@@ -6448,7 +6503,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__arena = { sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
+window.__arena = { scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
   jumpToWave(n) { G.wave = n - 1; for (const u of G.units) if (u.team === 'enemy') { u.alive = false; u.removed = true; scene.remove(u.model.root); u.tag && u.tag.remove(); } G.units = G.units.filter(u => !u.removed); startWave(); } };
 })();
 </script>
