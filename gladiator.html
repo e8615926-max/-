@@ -659,7 +659,7 @@ const SEATS = [], BALT = [];
 let ATTIC_R = 0, ATTIC_Y = 0;
 const ATTIC_H = 8;
 {
-  const pts = [[WALL_R, 0], [WALL_R, WALL_H]];
+  const pts = [[WALL_R, WALL_H]];
   let r = WALL_R + 1.8, y = WALL_H; pts.push([r, y]);
   const counts = [6, 6, 5];
   for (let sct = 0; sct < 3; sct++) {
@@ -674,8 +674,11 @@ const ATTIC_H = 8;
   lathe.receiveShadow = true; scene.add(lathe);
   // podium wall cladding
   const mt = marbleTex.clone(); mt.needsUpdate = true; mt.repeat.set(36, 1);
-  const pod = new THREE.Mesh(new THREE.CylinderGeometry(WALL_R - .03, WALL_R - .03, WALL_H, 128, 1, true), new THREE.MeshStandardMaterial({ map: mt, roughness: .6, side: THREE.BackSide }));
-  pod.position.y = WALL_H / 2; pod.receiveShadow = true; scene.add(pod);
+  // the podium wall is built in arcs with real openings at the four gates
+  const gTh = [Math.PI * 1.5, 0, Math.PI, Math.PI / 2].map(a => { let t = Math.atan2(Math.cos(a), Math.sin(a)); if (t < 0) t += TAU; return t; }).sort((x, y) => x - y), half = 1.62 / (WALL_R - .03);
+  gTh.forEach((t0, i) => { const t1 = i + 1 < gTh.length ? gTh[i + 1] : gTh[0] + TAU, len = t1 - t0 - half * 2, tx = marbleTex.clone(); tx.needsUpdate = true; tx.repeat.set(36 * len / TAU, 1);
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(WALL_R - .03, WALL_R - .03, WALL_H, Math.ceil(128 * len / TAU), 1, true, t0 + half, len), new THREE.MeshStandardMaterial({ map: tx, roughness: .6, side: THREE.BackSide }));
+    pod.position.y = WALL_H / 2; pod.receiveShadow = true; scene.add(pod); });
   const capMat = M(0xefe6d4);
   const cap = new THREE.Mesh(new THREE.TorusGeometry(WALL_R, .16, 6, 128), capMat); cap.rotation.x = Math.PI / 2; cap.position.y = WALL_H; scene.add(cap);
   // parapet posts (balustrade)
@@ -757,20 +760,35 @@ const tierY = i => SEATS[Math.min(i, SEATS.length - 1)].y;
 }
 
 /* -------- gates -------- */
-const GATES = [Math.PI * 1.5, 0, Math.PI, Math.PI / 2];
+const GATES = [Math.PI * 1.5, 0, Math.PI, Math.PI / 2], GATE_OBJ = [];
 for (const a of GATES) {
   const g = new THREE.Group();
   const black = new THREE.MeshBasicMaterial({ color: 0x0e0905 });
   const dark = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), black); dark.position.y = 1.5; g.add(dark);
-  const arc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 16, 0, Math.PI), black); arc.position.y = 3; g.add(arc);
+  { const sh = new THREE.Shape(); sh.moveTo(-1.7, 0); sh.lineTo(-1.5, 0); sh.lineTo(-1.5, 3); sh.absarc(0, 3, 1.5, Math.PI, 0, true); sh.lineTo(1.5, 0); sh.lineTo(1.7, 0); sh.lineTo(1.7, WALL_H); sh.lineTo(-1.7, WALL_H); sh.lineTo(-1.7, 0); const patch = new THREE.Mesh(new THREE.ShapeGeometry(sh, 16), M(0xd6cab2, { side: THREE.DoubleSide })); patch.position.z = -.04; patch.receiveShadow = true; g.add(patch); }
   const frame = M(0xe3d4b6);
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.5, 4.2, .6), frame); p.position.set(s * 1.75, 2.1, .1); p.castShadow = true; g.add(p); const c = new THREE.Mesh(new THREE.CylinderGeometry(.18, .2, 3.8, 8), frame); c.position.set(s * 2.25, 1.9, .25); g.add(c); }
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(5.2, .55, .7), frame); lintel.position.set(0, 4.15, .1); g.add(lintel);
   const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.6, .35, .1), M(0x7a2116)); plaque.position.set(0, 4.15, .5); g.add(plaque);
   const bar = M(0x3b2f24, { metalness: .6, roughness: .5 });
-  for (let i = -4; i <= 4; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.3, .06), bar); b.position.set(i * .33, 3.3, .05); g.add(b); }
+  // tunnel: floor, walls, vaulted ceiling, torches deep inside
+  const stoneT = M(0x6a5a46, { roughness: .95 }), floorT = M(0x5a4a36, { roughness: 1 }), tun = new THREE.Group(); g.add(tun);
+  const tf = new THREE.Mesh(new THREE.PlaneGeometry(3, 9), floorT); tf.rotation.x = -Math.PI / 2; tf.position.set(0, .01, -4.4); tun.add(tf);
+  for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), stoneT); w.rotation.y = sd * Math.PI / 2; w.position.set(-sd * 1.5, 1.6, -4.4); tun.add(w); }
+  const vault = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 9, 16, 1, true, -Math.PI / 2, Math.PI), stoneT); vault.material = stoneT.clone(); vault.material.side = THREE.BackSide; vault.rotation.x = Math.PI / 2; vault.position.set(0, 3.2, -4.4); tun.add(vault);
+  for (const z of [-3, -6.5]) for (const sd of [-1, 1]) { const fl = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb04a })); fl.position.set(sd * 1.35, 2.2, z); tun.add(fl); const br = new THREE.Mesh(new THREE.CylinderGeometry(.05, .03, .3, 6), M(0x2a1a10)); br.position.set(sd * 1.38, 2.0, z); tun.add(br); }
+  const glowL = new THREE.PointLight(0xff9a40, 1.4, 9, 2); glowL.position.set(0, 2.3, -5); tun.add(glowL);
+  dark.position.z = -8.8;
+  // portcullis
+  const pc = new THREE.Group(), iron = M(0x2a2622, { metalness: .45, roughness: .5 }); iron.clippingPlanes = [new THREE.Plane(new V3(0, -1, 0), WALL_H - .05)];
+  for (let i = -4; i <= 4; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.07, 4.4, .07), iron); b.position.set(i * .34, 2.2, 0); pc.add(b); const sp = new THREE.Mesh(new THREE.ConeGeometry(.05, .16, 4), iron); sp.position.set(i * .34, -.05, 0); sp.rotation.x = Math.PI; pc.add(sp); }
+  for (let j = 0; j < 7; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(3, .06, .06), iron); b.position.set(0, .35 + j * .62, 0); pc.add(b); }
+  pc.traverse(o => { if (o.isMesh) o.castShadow = true; }); pc.position.z = -.25; g.add(pc);
   g.position.set(Math.cos(a) * (WALL_R - .02), 0, Math.sin(a) * (WALL_R - .02)); g.lookAt(0, 0, 0); scene.add(g);
+  GATE_OBJ.push({ a, g, pc, open: 0, holdT: 0, light: glowL });
 }
+function openGate(idx, hold = 3.5) { const G2 = GATE_OBJ[idx % GATE_OBJ.length]; if (!G2) return; if (G2.holdT <= 0 && G2.open < .5) { sfx.thud(); if (A.ctx) { const t0 = A.ctx.currentTime; for (let i = 0; i < 10; i++) tone(rand(180, 320), .05, 'square', .03 * distVol(G2.g.position), 120, t0 + i * .09); } } G2.holdT = Math.max(G2.holdT, hold); }
+function updateGates(dt) { for (const G2 of GATE_OBJ) { G2.holdT -= dt; const want = G2.holdT > 0 ? 1 : 0; G2.open += clamp(want - G2.open, -dt * .55, dt * .75); G2.pc.position.y = G2.open * 3.9; } }
 
 /* -------- emperor's box -------- */
 {
@@ -790,6 +808,33 @@ for (const a of GATES) {
   g.position.set(Math.cos(a) * r, tierY(0) - .3, Math.sin(a) * r); g.lookAt(0, tierY(0) - .3, 0); scene.add(g);
 }
 
+/* -------- velarium, garlands, urns, petals -------- */
+{
+  const sailA = M(0xefe4cc, { side: THREE.DoubleSide, roughness: .9 }), sailB = M(0xa8301e, { side: THREE.DoubleSide, roughness: .9 });
+  const N = 40, rOut = ATTIC_R - .5, rIn = ATTIC_R - 15, yOut = ATTIC_Y + ATTIC_H - .3, yIn = yOut - 2.6;
+  for (let i = 0; i < N; i++) {
+    const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, geo = new THREE.BufferGeometry(), P = [], S = 4;
+    for (let k = 0; k <= S; k++) { const t = k / S, r = rOut + (rIn - rOut) * t, y = yOut + (yIn - yOut) * t - Math.sin(t * Math.PI) * .6; for (const a of [a0, a1]) P.push(Math.cos(a) * r, y, Math.sin(a) * r); }
+    const idx = []; for (let k = 0; k < S; k++) { const b = k * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, i % 2 ? sailA : sailB); m.receiveShadow = true; scene.add(m);
+    if (i % 2 === 0) { const rope = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 15.5, 4), M(0x6a5a40)); const a = a0, mid = (rOut + rIn) / 2; rope.position.set(Math.cos(a) * mid, (yOut + yIn) / 2 - .2, Math.sin(a) * mid); rope.lookAt(Math.cos(a) * rIn, yIn, Math.sin(a) * rIn); rope.rotateX(Math.PI / 2); scene.add(rope); }
+  }
+  // laurel garlands swagged along the podium wall
+  const leaf = M(0x4a6a2a, { roughness: .8 }), rib = M(0xa8301e);
+  const swag = new THREE.InstancedMesh(new THREE.TorusGeometry(1.05, .09, 6, 16, Math.PI), leaf, 48); let n = 0; const o = new THREE.Object3D();
+  for (let i = 0; i < 64; i++) { const a = i / 64 * TAU; if (GATES.some(gA => Math.abs(angDiff(a, gA)) < .18)) continue; if (n >= 48) break; o.position.set(Math.cos(a) * (WALL_R - .08), WALL_H - .35, Math.sin(a) * (WALL_R - .08)); o.rotation.set(0, -a - Math.PI / 2, Math.PI); o.updateMatrix(); swag.setMatrixAt(n++, o.matrix); }
+  swag.count = n; swag.castShadow = true; scene.add(swag);
+  // urns with flowers between the gates
+  const urnG = new THREE.LatheGeometry([[0, 0], [.32, .02], [.38, .3], [.3, .7], [.42, .82], [.4, .9], [0, .9]].map(p => new THREE.Vector2(p[0], p[1])), 16);
+  const urn = new THREE.InstancedMesh(urnG, M(0xb08a5a, { roughness: .7 }), 8), bloom = new THREE.InstancedMesh(new THREE.SphereGeometry(.42, 10, 8), M(0xc83a4a, { roughness: .8 }), 8), green = new THREE.InstancedMesh(new THREE.SphereGeometry(.48, 10, 8), leaf, 8);
+  GATES.forEach((ga, gi) => { for (const sd of [-1, 1]) { const a = ga + sd * .2, k = gi * 2 + (sd > 0 ? 1 : 0); o.position.set(Math.cos(a) * (WALL_R - .7), 0, Math.sin(a) * (WALL_R - .7)); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); urn.setMatrixAt(k, o.matrix); o.position.y = 1.05; o.scale.set(1, .7, 1); o.updateMatrix(); green.setMatrixAt(k, o.matrix); o.position.y = 1.25; o.scale.set(.8, .6, .8); o.updateMatrix(); bloom.setMatrixAt(k, o.matrix); } });
+  for (const im of [urn, bloom, green]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+  // rose petals scattered on the sand
+  const pet = new THREE.InstancedMesh(new THREE.CircleGeometry(.05, 5), new THREE.MeshStandardMaterial({ color: 0xb8202a, roughness: .7, side: THREE.DoubleSide }), 260);
+  for (let i = 0; i < 260; i++) { const r = Math.sqrt(Math.random()) * (ARENA_R - 1), a = Math.random() * TAU; o.position.set(Math.cos(a) * r, .02, Math.sin(a) * r); o.rotation.set(-Math.PI / 2, 0, Math.random() * TAU); o.scale.set(1, rand(.6, 1), 1); o.updateMatrix(); pet.setMatrixAt(i, o.matrix); }
+  pet.receiveShadow = true; scene.add(pet);
+}
 /* -------- braziers -------- */
 const flames = [], torchLights = [];
 {
@@ -1345,6 +1390,13 @@ function buildShield(kind, paint, metal) {
     P(new THREE.SphereGeometry(.095, 14, 8, 0, TAU, 0, X), metal, 0, 0, .015).rotation.x = X;
     rivetRing(.105, 8, .025, goldM);
     P(BOX(.2, .04, .035), woodB, 0, 0, -.06); for (const y of [-.14, .14]) P(BOX(.3, .045, .012), strap, 0, y, -.04);
+  }
+  else if (kind && kind.startsWith('c') && ARMS[kind]) {
+    const round = ['cwolf', 'cstag', 'ckraken'].includes(kind), sh = new THREE.Shape();
+    if (round) sh.absarc(0, 0, .4, 0, TAU, false); else { sh.moveTo(-.27, .38); sh.lineTo(.27, .38); sh.lineTo(.27, .02); sh.quadraticCurveTo(.25, -.36, 0, -.56); sh.quadraticCurveTo(-.25, -.36, -.27, .02); sh.lineTo(-.27, .38); }
+    paintedShield(g, sh, kind, steelMat(0x5a5e66, .32));
+    if (round) { const boss = part(new THREE.SphereGeometry(.08, 14, 8, 0, TAU, 0, Math.PI / 2), steelMat(0x8a8e95, .3), g, 0, 0, .035); boss.rotation.x = Math.PI / 2; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; part(new THREE.SphereGeometry(.012, 6, 4), steelMat(0x8a8e95, .3), g, Math.cos(a) * .37, Math.sin(a) * .37, .04); } }
+    backGrip(.22);
   }
   else if (kind === 'gFalcon' || kind === 'gBear' || kind === 'gChain' || kind === 'gSnake') {
     const sh = new THREE.Shape();
@@ -2125,8 +2177,21 @@ const ARMS = {
   chained: { field: (x, w, h) => { x.fillStyle = '#8e1a14'; x.fillRect(0, 0, w, h); }, charges: (x, w, h) => HERALD.chained(x, w * .5, h * .45, w * .85, '#0c0c0c') },
   snake: { field: (x, w, h) => { x.fillStyle = '#1d5a2a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#0e3216'; x.lineWidth = w * .03; x.strokeRect(w * .05, h * .04, w * .9, h * .92); x.lineWidth = w * .01; for (let i = 0; i < 18; i++) { const t = i / 18; x.beginPath(); x.arc(w * .08 + (i % 2) * w * .84, h * (.08 + t * .84), w * .03, 0, TAU); x.stroke(); } }, charges: (x, w, h) => HERALD.snake(x, w * .5, h * .5, w * .9, '#eef0ea') },
 };
+// ---- more heraldic charges for the captains ----
+Object.assign(HERALD, {
+  wolf(x, cx, cy, s, col) { x.fillStyle = col; const P = [[-.3, .3], [-.32, .02], [-.4, -.2], [-.28, -.12], [-.2, -.38], [-.1, -.18], [.08, -.2], [.3, -.12], [.42, .02], [.3, .06], [.2, .1], [.08, .3]]; x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(cx + a * s, cy + b * s) : x.moveTo(cx + a * s, cy + b * s)); x.closePath(); x.fill(); x.fillStyle = '#f0ead8'; x.beginPath(); x.arc(cx + .02 * s, cy - .1 * s, s * .025, 0, TAU); x.fill(); },
+  rose(x, cx, cy, s, col) { x.fillStyle = col; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - Math.PI / 2; x.beginPath(); x.arc(cx + Math.cos(a) * s * .17, cy + Math.sin(a) * s * .17, s * .16, 0, TAU); x.fill(); } x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.arc(cx, cy, s * .12, 0, TAU); x.fill(); x.fillStyle = col; x.beginPath(); x.arc(cx, cy, s * .08, 0, TAU); x.fill(); x.strokeStyle = '#2e6a2e'; x.lineWidth = s * .04; x.beginPath(); x.moveTo(cx, cy + s * .3); x.lineTo(cx, cy + s * .48); x.stroke(); },
+  dragon(x, cx, cy, s, col) { x.fillStyle = col; x.beginPath(); x.moveTo(cx - .05 * s, cy + .4 * s); x.quadraticCurveTo(cx - .3 * s, cy + .2 * s, cx - .1 * s, cy); x.lineTo(cx - .45 * s, cy - .35 * s); x.lineTo(cx - .2 * s, cy - .2 * s); x.lineTo(cx - .25 * s, cy - .42 * s); x.lineTo(cx - .02 * s, cy - .15 * s); x.lineTo(cx + .15 * s, cy - .38 * s); x.lineTo(cx + .3 * s, cy - .32 * s); x.lineTo(cx + .14 * s, cy - .2 * s); x.lineTo(cx + .1 * s, cy); x.quadraticCurveTo(cx + .3 * s, cy + .2 * s, cx + .05 * s, cy + .4 * s); x.closePath(); x.fill(); },
+  stag(x, cx, cy, s, col) { x.fillStyle = col; x.strokeStyle = col; x.lineCap = 'round'; x.beginPath(); x.ellipse(cx, cy + .05 * s, .24 * s, .1 * s, 0, 0, TAU); x.fill(); x.beginPath(); x.moveTo(cx + .18 * s, cy); x.lineTo(cx + .28 * s, cy - .2 * s); x.lineTo(cx + .36 * s, cy - .18 * s); x.lineTo(cx + .26 * s, cy + .02 * s); x.fill(); x.lineWidth = s * .035; for (const [a, b] of [[-.18, .38], [-.08, .38], [.1, .38], [.2, .38]]) { x.beginPath(); x.moveTo(cx + a * s, cy + .1 * s); x.lineTo(cx + (a + .02) * s, cy + b * s); x.stroke(); } x.lineWidth = s * .025; const ax = cx + .3 * s, ay = cy - .2 * s; for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + sd * .08 * s, ay - .22 * s); x.moveTo(ax + sd * .03 * s, ay - .08 * s); x.lineTo(ax + sd * .14 * s, ay - .12 * s); x.moveTo(ax + sd * .06 * s, ay - .16 * s); x.lineTo(ax + sd * .14 * s, ay - .24 * s); x.stroke(); } },
+  fish(x, cx, cy, s, col) { x.fillStyle = col; x.beginPath(); x.ellipse(cx - .04 * s, cy, .28 * s, .11 * s, 0, 0, TAU); x.fill(); x.beginPath(); x.moveTo(cx + .2 * s, cy); x.lineTo(cx + .4 * s, cy - .14 * s); x.lineTo(cx + .4 * s, cy + .14 * s); x.closePath(); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx - .22 * s, cy - .02 * s, .02 * s, 0, TAU); x.fill(); },
+  lion(x, cx, cy, s, col) { x.fillStyle = col; x.beginPath(); x.arc(cx + .06 * s, cy - .22 * s, .13 * s, 0, TAU); x.fill(); const P = [[-.02, -.12], [.12, -.1], [.1, .08], [.22, .38], [.12, .38], [.04, .14], [-.08, .18], [-.12, .38], [-.22, .38], [-.16, .1], [-.3, -.02], [-.36, -.2], [-.24, -.08], [-.14, -.12]]; x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(cx + a * s, cy + b * s) : x.moveTo(cx + a * s, cy + b * s)); x.closePath(); x.fill(); x.beginPath(); x.moveTo(cx + .18 * s, cy - .06 * s); x.lineTo(cx + .36 * s, cy - .28 * s); x.lineTo(cx + .3 * s, cy - .04 * s); x.fill(); },
+  sun(x, cx, cy, s, col) { x.fillStyle = col; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; x.beginPath(); x.moveTo(cx + Math.cos(a - .14) * .18 * s, cy + Math.sin(a - .14) * .18 * s); x.lineTo(cx + Math.cos(a) * .38 * s, cy + Math.sin(a) * .38 * s); x.lineTo(cx + Math.cos(a + .14) * .18 * s, cy + Math.sin(a + .14) * .18 * s); x.fill(); } x.beginPath(); x.arc(cx, cy, .2 * s, 0, TAU); x.fill(); },
+  kraken(x, cx, cy, s, col) { x.fillStyle = col; x.strokeStyle = col; x.lineCap = 'round'; x.beginPath(); x.ellipse(cx, cy - .18 * s, .14 * s, .18 * s, 0, 0, TAU); x.fill(); x.lineWidth = .045 * s; for (let i = 0; i < 6; i++) { const a = (i / 5 - .5) * 2.2; x.beginPath(); x.moveTo(cx + Math.sin(a) * .08 * s, cy - .04 * s); x.bezierCurveTo(cx + Math.sin(a) * .25 * s, cy + .12 * s, cx + Math.sin(a) * .4 * s, cy + .2 * s, cx + Math.sin(a) * .3 * s + Math.cos(i) * .06 * s, cy + .36 * s); x.stroke(); } x.fillStyle = '#111'; for (const sd of [-1, 1]) { x.beginPath(); x.arc(cx + sd * .05 * s, cy - .2 * s, .02 * s, 0, TAU); x.fill(); } },
+});
+const CREST = { wolf: ['#3a3a40', '#9a9aa2'], rose: ['#d4b040', '#2e6a2e'], dragon: ['#141414', '#9a1a14'], stag: ['#141010', '#d8b030'], fish: ['#d8dde6', '#2a4a8a'], lion: ['#e0b040', '#a8201a'], sun: ['#b01a10', '#e07a20'], kraken: ['#d8b040', '#141414'], falcon2: ['#f0ead8', '#2a5aa8'] };
+for (const k in CREST) ARMS['c' + k] = { field: ((bg) => (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = w * .03; x.strokeRect(w * .04, h * .03, w * .92, h * .94); })(CREST[k][1]), charges: ((f, c) => (x, w, h) => HERALD[f === 'falcon2' ? 'falcon' : f](x, w * .5, h * .48, w * .85, c))(k, CREST[k][0]) };
 function armsTex(key, w = 256, h = 384) { return genCanvas(w, h, (x) => { ARMS[key].field(x, w, h); ARMS[key].charges(x, w, h); }, 'arms' + key + w + 'x' + h); }
-function emblemTex(key) { return genCanvas(256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); const H = { falcon: () => HERALD.falcon(x, w / 2, h * .46, w * .85, '#e2b44c'), snake: () => HERALD.snake(x, w / 2, h / 2, w * .9, '#eef0ea'), chained: () => HERALD.chained(x, w / 2, h * .48, w * .8, '#0c0c0c'), bear: () => HERALD.bear(x, w / 2, h / 2, w * .9, '#5a3020') }[key]; H && H(); }, 'emb' + key); }
+function emblemTex(key) { return genCanvas(256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); const H = { falcon: () => HERALD.falcon(x, w / 2, h * .46, w * .85, '#e2b44c'), snake: () => HERALD.snake(x, w / 2, h / 2, w * .9, '#eef0ea'), chained: () => HERALD.chained(x, w / 2, h * .48, w * .8, '#0c0c0c'), bear: () => HERALD.bear(x, w / 2, h / 2, w * .9, '#5a3020') }[key]; if (H) H(); else if (CREST[key]) HERALD[key === 'falcon2' ? 'falcon' : key](x, w / 2, h / 2, w * .85, CREST[key][0]); }, 'emb' + key); }
 // a shield whose face carries painted arms
 function paintedShield(g, shape, key, rimMat, depth = .03) {
   const pts = shape.getPoints(10); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
@@ -2486,6 +2551,7 @@ function makeHumanoid(cfg) {
     for (const Lg of [LL, RL]) { part(BOX(.19, .3, .05), lac, Lg.hp, 0, -.16, .1); for (let k = 0; k < 3; k++) part(BOX(.195, .012, .055), red, Lg.hp, 0, -.06 - k * .08, .1); }
   }
   if (cfg.crown && H !== 'armet') { const gold = M(0xe8c060, { metalness: .45, roughness: .2 }), gem = M(0xc01818, { emissive: 0x500000 }); part(CYL(.17, .17, .07, 12), gold, head, 0, .38, 0); for (let i = 0; i < 6; i++) { const aa = i / 6 * TAU; part(new THREE.ConeGeometry(.03, .12, 4), gold, head, Math.cos(aa) * .155, .47, Math.sin(aa) * .155); } part(new THREE.SphereGeometry(.03, 6, 4), gem, head, 0, .39, .17); }
+  if (cfg.antlers) { const bm = M(0xd8c8a0, { roughness: .7, flatShading: false }); for (const sd of [-1, 1]) { const tube = (pts, r) => part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V3(sd * p[0], p[1], p[2]))), 12, r, 6, false), bm, head); tube([[.12, .4, 0], [.22, .5, -.02], [.3, .62, -.05], [.34, .76, -.04]], .016); tube([[.22, .5, -.02], [.26, .58, .06], [.27, .66, .1]], .011); tube([[.3, .62, -.05], [.4, .66, -.06], [.46, .72, -.04]], .011); tube([[.33, .7, -.05], [.28, .8, -.08]], .009); } }
   const helmet = new THREE.Group(); for (const c of head.children.slice(helmN0)) helmet.add(c); head.add(helmet);
   if (cfg.sashimono) { const pole = part(CYL(.015, .015, 1.0, 5), M(0x3a2a1a), torso, 0, .8, -.2); const fl = part(BOX(.02, .5, .3), M(cfg.sashimono, { side: THREE.DoubleSide }), torso, 0, 1.0, -.36); part(new THREE.CircleGeometry(.08, 12), M(0xf0ead8, { side: THREE.DoubleSide }), torso, .015, 1.0, -.36).rotation.y = Math.PI / 2; }
   root.scale.setScalar(cfg.scale || 1);
@@ -2702,6 +2768,18 @@ ARCH.genSerpent = { kind: 'human', boss: true, myth: true, fixedLook: true, name
   look: { weapon: 'polehammer', helmet: 'gSerpent', armorType: 'plate', armorMetal: 0x3a3d43, chest: 'tabard', cloth: 0x1e5a2a, tabardEmblem: 'snake', mailSkirt: true, belt: 0x1e3a1e, metal: 0x3a3d43 } };
 ARCH.genSerpentGuard = { kind: 'human', fixedLook: true, name: 'Змеиный латник', hp: 145, dmg: 17, speed: 3.8, windup: .6, strike: .17, recover: .5, cool: [.9, 1.6], gold: 25, guard: .5,
   look: { weapon: 'longsword', shield: 'gSnake', helmet: 'gSerpentLite', armorType: 'plate', armorMetal: 0x34373c, chest: 'tabard', cloth: 0x1e5a2a, tabardEmblem: 'snake', mailSkirt: true } };
+
+const CAPTAIN = (name, hp, look, extra = {}) => Object.assign({ kind: 'human', captain: true, fixedLook: true, name, hp, dmg: 21, speed: 3.8, windup: .48, strike: .15, recover: .4, cool: [.7, 1.3], combo: .5, gold: 70, guard: .45, scale: 1.05, abil: ['dash'], look }, extra);
+ARCH.capFalcon = CAPTAIN('Капитан Лазурного Сокола', 420, { weapon: 'longsword', helmet: 'hk16', armorType: 'chain', chest: 'tabard', cloth: 0x2a5aa8, tabardEmblem: 'falcon2', cape: 0x2a5aa8, greaves: true, belt: 0x4a2e1a });
+ARCH.capWolf = CAPTAIN('Капитан Серого Волка', 460, { weapon: 'longsword', shield: 'cwolf', helmet: 'hk10', armorType: 'plate', armorMetal: 0x6e7279, furCollar: 0x9a9088, cape: 0x4a4a52, belt: 0x4a2e1a }, { abil: ['bash', 'dash'] });
+ARCH.capRose = CAPTAIN('Капитан Зелёной Розы', 440, { weapon: 'greatsword', helmet: 'hk14', armorType: 'plate', armorMetal: 0x3e7a52, engrave: true, rondels: true, cape: 0x1e2a22 });
+ARCH.capDragon = CAPTAIN('Капитан Красного Дракона', 450, { weapon: 'longsword', helmet: 'hk3', armorType: 'plate', armorMetal: 0x2e2a2c, chest: 'tabard', cloth: 0x9a1a14, tabardEmblem: 'dragon', cape: 0x8a1410, belt: 0x2a1a10 });
+ARCH.capStag = CAPTAIN('Капитан Золотого Оленя', 470, { weapon: 'longsword', shield: 'cstag', helmet: 'hk5', antlers: true, armorType: 'plate', armorMetal: 0x8a8e95, chest: 'tabard', cloth: 0xc89a30, tabardEmblem: 'stag', belt: 0x4a2e1a }, { abil: ['bash', 'dash'] });
+ARCH.capFish = CAPTAIN('Капитан Речной Форели', 420, { weapon: 'sword', shield: 'cfish', helmet: 'hk8', armorType: 'plate', armorMetal: 0x8a929c, chest: 'tabard', cloth: 0x2a4a8a, tabardEmblem: 'fish', cape: 0x3a6aa8, belt: 0x5a2a1a }, { abil: ['bash'] });
+ARCH.capLion = CAPTAIN('Капитан Золотого Льва', 460, { weapon: 'longsword', helmet: 'hk7', armorType: 'plate', armorMetal: 0xc8a050, chest: 'tabard', cloth: 0xa8201a, tabardEmblem: 'lion', cape: 0xa8201a, belt: 0x4a2e1a });
+ARCH.capSun = CAPTAIN('Капитан Пламенного Солнца', 430, { weapon: 'sica', helmet: 'hk2', armorType: 'plate', armorMetal: 0x4a4a4e, chest: 'tabard', cloth: 0xd0661a, tabardEmblem: 'sun', cape: 0x3a2a1a, belt: 0x2a1a10 }, { windup: .4, cool: [.5, 1.0] });
+ARCH.capKraken = CAPTAIN('Капитан Чёрного Спрута', 460, { weapon: 'axe', shield: 'ckraken', helmet: 'hk10', armorType: 'chain', chest: 'tabard', cloth: 0x3a2a1a, tabardEmblem: 'kraken', belt: 0x2a1a10, greaves: true }, { abil: ['bash'] });
+const CAPTAINS = ['capFalcon', 'capWolf', 'capRose', 'capDragon', 'capStag', 'capFish', 'capLion', 'capSun', 'capKraken'];
 const GENERALS = ['genFalcon', 'genBear', 'genBearskin', 'genSerpent'];
 const NAMES = ['Крикс', 'Спикул', 'Вер', 'Приск', 'Флавий', 'Тетраит', 'Карпофор', 'Марк', 'Агрон', 'Ганник', 'Тиберий', 'Луций', 'Эномай', 'Каст', 'Децим', 'Феликс', 'Варрон', 'Сабин'];
 const DOG_NAMES = ['Цербер', 'Ферокс', 'Луп', 'Фортис', 'Аргус', 'Гром'];
@@ -3450,7 +3528,7 @@ function createUnit(key, team, opts = {}) {
     reach: a.reach || (a.kind === 'human' ? model.reach * sc : a.kind === 'horse' ? model.reach + .6 : 1.8), cd: {}, seed: Math.random() * 10, w: newWounds(),
     target: null, retarget: 0, netCd: rand(2, 5), chargeCd: 3, action: null, comboLeft: 0, comboIdx: 0, stunT: .4, windDur: a.windup,
     lungeDir: new V3(), deadT: 0, kneeled: false, netDur: 0,
-    label: opts.label || (a.myth ? a.name : a.boss && a.kind === 'human' ? `${pick(NAMES)}, чемпион` : a.kind === 'human' ? `${pick(NAMES)} · ${a.name}` : a.name),
+    label: opts.label || (a.captain ? a.name : a.myth ? a.name : a.boss && a.kind === 'human' ? `${pick(NAMES)}, чемпион` : a.kind === 'human' ? `${pick(NAMES)} · ${a.name}` : a.name),
   };
   u.nid = ++G.nidSeq;
   if (a.abil) for (const ab of a.abil) u.cd[ab] = rand(1.5, 4);
@@ -4069,7 +4147,7 @@ function updateUnit(u, dt) {
   switch (u.state) {
     case 'enter': {
       move = a.speed * .9; md.copy(u.pos).multiplyScalar(-1).normalize(); u.facing = Math.atan2(md.x, md.z);
-      if (Math.hypot(u.pos.x, u.pos.z) < ARENA_R - 2.5 || u.t > 4) { u.state = 'move'; u.t = 0; }
+      if (Math.hypot(u.pos.x, u.pos.z) < ARENA_R - 2.5 || u.t > 6) { u.state = 'move'; u.t = 0; }
       break;
     }
     case 'move': {
@@ -4684,10 +4762,10 @@ var INJ = null;
 function injMats() {
   if (INJ) return INJ;
   const mk = (c, o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(c).convertSRGBToLinear(), roughness: .6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }, o)); m.userData.uid = 'inj' + c; return m; };
-  return INJ = { bruise: mk(0x4a2a5a, { opacity: .55 }), bruise2: mk(0x5a3a2a, { opacity: .5 }), cut: mk(0x5a0806, { opacity: .95 }), blood: mk(0x7a0a06, { opacity: .9, roughness: .25 }), stump: new THREE.MeshStandardMaterial({ color: 0x6a0a08, roughness: .4 }), bone: new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: .5 }) };
+  return INJ = { bruise: mk(0x4a2a5a, { opacity: .55 }), bruise2: mk(0x5a3a2a, { opacity: .5 }), cut: mk(0x5a0806, { opacity: .95 }), tear: mk(0x1a0e08, { opacity: .9 }), blood: mk(0x7a0a06, { opacity: .9, roughness: .25 }), stump: new THREE.MeshStandardMaterial({ color: 0x6a0a08, roughness: .4 }), bone: new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: .5 }) };
 }
-const _injQ = new THREE.Quaternion();
-function stick(parent, geo, mat, pos, normal, roll = 0) { const m = new THREE.Mesh(geo, mat); m.position.copy(pos); m.lookAt(pos.clone().add(normal)); m.rotateZ(roll); m.renderOrder = 3; parent.add(m); return m; }
+const _injQ = new THREE.Quaternion(), _zAxis = new V3(0, 0, 1);
+function stick(parent, geo, mat, pos, normal, roll = 0) { const m = new THREE.Mesh(geo, mat); m.position.copy(pos); m.quaternion.setFromUnitVectors(_zAxis, normal.clone().normalize()); m.rotateZ(roll); m.renderOrder = 3; parent.add(m); return m; }
 // called for every landed hit on a human: picks where it struck and leaves the right kind of mark
 function injure(t, wk, kind, src, zone) {
   const m = t.model; if (!m || m.kind !== 'human' || t.mirror || t.proxy) return;
@@ -4705,6 +4783,20 @@ function injure(t, wk, kind, src, zone) {
       if (!t.teethLost && Math.random() < .16) { t.teethLost = true; const f = m.face; if (f.userData.brow) f.material = faceAtlas(f.userData.brow, f.userData.iris, true); for (let i = 0; i < 2; i++) burst(t.pos.clone().setY(t.height * .84), 'star', 1, 3, 1); floatText(t.pos.clone().setY(t.height + .45), 'выбит зуб', 'crit'); }
     } else { stick(m.head, new THREE.CircleGeometry(.032, 12).scale(1, .12, 1), M2.cut, s.p, s.n, rand(-.6, .6)); const s2 = loftSurf(HEAD_L, tt, Math.max(.06, yy - .045), .005); stick(m.head, new THREE.CircleGeometry(.008, 8).scale(1, 5, 1), M2.blood, s2.p, s2.n); t.injN++; }
     return;
+  }
+  // place the mark exactly where a ray from the attacker meets the body
+  if (src && src.pos) {
+    const h = strikePoint(t, src.pos, torso ? rand(.5, .72) : arm ? rand(.55, .75) : rand(.12, .4), true);
+    if (h && h.face && !(h.object.material && h.object.material.transparent)) {
+      const mt = h.object.material, metal = mt.metalness > .2 || /^(steel|cut|engr|scale|mailA)/.test(String(mt.userData && mt.userData.uid || ''));
+      if (!metal) {
+        const obj = h.object, nl = h.face.normal.clone(), local = obj.worldToLocal(h.point.clone()).addScaledVector(nl, .004);
+        const skinHit = !mt.map && Math.abs((mt.roughness || 0) - .7) < .01;
+        if (blunt) { if (skinHit) stick(obj, new THREE.CircleGeometry(.045, 10), Math.random() < .6 ? M2.bruise : M2.bruise2, local, nl, rand(0, 3)).scale.set(1, .7, 1); }
+        else { const rl = rand(-.7, .7); stick(obj, new THREE.CircleGeometry(.055, 12).scale(1, .12, 1), skinHit ? M2.cut : M2.tear, local, nl, rl); if (skinHit || Math.random() < .5) stick(obj, new THREE.CircleGeometry(.01, 8).scale(.45, 2.6, 1), M2.blood, local.clone().add(new V3(0, -.03, 0)), nl); }
+        t.injN++; return;
+      }
+    }
   }
   // body parts that are bare skin get bruises or cuts
   let g = null, pos = null, nrm = null;
@@ -4737,14 +4829,14 @@ function sever(u, src) {
 const _rc = new THREE.Raycaster(), _rcO = new V3(), _rcD = new V3();
 function isClad(t) { const m = t.model; return !!(m && m.armored && m.armored !== 'leather' && m.armored !== 'limbs'); }
 // find where a blow coming from `from` meets the body, and which mesh it hit
-function strikePoint(t, from, yFrac) {
+function strikePoint(t, from, yFrac, whole) {
   const m = t.model; if (!m || !m.torso) return null;
   if (Math.abs(m.root.position.x - t.pos.x) + Math.abs(m.root.position.z - t.pos.z) > .05) m.root.position.set(t.pos.x, m.root.position.y, t.pos.z);
   m.root.updateMatrixWorld(true);
   _rcD.set(t.pos.x - from.x, 0, t.pos.z - from.z); if (_rcD.lengthSq() < 1e-6) _rcD.set(0, 0, -1); _rcD.normalize();
   _rcO.set(t.pos.x, t.height * yFrac, t.pos.z).addScaledVector(_rcD, -1.5).add(new V3(rand(-.12, .12), 0, rand(-.12, .12)));
   _rc.set(_rcO, _rcD); _rc.far = 3;
-  const hits = _rc.intersectObject(m.torso, true).filter(h => h.object.visible && h.object.material && !h.object.material.transparent);
+  const hits = _rc.intersectObject(whole ? m.root : m.torso, true).filter(h => h.object.visible && h.object.material && !h.object.material.transparent);
   return hits[0] || null;
 }
 function scratchMark(t, from) {
@@ -5656,8 +5748,8 @@ function waveList(n) {
     if (n <= MYTH.length) return { list: [MYTH[n - 1]], mult: 1 };
     return { list: [pick(MYTH), pick(MYTH)], mult: Math.pow(1.12, n - MYTH.length) };
   }
-  if (n < CAMPAIGN.length) return { list: CAMPAIGN[n], mult: 1 };
-  const pool = ['retiarius', 'murmillo', 'sagittarius', 'dimachaerus', 'wolf', 'lion', 'tiger', 'bear', 'eques', 'hippotoxotes'].concat(Object.keys(ARCH).filter(k => k.startsWith('h_')));
+  if (n < CAMPAIGN.length) { const L = CAMPAIGN[n].slice(); if (n >= 4 && n % 3 === 1) { G.capUsed = G.capUsed || []; const left = CAPTAINS.filter(c => !G.capUsed.includes(c)); const c = pick(left.length ? left : CAPTAINS); G.capUsed.push(c); L.push(c); } return { list: L, mult: 1 }; }
+  const pool = ['retiarius', 'murmillo', 'sagittarius', 'dimachaerus', 'wolf', 'lion', 'tiger', 'bear', 'eques', 'hippotoxotes'].concat(CAPTAINS, Object.keys(ARCH).filter(k => k.startsWith('h_')));
   const count = Math.min(3 + Math.floor((n - 21) / 2), 6);
   const list = [];
   if (n % 3 === 0) list.push(pick(MYTH.concat(['champion', 'elephant'])));
@@ -5672,7 +5764,8 @@ function queueSpawn(key, delay, gateIdx, mult, lift) { G.spawnQueue.push({ key, 
 function doSpawn(s) {
   if (NET.started && NET.mode === 'coop') s = Object.assign({}, s, { mult: (s.mult || 1) * 1.6 });
   const gate = GATES[s.gateIdx % GATES.length];
-  const pos = new V3(Math.cos(gate) * (ARENA_R + 1.5), 0, Math.sin(gate) * (ARENA_R + 1.5));
+  const pos = new V3(Math.cos(gate) * (ARENA_R + 5), 0, Math.sin(gate) * (ARENA_R + 5));
+  openGate(s.gateIdx % GATES.length);
   let u;
   const lift = s.lift ? LIFTS.slice().sort((a, b) => flatDist(b.pos, player.pos) - flatDist(a.pos, player.pos)).find(l => l.busy <= 0 && l.target === 0) : null;
   if (lift) { lift.target = 1; lift.busy = 99; u = createUnit(s.key, 'enemy', { mult: s.mult, pos: lift.pos.clone(), state: 'rise', facing: Math.atan2(-lift.pos.x, -lift.pos.z) }); u.lift = lift; u.model.root.position.y = -3.6; sfx.thud(); }
@@ -5748,8 +5841,11 @@ function resolveMercy(spare) {
 }
 function spawnAlly(key) {
   const label = key === 'allyMedic' ? `${pick(NAMES)} · лекарь` : key === 'allyBanner' ? `${pick(NAMES)} · знаменосец` : key === 'allyCrossbow' ? `${pick(NAMES)} · арбалетчик` : key === 'allyGuardian' ? `${pick(NAMES)} · страж` : key === 'merc' ? `${pick(NAMES)} · наёмник` : key === 'allyArcher' ? `${pick(NAMES)} · лучник` : key === 'allyEques' ? `${pick(NAMES)} · эквит` : key === 'dog' ? `Пёс ${pick(DOG_NAMES)}` : key === 'wolf' ? `Волк ${pick(DOG_NAMES)}` : key === 'bear' ? 'Медведь Урс' : `${pick(NAMES)} · брат`;
-  const an = Math.PI + rand(-1, 1);
-  const u = createUnit(key, 'ally', { pos: new V3(player.pos.x + Math.sin(an) * 2.5, 0, player.pos.z + Math.cos(an) * 2.5), label });
+  const behind = Math.atan2(-Math.cos(player.facing), -Math.sin(player.facing));
+  let gi = 0, best = 9; GATES.forEach((ga, i) => { const d = Math.abs(angDiff(ga, Math.atan2(player.pos.z, player.pos.x) + (Math.hypot(player.pos.x, player.pos.z) < 3 ? behind : 0))); if (d < best) { best = d; gi = i; } });
+  const busy = G.spawnQueue && G.spawnQueue.some(q => q.gateIdx % GATES.length === gi); if (busy) gi = (gi + 2) % GATES.length;
+  const ga = GATES[gi]; openGate(gi);
+  const u = createUnit(key, 'ally', { pos: new V3(Math.cos(ga) * (ARENA_R + 5) + rand(-.6, .6), 0, Math.sin(ga) * (ARENA_R + 5) + rand(-.6, .6)), label, state: 'enter', facing: Math.atan2(-Math.cos(ga), -Math.sin(ga)) });
   if (key === 'bear') { u.hp = u.maxHp = 220; u.dmg = 20; }
   if (key === 'wolf') { u.hp = u.maxHp = 55; u.dmg = 9; }
   return u;
@@ -6408,6 +6504,15 @@ const ARMORY = {
     { id: 'a_plate', name: 'Латный доспех', desc: 'Полные латы с гравировкой — как у короля-рыцаря.', price: 480, armor: .2, speed: .92, look: { armorType: 'plate', plate: true, chest: 'skin', skin: 0x26262c } },
     { id: 'a_dark', name: 'Тёмные латы', desc: 'Воронёная сталь и багровый плащ.', price: 540, armor: .21, speed: .93, look: { armorType: 'plate', armorMetal: 0x34363b, plate: true, chest: 'skin', skin: 0x18181c, metal: 0x2a2a32, cape: 0x5a0a14 } },
     { id: 'a_royal', name: 'Королевские латы', desc: 'Золочёные латы и пурпурный плащ императора.', price: 650, armor: .23, speed: .94, look: { armorType: 'plate', armorMetal: 0xb8954e, plate: true, chest: 'skin', skin: 0x26262c, metal: 0xc8a052, cape: 0x5a1a4e } },
+    { id: 'a_gambeson', name: 'Стёганый гамбезон', desc: 'Толстая стёганая куртка — дёшево и мягко гасит удары.', price: 50, armor: .04, speed: 1, look: { armorType: 'leather', chest: 'strap', pteruges: true } },
+    { id: 'a_hauberk', name: 'Хауберк с сюрко', desc: 'Длинная кольчуга под синим сюрко с гербом.', price: 200, armor: .1, speed: .97, look: { armorType: 'chain', chest: 'tabard', cloth: 0x2a4a8a, crest: 0xd4b040, greaves: true } },
+    { id: 'a_brig', name: 'Бригантина', desc: 'Пластины под тканью, медные диски на плечах.', price: 240, armor: .12, speed: .97, look: { armorType: 'chain', chest: 'tabard', cloth: 0x6a2a1a, rondels: true, greaves: true, belt: 0x3a2414 } },
+    { id: 'a_steelscale', name: 'Стальная чешуя', desc: 'Воронёные чешуйки и стальные поножи.', price: 270, armor: .13, speed: .96, look: { armorType: 'scale', armorMetal: 0x6a6e75, chest: 'armor', pteruges: true, greaves: true } },
+    { id: 'a_halfplate', name: 'Полулаты', desc: 'Кираса, наплечи и наручи — без тяжёлых ног.', price: 380, armor: .17, speed: .95, look: { armorType: 'plate', armorMetal: 0x8a8e95, mailSkirt: true, chest: 'skin' } },
+    { id: 'a_northern', name: 'Доспех северянина', desc: 'Серые латы и меховой воротник — тепло и надёжно.', price: 440, armor: .18, speed: .94, look: { armorType: 'plate', armorMetal: 0x6e7279, furCollar: 0x9a9088, cape: 0x4a4a52, chest: 'skin' } },
+    { id: 'a_crimson', name: 'Багровые латы', desc: 'Тёмная сталь под красным сюрко, рваный плащ.', price: 520, armor: .2, speed: .93, look: { armorType: 'plate', armorMetal: 0x2e2a2c, chest: 'tabard', cloth: 0x9a1a14, cape: 0x8a1410 } },
+    { id: 'a_emerald', name: 'Изумрудные латы', desc: 'Зелёная сталь с гравировкой и медными розетками.', price: 580, armor: .21, speed: .93, look: { armorType: 'plate', armorMetal: 0x3e7a52, engrave: true, rondels: true, cape: 0x1e2a22, chest: 'skin' } },
+    { id: 'a_gothic', name: 'Готические латы', desc: 'Рифлёная сталь с золотой гравировкой — вершина кузнечного дела.', price: 700, armor: .24, speed: .93, look: { armorType: 'plate', armorMetal: 0xb4b8c0, engrave: true, rondels: true, chest: 'skin' } },
   ],
   weapons: [
     { id: 'w_gladius', w: 'sword', name: 'Гладиус', desc: 'Короткий римский меч. Быстрый и надёжный.', price: 40, dmg: 1, atk: 1.05 },
@@ -6580,7 +6685,7 @@ function ambient(dt) {
   if (A.crowdGate) A.crowdGate.gain.value = lerp(A.crowdGate.gain.value, inRound() ? 1 : 0, 1 - Math.exp(-2.5 * dt));
   crowd.excite = Math.max(.18, crowd.excite - dt * .12);
   if ((crowdFrame++ & 1) === 0) updateCrowd(G.time);
-  updateFlames(G.time); updateLifts(dt); recUpdate(); armPreviewTick(); updateKing(dt);
+  updateFlames(G.time); updateLifts(dt); updateGates(dt); recUpdate(); armPreviewTick(); updateKing(dt);
   motes.rotation.y += dt * .01; motes.material.opacity = .32 * (1 - todCur.stars) + .05;
   for (const t of torchLights) t.l.intensity = todCur.torch * (.9 + Math.sin(G.time * 13 + t.seed) * .07 + Math.sin(G.time * 31 + t.seed) * .05);
   updateTod(dt);
@@ -6638,7 +6743,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__arena = { amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
+window.__arena = { CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
   jumpToWave(n) { G.wave = n - 1; for (const u of G.units) if (u.team === 'enemy') { u.alive = false; u.removed = true; scene.remove(u.model.root); u.tag && u.tag.remove(); } G.units = G.units.filter(u => !u.removed); startWave(); } };
 })();
 </script>
