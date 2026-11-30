@@ -1559,7 +1559,7 @@ function buildCatalogHelmet(H, head) {
       shell(sk);
       const V = [loftLv(-.03, .165, .2, .2, 2, .1), loftLv(.06, .18, .2, .2, 2, .16), loftLv(.16, .19, .205, .2, 2, .13), loftLv(.25, .195, .2, .2, 2, .07), loftLv(.31, .197, .2, .2, 2, .02)];
       shell(V, st, -1.75, 1.75, 30);
-      slit(V, .262, -1.0, 1.0, .009); slit(V, .232, -.9, .9, .008);
+      slit(V, .236, -1.0, 1.0, .01); slit(V, .208, -.9, .9, .008);
       curveOn(V, [[-1.75, .31], [-1, .31], [0, .315], [1, .31], [1.75, .31]], .007, st, .002);
       curveOn(V, [[-1.75, -.03], [0, -.03], [1.75, -.03]], .008, st, .001);
       for (const sd of [-1, 1]) { rivet(sk, sd * 1.65, .24, .02); holeGrid(V, .13, 3, sd * .35, sd * .75, 3, .03, .007); }
@@ -1571,7 +1571,7 @@ function buildCatalogHelmet(H, head) {
       const L = [loftLv(-.02, .19, .19, .2, 3.4, .07), loftLv(.15, .2, .2, .2, 3.6, .09), loftLv(.34, .205, .2, .2, 3.8, .06), loftLv(.44, .215, .205, .205, 4, .03), loftLv(.455, .17, .16, .16, 4, 0), loftLv(.465, 0, 0, 0, 4)];
       shell(L, st, -Math.PI, Math.PI, 48);
       flare(L, -.02, -.16, .1, 3.5);
-      for (const sd of [-1, 1]) { slit(L, .33, sd * .12, sd * .5, .009); curveOn(L, [[sd * .2, .05], [sd * .45, .14], [sd * .55, .28]], .006, st, .001); curveOn(L, [[sd * .35, .02], [sd * .65, .12], [sd * .8, .26]], .006, st, .001); for (let i = 0; i < 6; i++) holeAt(L, sd * (.3 + i * .07), .07 + i * .035, .007); holeGrid(L, .2, 3, sd * .1, sd * .2, 2, .03, .007); }
+      for (const sd of [-1, 1]) { slit(L, .224, sd * .12, sd * .62, .011); curveOn(L, [[sd * .2, .05], [sd * .45, .14], [sd * .55, .28]], .006, st, .001); curveOn(L, [[sd * .35, .02], [sd * .65, .12], [sd * .8, .26]], .006, st, .001); for (let i = 0; i < 6; i++) holeAt(L, sd * (.3 + i * .07), .07 + i * .035, .007); holeGrid(L, .2, 3, sd * .1, sd * .2, 2, .03, .007); }
       ridgeH(L, .44, -Math.PI, Math.PI, .008, 24);
       for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, s = loftSurf(L, a, .45, 0); const sp = P(new THREE.ConeGeometry(.012, .07, 6), st, s.p.x, s.p.y + .03, s.p.z); sp.rotation.set(Math.cos(a) * .35, 0, -Math.sin(a) * .35); }
       for (const sd of [-1, 1]) { const b = onS(L, new THREE.CylinderGeometry(.025, .03, .02, 10).rotateX(Math.PI / 2), st, sd * Math.PI / 2, .33); onS(L, new THREE.ConeGeometry(.012, .07, 6).rotateX(Math.PI / 2), st, sd * Math.PI / 2, .33, .04); }
@@ -1582,7 +1582,7 @@ function buildCatalogHelmet(H, head) {
       shell(sk);
       const V = [loftLv(-.04, .12, .19, .19, 2.2, .06), loftLv(.04, .17, .205, .2, 2.4, .05), loftLv(.18, .19, .212, .2, 2.6, .035), loftLv(.3, .196, .21, .2, 2.4, .02), loftLv(.36, .19, .2, .2, 2.2, .01)];
       shell(V, st, -1.6, 1.6, 32);
-      for (const sd of [-1, 1]) { onS(V, BOX(.07, .028, .01), hole, sd * .27, .29, .004); holeGrid(V, .22, 5, sd * .14, sd * .62, 5, .03, .0065); rivet(sk, sd * 1.62, .3, .018); }
+      for (const sd of [-1, 1]) { onS(V, BOX(.078, .03, .01), hole, sd * .45, .224, .004); holeGrid(V, .18, 4, sd * .14, sd * .62, 5, .028, .0065); rivet(sk, sd * 1.62, .3, .018); }
       ridgeV(V, 0, -.03, .35, .008);
       curveOn(V, [[-1.6, .36], [-.8, .365], [0, .37], [.8, .365], [1.6, .36]], .007, st, .002);
       rivRow(V, .02, -1.4, 1.4, 12, .007);
@@ -1591,9 +1591,9 @@ function buildCatalogHelmet(H, head) {
     case 'hk4': { // great helm with a rounded crown, cross-shaped reinforcement and breaths
       const L = [loftLv(-.03, .2, .2, .2, 2.6), loftLv(.3, .205, .205, .205, 2.6), loftLv(.38, .2, .2, .2, 2.6), loftLv(.43, .18, .18, .18, 2.6), loftLv(.46, .14, .14, .14, 2.6), loftLv(.475, .07, .07, .07, 2.6), loftLv(.48, 0, 0, 0, 2.6)];
       shell(L, st, -Math.PI, Math.PI, 44);
-      slit(L, .3, -.9, -.07, .013); slit(L, .3, .07, .9, .013);
-      ridgeV(L, 0, -.03, .45, .014); ridgeH(L, .345, -1.1, 1.1, .008); ridgeH(L, .255, -1.1, 1.1, .008);
-      for (const sd of [-1, 1]) { holeGrid(L, .2, 6, sd * .25, sd * .75, 5, .03, .0065); const cx = onS(L, BOX(.006, .04, .006), hole, sd * .45, .07, .004); onS(L, BOX(.03, .006, .006), hole, sd * .45, .075, .004); ridgeV(L, sd * Math.PI / 2, -.03, .4, .007); }
+      slit(L, .224, -.9, -.07, .014); slit(L, .224, .07, .9, .014);
+      ridgeV(L, 0, -.03, .45, .014); ridgeH(L, .262, -1.1, 1.1, .008); ridgeH(L, .186, -1.1, 1.1, .008);
+      for (const sd of [-1, 1]) { holeGrid(L, .165, 5, sd * .25, sd * .75, 5, .03, .0065); const cx = onS(L, BOX(.006, .04, .006), hole, sd * .45, .07, .004); onS(L, BOX(.03, .006, .006), hole, sd * .45, .075, .004); ridgeV(L, sd * Math.PI / 2, -.03, .4, .007); }
       rivRow(L, -.01, -Math.PI, Math.PI, 22, .007);
       break;
     }
@@ -1613,7 +1613,7 @@ function buildCatalogHelmet(H, head) {
     case 'hk6': { // dark narrow helm: flared flat top, keel, cross-shaped sight between ribs
       const L = [loftLv(-.06, .12, .16, .17, 2.6, .09), loftLv(.1, .155, .185, .19, 2.8, .08), loftLv(.3, .175, .2, .2, 3, .06), loftLv(.44, .19, .205, .205, 3.2, .04), loftLv(.48, .215, .225, .22, 3.2, .03), loftLv(.49, .2, .21, .2, 3.2, .02), loftLv(.5, 0, 0, 0, 3.2)];
       shell(L, st, -Math.PI, Math.PI, 44);
-      slit(L, .31, -.55, .55, .012); onS(L, BOX(.022, .17, .01), hole, 0, .2, .07);
+      slit(L, .224, -.62, .62, .013); onS(L, BOX(.022, .17, .01), hole, 0, .2, .07);
       for (const sd of [-1, 1]) { ridgeV(L, sd * .16, -.03, .46, .008); ridgeV(L, sd * .9, -.03, .46, .006); holeGrid(L, .2, 4, sd * .35, sd * .55, 2, .035, .006); }
       ridgeH(L, .47, -Math.PI, Math.PI, .01, 24); rivRow(L, .0, -Math.PI, Math.PI, 18, .007);
       break;
@@ -1622,7 +1622,7 @@ function buildCatalogHelmet(H, head) {
       const L = [loftLv(-.08, .15, .17, .19, 2, .03), loftLv(.05, .18, .195, .205, 2, .03), ...ROUND(.2, .54, .19, .2, .21, { peak: .9, prow: .03 })];
       shell(L);
       medial(.21, .22, .32, .011, -.05, Math.PI * .75);
-      for (const sd of [-1, 1]) { const e = onS(L, BOX(.13, .042, .01), hole, sd * .25, .255, .004, -sd * .4); }
+      for (const sd of [-1, 1]) { const e = onS(L, BOX(.13, .042, .01), hole, sd * .4, .228, .004, -sd * .3); }
       onS(L, BOX(.045, .22, .01), hole, 0, .11, .008);
       curveOn(L, [[-.48, .3], [-.25, .29], [-.06, .24], [-.04, .0], [-.05, -.08]], .006, st, .003); curveOn(L, [[.48, .3], [.25, .29], [.06, .24], [.04, .0], [.05, -.08]], .006, st, .003);
       rivRow(L, -.06, 1.0, 5.28, 14, .007);
@@ -1631,13 +1631,13 @@ function buildCatalogHelmet(H, head) {
     case 'hk8': { // sallet: long flared tail, visor with round breaths, projecting bevor
       const L = [loftLv(.02, .2, .19, .34, 2), loftLv(.07, .2, .2, .28, 2), loftLv(.15, .195, .2, .23, 2), ...ROUND(.24, .5, .19, .2, .21, { peak: .4 })];
       shell(L);
-      const V = [loftLv(.14, .2, .215, .2, 2.2, .03), loftLv(.22, .205, .222, .2, 2.2, .03), loftLv(.31, .2, .215, .2, 2, .01)];
+      const V = [loftLv(.04, .2, .218, .2, 2.2, .03), loftLv(.13, .205, .224, .2, 2.2, .03), loftLv(.212, .2, .216, .2, 2, .01)];
       shell(V, st, -1.5, 1.5, 28);
-      slit(V, .315, -1.3, 1.3, .008);
-      for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) holeAt(V, .25 + i * .2, .24 - j * .045, .015);
-      const B = [loftLv(-.08, .14, .2, .2, 2.2, .05), loftLv(.04, .18, .225, .2, 2.2, .06), loftLv(.15, .2, .222, .2, 2.2, .03)];
+      slit(V, .222, -1.3, 1.3, .011);
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) holeAt(V, .3 + i * .2, .165 - j * .045, .015);
+      const B = [loftLv(-.12, .14, .2, .2, 2.2, .05), loftLv(-.03, .18, .225, .2, 2.2, .06), loftLv(.05, .2, .224, .2, 2.2, .03)];
       shell(B, st, -1.4, 1.4, 26);
-      curveOn(B, [[-1.4, .15], [0, .152], [1.4, .15]], .007, st, .002);
+      curveOn(B, [[-1.4, .05], [0, .052], [1.4, .05]], .007, st, .002);
       for (const sd of [-1, 1]) rivet(L, sd * 1.55, .27, .018);
       rivRow(L, .2, 1.8, 4.48, 12);
       break;
@@ -1646,7 +1646,7 @@ function buildCatalogHelmet(H, head) {
       const L = [loftLv(-.03, .19, .19, .19, 5, .05), loftLv(.2, .2, .2, .2, 5.5, .05), loftLv(.38, .2, .2, .2, 6, .04), loftLv(.44, .25, .24, .24, 6, .03), loftLv(.46, .24, .23, .23, 6, 0), loftLv(.47, 0, 0, 0, 6)];
       shell(L, st, -Math.PI, Math.PI, 48);
       flare(L, -.03, -.16, .1, 5);
-      for (const sd of [-1, 1]) { onS(L, BOX(.09, .016, .006), hole, sd * .28, .29, .007, .6); onS(L, BOX(.09, .016, .006), hole, sd * .28, .29, .007, -.6); for (let j = 0; j < 4; j++) for (let i = 0; i <= j; i++) holeAt(L, sd * (.15 + i * .07), .2 - j * .03, .007); }
+      for (const sd of [-1, 1]) { onS(L, BOX(.09, .016, .006), hole, sd * .42, .224, .007, .6); onS(L, BOX(.09, .016, .006), hole, sd * .42, .224, .007, -.6); for (let j = 0; j < 4; j++) for (let i = 0; i <= j; i++) holeAt(L, sd * (.15 + i * .07), .17 - j * .03, .007); }
       ridgeV(L, 0, -.03, .44, .01); ridgeH(L, .44, -Math.PI, Math.PI, .01, 24);
       for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + Math.PI / 4, s = loftSurf(L, a, .45, 0); const c = P(new THREE.ConeGeometry(.02, .07, 4), st, s.p.x * 1.06, s.p.y + .015, s.p.z * 1.06); c.rotation.set(Math.cos(a) * 1.0, 0, -Math.sin(a) * 1.0); }
       break;
@@ -1656,9 +1656,9 @@ function buildCatalogHelmet(H, head) {
       shell(L); medial(.205, .2, .3, .012, -.15, Math.PI + .1);
       const V = [loftLv(-.02, .165, .21, .2, 2.4, .04), loftLv(.12, .19, .222, .2, 2.4, .045), loftLv(.26, .196, .22, .2, 2.2, .025), loftLv(.34, .19, .21, .2, 2, .005)];
       shell(V, st, -1.45, 1.45, 28);
-      slit(V, .285, -1.0, 1.0, .009);
-      holeGrid(V, .22, 5, .12, .7, 6, .028, .0075);
-      curveOn(V, [[-1.45, .34], [0, .345], [1.45, .34]], .007, st, .002); ridgeH(V, .255, -1.4, 1.4, .006);
+      slit(V, .224, -1.0, 1.0, .011);
+      holeGrid(V, .18, 4, .12, .7, 6, .028, .0075);
+      curveOn(V, [[-1.45, .34], [0, .345], [1.45, .34]], .007, st, .002); ridgeH(V, .198, -1.4, 1.4, .006);
       for (const sd of [-1, 1]) rivet(V, sd * 1.35, .3, .016);
       flare(L, -.02, -.07, .03, 2, st); flare(loftAt(L, -.02) && [loftLv(-.07, .2, .22, .23), loftLv(-.06, .2, .22, .23)], -.07, -.12, .03, 2, st);
       break;
@@ -1670,7 +1670,7 @@ function buildCatalogHelmet(H, head) {
       medial(.21, .22, .3, .009, .1, Math.PI);
       const V = [loftLv(-.06, .13, .2, .2, 2, .02, .08), loftLv(.04, .17, .21, .2, 2, .14, .03), loftLv(.16, .19, .215, .2, 2, .16), loftLv(.26, .195, .215, .2, 2, .08), loftLv(.31, .195, .21, .2, 2, .02)];
       shell(V, st, -1.65, 1.65, 30);
-      slit(V, .3, -1.2, 1.2, .009);
+      slit(V, .224, -1.2, 1.2, .011);
       for (const sd of [-1, 1]) { curveOn(V, [[sd * .2, .28], [sd * .4, .15], [sd * .45, .0]], .006, st, .002); rivet(V, sd * 1.5, .27, .017); }
       for (let k = 0; k < 3; k++) { const y = .0 - k * .045; shell([loftLv(y - .05, .2 + k * .025, .21 + k * .02, .24 + k * .03), loftLv(y, .185 + k * .02, .2 + k * .02, .22 + k * .025)], st, 1.5, 4.78, 24); rivRow([loftLv(y - .05, .2 + k * .025, .21 + k * .02, .24 + k * .03), loftLv(y, .185 + k * .02, .2 + k * .02, .22 + k * .025)], y - .02, 1.8, 4.48, 7, .007); }
       break;
@@ -1702,18 +1702,18 @@ function buildCatalogHelmet(H, head) {
     case 'hk14': { // faceted close helm with sun-ray vents
       const L = [loftLv(-.04, .15, .19, .2, 2, .04), loftLv(.08, .185, .21, .21, 2, .05), loftLv(.2, .195, .215, .21, 2, .04), loftLv(.3, .19, .205, .21, 2, .025), loftLv(.38, .16, .17, .19, 2, .015), loftLv(.45, .1, .11, .13, 2), loftLv(.49, 0, 0, 0, 2)];
       shell(L, st, -Math.PI, Math.PI, 12);
-      slit(L, .3, -.75, .75, .009);
-      for (let i = 0; i < 7; i++) { const a = -.9 + i * .3; const s = loftSurf(L, -.35 + Math.cos(a) * .3, .2 + Math.sin(a) * .07, .003); const m = P(BOX(.075, .01, .006), hole, s.p.x, s.p.y, s.p.z); m.lookAt(s.p.clone().add(s.n)); m.rotateZ(a); }
+      slit(L, .224, -.8, .8, .011);
+      for (let i = 0; i < 7; i++) { const a = -.9 + i * .3; const s = loftSurf(L, -.35 + Math.cos(a) * .3, .16 + Math.sin(a) * .06, .003); const m = P(BOX(.075, .01, .006), hole, s.p.x, s.p.y, s.p.z); m.lookAt(s.p.clone().add(s.n)); m.rotateZ(a); }
       for (const t of [-1.6, -.5, .5, 1.6]) ridgeV(L, t, -.03, .38, .006);
-      ridgeH(L, .3 + .025, -1.2, 1.2, .006); medial(.2, .22, .27, .01, .2, Math.PI - .1);
+      ridgeH(L, .25, -1.2, 1.2, .006); medial(.2, .22, .27, .01, .2, Math.PI - .1);
       rivRow(L, .0, -1.4, 1.4, 9, .008);
       break;
     }
     case 'hk15': { // crenellated great helm: flat top, cross strap, sight band, breathing panel, pointed chin
       const L = [loftLv(-.06, .14, .16, .18, 4, .07), loftLv(.06, .19, .19, .2, 5, .03), loftLv(.4, .2, .2, .2, 5.5, .01), loftLv(.46, .2, .2, .2, 5.5), loftLv(.465, 0, 0, 0, 5.5)];
       shell(L, st, -Math.PI, Math.PI, 48);
-      slit(L, .31, -.85, .85, .014);
-      for (let j = 0; j < 6; j++) for (let i = -5; i <= 5; i++) onS(L, new THREE.CircleGeometry(.0055, 6), hole, i * .07, .24 - j * .03, .007);
+      slit(L, .224, -.85, .85, .014);
+      for (let j = 0; j < 6; j++) for (let i = -5; i <= 5; i++) onS(L, new THREE.CircleGeometry(.0055, 6), hole, i * .07, .18 - j * .028, .007);
       ridgeV(L, 0, -.05, .46, .013); onS(L, BOX(.09, .022, .012), st, 0, .36, .008);
       ridgeH(L, .45, -Math.PI, Math.PI, .01, 28); ridgeH(L, .36, -1.4, 1.4, .007);
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, s = loftSurf(L, a, .46, -.006); P(BOX(.03, .03, .03), st, s.p.x, .47, s.p.z).rotation.y = a; }
@@ -1725,9 +1725,9 @@ function buildCatalogHelmet(H, head) {
       shell(L);
       const comb = new THREE.Shape(); comb.moveTo(-.2, 0); comb.quadraticCurveTo(-.05, .1, .14, .03); comb.lineTo(.18, 0); comb.lineTo(-.2, 0);
       const cg = new THREE.ExtrudeGeometry(comb, { depth: .008, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 1, curveSegments: 8 }); cg.translate(0, 0, -.004); cg.rotateY(-Math.PI / 2); P(cg, st, 0, .46, -.02);
-      onS(L, BOX(.17, .04, .01), hole, 0, .25, .004); onS(L, BOX(.05, .2, .01), hole, 0, .12, .005);
-      curveOn(L, [[-.42, .22], [-.44, .275], [0, .285], [.44, .275], [.42, .22], [.13, .215], [.12, .0], [.1, -.06]], .008, st, .004);
-      curveOn(L, [[-.42, .22], [-.13, .215], [-.12, .0], [-.1, -.06]], .008, st, .004);
+      onS(L, BOX(.19, .042, .01), hole, 0, .224, .004); onS(L, BOX(.05, .2, .01), hole, 0, .12, .005);
+      curveOn(L, [[-.46, .2], [-.48, .252], [0, .26], [.48, .252], [.46, .2], [.13, .195], [.12, .0], [.1, -.06]], .008, st, .004);
+      curveOn(L, [[-.46, .2], [-.13, .195], [-.12, .0], [-.1, -.06]], .008, st, .004);
       rivRow(L, -.05, .5, 5.78, 16, .008); for (const sd of [-1, 1]) rivRow(L, .245, sd * .55, sd * 1.0, 3, .008);
       break;
     }
@@ -2148,7 +2148,7 @@ function buildGeneralHelmet(H, head, crestM) {
   if (H === 'gWinged' || H === 'gWingedLite') { // polished sallet with a visor and swept falcon wings
     const st = steelMat(0xb4b9c2, .26, 1.15);
     const L = [loftLv(.1, .2, .21, .27), loftLv(.18, .2, .21, .23), ...skullLv(.26, .52, .195, .2, .21, { peak: .35 })]; shell(L, st);
-    const V = [loftLv(.13, .205, .225, .2, 2.2, .03), loftLv(.22, .205, .23, .2, 2.2, .04), loftLv(.31, .2, .222, .2, 2, .01)]; shell(V, st, -1.5, 1.5, 26); slit(V, .27, -1.2, 1.2, .009);
+    const V = [loftLv(.13, .205, .225, .2, 2.2, .03), loftLv(.22, .205, .23, .2, 2.2, .04), loftLv(.31, .2, .222, .2, 2, .01)]; shell(V, st, -1.5, 1.5, 26); slit(V, .224, -1.2, 1.2, .011);
     P(new THREE.LatheGeometry([[.27, .1], [.3, .07], [.33, .05]].map(p => new V2(p[0], p[1])), 18, Math.PI * .6, Math.PI * .8), st);
     const nW = H === 'gWinged' ? 11 : 5, len = H === 'gWinged' ? 1.75 : .6;
     for (const sd of [-1, 1]) for (let i = 0; i < nW; i++) {
@@ -2161,7 +2161,7 @@ function buildGeneralHelmet(H, head, crestM) {
     const L = [loftLv(-.02, .19, .2, .21), ...skullLv(.12, .5, .2, .21, .22, { peak: .15 })]; shell(L, st);
     const S = [loftLv(.08, .14, .15, .1, 2.4, .02, .1), loftLv(.16, .15, .16, .1, 2.4, .03, .12), loftLv(.26, .14, .14, .1, 2.2, .01, .1)]; shell(S, st, -1.4, 1.4, 20);
     P(new THREE.SphereGeometry(.035, 8, 6), hole, 0, .24, .27).scale.set(1.4, .8, .8);
-    for (const sd of [-1, 1]) { onS(L, new THREE.SphereGeometry(.03, 8, 6).scale(1.3, .7, .5), hole, sd * .35, .31); const br = onS(L, BOX(.09, .025, .03), st, sd * .35, .345, .01); br.rotation.z += sd * .25; const ear = P(new THREE.SphereGeometry(.05, 8, 6, 0, TAU, 0, Math.PI / 2), st, sd * .14, .47, -.02); ear.scale.set(1, 1.2, .5); ear.rotation.z = -sd * .4; }
+    for (const sd of [-1, 1]) { onS(L, new THREE.SphereGeometry(.03, 8, 6).scale(1.3, .7, .5), hole, sd * .42, .232); const br = onS(L, BOX(.09, .025, .03), st, sd * .42, .265, .01); br.rotation.z += sd * .25; const ear = P(new THREE.SphereGeometry(.05, 8, 6, 0, TAU, 0, Math.PI / 2), st, sd * .14, .47, -.02); ear.scale.set(1, 1.2, .5); ear.rotation.z = -sd * .4; }
     const jaw = [loftLv(-.02, .13, .17, .1, 2.2, .02, .07), loftLv(.06, .14, .17, .1, 2.2, .02, .08)]; shell(jaw, st, -1.3, 1.3, 16);
     P(BOX(.18, .045, .02), hole, 0, .085, .245);
     const fang = M(0xf0ece2, { roughness: .4 });
@@ -2179,7 +2179,7 @@ function buildGeneralHelmet(H, head, crestM) {
   } else if (H === 'gSerpent' || H === 'gSerpentLite') { // dark close helm: pointed visor, bat fins, curling horns, green horsehair plume
     const st = steelMat(0x3a3d43, .26, 1.2), st2 = steelMat(0x5c6068, .28, 1.1);
     const L = [loftLv(-.03, .17, .19, .2, 2, .03), loftLv(.08, .19, .21, .21, 2, .05), ...skullLv(.2, .53, .195, .21, .21, { peak: .6, prow: .05 })]; shell(L, st);
-    slit(L, .28, -.75, .75, .01); for (let i = 0; i < 5; i++) onS(L, BOX(.006, .06, .004), hole, -.3 + i * .15, .17, .004);
+    slit(L, .224, -.75, .75, .012); for (let i = 0; i < 5; i++) onS(L, BOX(.006, .06, .004), hole, -.3 + i * .15, .17, .004);
     for (const t of [0, -.9, .9]) { const pts = []; for (let i = 0; i <= 8; i++) pts.push(loftSurf(L, t, .0 + i * .06, .002).p); P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, .007, 5, false), st2); }
     for (const sd of [-1, 1]) {
       const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(.02, .16); fin.quadraticCurveTo(.08, .1, .1, .12); fin.quadraticCurveTo(.12, .05, .16, .06); fin.quadraticCurveTo(.15, -.02, .18, -.04); fin.lineTo(0, -.06);
@@ -2193,12 +2193,12 @@ function buildGeneralHelmet(H, head, crestM) {
   const merged = mergeStatic(hg); head.add(merged); return merged;
 }
 /* =================== Faces: skull shape, expression atlas =================== */
-const HEAD_L = [loftLv(.04, .098, .1, .1, 2.4), loftLv(.08, .112, .122, .118, 2.6), loftLv(.16, .12, .128, .124, 2.6), loftLv(.24, .121, .128, .125, 2.6), loftLv(.3, .115, .12, .119, 2.4), loftLv(.33, .1, .102, .103, 2.2), loftLv(.35, .065, .066, .068, 2), loftLv(.358, 0, 0, 0, 2)];
+const HEAD_L = [loftLv(.025, .06, .095, .055, 2.2, .01, .015), loftLv(.05, .092, .112, .085, 2.8, .008, .008), loftLv(.09, .112, .124, .108, 3.0), loftLv(.13, .118, .127, .118, 2.8), loftLv(.18, .121, .129, .124, 2.6), loftLv(.24, .121, .128, .125, 2.6), loftLv(.3, .115, .12, .119, 2.4), loftLv(.33, .1, .102, .103, 2.2), loftLv(.35, .065, .066, .068, 2), loftLv(.358, 0, 0, 0, 2)];
 const FACE_T = 1.05, FACE_Y0 = .08, FACE_Y1 = .32, FACE_COLS = 6, FACE_ROWS = 4;
 var FACE_ATLAS = {};
 // expressions: 0 neutral, 1 angry, 2 shout, 3 pain, 4 fear, 5 blink, 6 dead; each in three gaze directions
-function faceAtlas(brow, iris) {
-  const key = brow + ':' + iris; if (FACE_ATLAS[key]) return FACE_ATLAS[key];
+function faceAtlas(brow, iris, gap = false) {
+  const key = brow + ':' + iris + (gap ? ':gap' : ''); if (FACE_ATLAS[key]) return FACE_ATLAS[key];
   const W = 128, c = document.createElement('canvas'); c.width = W * FACE_COLS; c.height = W * FACE_ROWS; const x = c.getContext('2d');
   const px = (m) => W / 2 + m / (.121 * 2 * FACE_T) * W, py = (y) => (1 - (y - FACE_Y0) / (FACE_Y1 - FACE_Y0)) * W;
   for (let e = 0; e < 7; e++) for (let g = 0; g < 3; g++) {
@@ -2223,8 +2223,8 @@ function faceAtlas(brow, iris) {
     if (e === 3 || e === 1) { x.strokeStyle = 'rgba(60,30,20,.35)'; x.lineWidth = 1; for (const d of [-2, 2]) { x.beginPath(); x.moveTo(W / 2 + d, browY - 2); x.lineTo(W / 2 + d * .6, browY + 5); x.stroke(); } }
     // mouth
     const mx = W / 2;
-    if (e === 2) { x.fillStyle = '#2a0806'; x.beginPath(); x.ellipse(mx, mouthY + 2, 11, 8, 0, 0, TAU); x.fill(); x.fillStyle = '#ece6da'; x.fillRect(mx - 8, mouthY - 5, 16, 3); x.fillStyle = '#a03028'; x.beginPath(); x.ellipse(mx, mouthY + 7, 6, 2.5, 0, 0, TAU); x.fill(); }
-    else if (e === 3) { x.fillStyle = '#2a0806'; x.fillRect(mx - 11, mouthY - 3, 22, 7); x.fillStyle = '#ece6da'; x.fillRect(mx - 10, mouthY - 3, 20, 2.5); x.fillRect(mx - 10, mouthY + 1.5, 20, 2.5); }
+    if (e === 2) { x.fillStyle = '#2a0806'; x.beginPath(); x.ellipse(mx, mouthY + 2, 11, 8, 0, 0, TAU); x.fill(); x.fillStyle = '#ece6da'; x.fillRect(mx - 8, mouthY - 5, 16, 3); if (gap) { x.fillStyle = '#2a0806'; x.fillRect(mx - 3, mouthY - 5, 3, 3); x.fillRect(mx + 3, mouthY - 5, 2, 3); } x.fillStyle = '#a03028'; x.beginPath(); x.ellipse(mx, mouthY + 7, 6, 2.5, 0, 0, TAU); x.fill(); }
+    else if (e === 3) { x.fillStyle = '#2a0806'; x.fillRect(mx - 11, mouthY - 3, 22, 7); x.fillStyle = '#ece6da'; x.fillRect(mx - 10, mouthY - 3, 20, 2.5); x.fillRect(mx - 10, mouthY + 1.5, 20, 2.5); if (gap) { x.fillStyle = '#2a0806'; x.fillRect(mx - 4, mouthY - 3, 3, 2.5); x.fillRect(mx + 2, mouthY - 3, 2, 2.5); x.fillRect(mx - 1, mouthY + 1.5, 3, 2.5); } }
     else if (e === 4) { x.fillStyle = '#2a0806'; x.beginPath(); x.ellipse(mx, mouthY + 1, 4.5, 5.5, 0, 0, TAU); x.fill(); }
     else if (e === 6) { x.fillStyle = '#2a0806'; x.beginPath(); x.ellipse(mx, mouthY + 2, 6, 3.5, 0, 0, TAU); x.fill(); }
     else { x.strokeStyle = 'rgba(90,40,30,.9)'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(mx - 10, mouthY + (e === 1 ? 1.5 : 0)); x.quadraticCurveTo(mx, mouthY + (e === 1 ? -1 : 1.2), mx + 10, mouthY + (e === 1 ? 1.5 : 0)); x.stroke(); }
@@ -2309,8 +2309,8 @@ function makeHumanoid(cfg) {
     const fh = new THREE.Group();
     const hairC = cfg.hairColor || pick(HAIRS), hairM = M(hairC, { roughness: .9, flatShading: false, side: THREE.DoubleSide });
     const lightBrow = new THREE.Color(hairC).getHSL({}).l > .45;
-    const faceM = faceAtlas(lightBrow ? '#8a7050' : '#2a1a10', pick(['#3a2414', '#5a3a1e', '#3a6a3a', '#3a5a8a', '#4a3a2a']));
-    const face = buildFaceMesh(faceM); head.add(face); head.userData.face = face;
+    const irisC = pick(['#3a2414', '#5a3a1e', '#3a6a3a', '#3a5a8a', '#4a3a2a']), faceM = faceAtlas(lightBrow ? '#8a7050' : '#2a1a10', irisC); faceM.userData.iris = irisC;
+    const face = buildFaceMesh(faceM); head.add(face); head.userData.face = face; face.userData.brow = lightBrow ? '#8a7050' : '#2a1a10'; face.userData.iris = faceM.userData.iris;
     for (const sd of [-1, 1]) { const ear = part(new THREE.SphereGeometry(.03, 8, 6), skin, fh, sd * .12, .2, -.005); ear.scale.set(.45, 1.2, .8); }
     const nose = part(new THREE.ConeGeometry(.018, .05, 4), skin, fh, 0, .185, .136); nose.rotation.x = -.35; nose.rotation.y = Math.PI / 4; nose.scale.set(1, 1, .9);
     // hair: shells over the skull, each style shaped differently
@@ -2353,7 +2353,7 @@ function makeHumanoid(cfg) {
     part(BOX(.3, .32, .3), metal, head, 0, .22, 0); part(CYL(.3, .3, .03, 12), metal, head, 0, .08, 0);
     part(BOX(.04, .26, .42), metal, head, 0, .42, 0); part(BOX(.2, .12, .02), dark, head, 0, .22, .155);
   } else if (H === 'band') {
-    part(BOX(.26, .05, .27), crestM, head, 0, .28, 0); part(BOX(.25, .08, .26), M(0x2a1a10), head, 0, .35, -.01);
+    { const bandL = [.25, .3].map(y => { const l = loftAt(HEAD_L, y); return loftLv(y, l.ax + .008, l.bf + .008, l.bb + .008, l.n); }); part(makeLoft(bandL, -Math.PI, Math.PI, 30), M(cfg.crest || 0x8a2a1a, { flatShading: false, side: THREE.DoubleSide }), head); }
   } else if (H === 'champion') {
     part(BOX(.32, .32, .32), metal, head, 0, .22, 0); part(BOX(.2, .035, .02), dark, head, 0, .24, .165);
     for (let i = -2; i <= 2; i++) part(BOX(.06, .22 - Math.abs(i) * .03, .06), crestM, head, 0, .46, i * .07);
@@ -2869,6 +2869,9 @@ function seg(t, ks) {
   return ks[ks.length - 1][1];
 }
 const CURVE = {
+  punchR: { shRx: [[0,-1.15],[.36,-.95],[.52,-1.62],[1,-1.15]], elRx: [[0,-1.95],[.36,-2.25],[.52,-.12],[1,-1.95]], torY: [[0,0],[.36,.38],[.52,-.5],[1,0]], shRz: [[0,.15],[.52,.02],[1,.15]], bodyY: [[0,-.04],[.52,-.1],[1,-.04]], torX: [[0,.05],[.52,.18],[1,.05]] },
+  punchL: { shLx: [[0,-1.05],[.36,-.9],[.52,-1.62],[1,-1.05]], elLx: [[0,-2.0],[.36,-2.25],[.52,-.12],[1,-2.0]], torY: [[0,0],[.36,-.38],[.52,.5],[1,0]], shLz: [[0,-.15],[.52,-.02],[1,-.15]], bodyY: [[0,-.04],[.52,-.1],[1,-.04]], torX: [[0,.05],[.52,.18],[1,.05]] },
+  punchH: { shRx: [[0,-1.15],[.5,-.6],[.64,-1.7],[1,-1.15]], elRx: [[0,-1.95],[.5,-2.3],[.64,-.2],[1,-1.95]], torY: [[0,0],[.5,.7],[.64,-.75],[1,0]], shRz: [[0,.15],[.5,.5],[.64,-.1],[1,.15]], bodyY: [[0,-.04],[.5,0],[.64,-.18],[1,-.04]] },
   light: { shRx: [[0,-.55],[.36,-2.7],[.52,-.15],[1,-.55]], elRx: [[0,-.7],[.36,-1.0],[.52,-.05],[1,-.7]], torY: [[0,0],[.36,-.6],[.52,.5],[1,0]], torX: [[0,.05],[.36,-.12],[.52,.3],[1,.05]], shRz: [[0,0],[.36,-.35],[.52,.2],[1,0]] },
   light2:{ shRx: [[0,-.55],[.36,-1.5],[.52,-1.4],[1,-.55]], elRx: [[0,-.7],[.36,-.2],[.52,-.1],[1,-.7]], torY: [[0,0],[.36,.75],[.52,-.75],[1,0]], torX: [[0,.05],[.52,.2],[1,.05]], shRz: [[0,0],[.36,.9],[.52,-1.2],[1,0]] },
   lightL:{ shLx: [[0,-.55],[.36,-2.7],[.52,-.15],[1,-.55]], elLx: [[0,-.7],[.36,-1.0],[.52,-.05],[1,-.7]], torY: [[0,0],[.36,.6],[.52,-.5],[1,0]], torX: [[0,.05],[.36,-.12],[.52,.3],[1,.05]], shLz: [[0,0],[.36,.35],[.52,-.2],[1,0]] },
@@ -3605,6 +3608,7 @@ function hit(t, dmg, src, o = {}) {
   t.vel.addScaledVector(dirFromTo(sp, t.pos), kb / t.mass);
   if (playerInvolved) { G.hitstop = crit ? .09 : .05; G.shake = Math.max(G.shake, crit ? .35 : .15); if (srcUnit && srcUnit.isPlayer) G.punch = crit ? 1 : .5; }
   rollWounds(t, kind, o);
+  if (t.a && t.a.kind === 'human' || t.isPlayer) injure(t, wk, kind, srcUnit);
   if (!t.isPlayer && t.a.rageHalf && !t.enraged && t.hp > 0 && t.hp < t.maxHp * .5) { t.enraged = true; t.dmg *= 1.35; floatText(t.pos.clone().setY(t.height + .7), 'ЯРОСТЬ!', 'crit'); sfx.bossRoar(t.pos); burst(t.pos.clone().setY(1.4), 'blood', 20, 4); G.shake = .4; }
   if (!t.isPlayer && t.hp > 0 && t.a.kind === 'human' && srcUnit && srcUnit.team !== t.team) {
     const res = t.a.boss ? .3 : 1;
@@ -3649,6 +3653,7 @@ function die(u, src, exec) {
   if (!u.alive) return;
   u.alive = false; u.state = 'dead'; u.t = 0; u.deadT = 0; clearGlow(u); if (u.model && u.model.face) setFaceFrame(u.model.face, 19); u.deathType = pick(['back', 'back', 'front', 'side']); u.deathSide = Math.random() < .5 ? -1 : 1;
   if (u.model && u.model.kind === 'human') { initRag(u, src || (u.w && u.w.lastSrc), u.lastHitKind); if (!u.mirror && !u.proxy) { const away = src && src.pos ? dirFromTo(src.pos, u.pos) : null; dropProp(u, 'weapon', away); dropProp(u, 'shield', away); } }
+  { const wk2 = src && (src.isPlayer ? (src.fists ? null : player.cls.look.weapon) : (src.fists ? null : src.a && src.a.look && src.a.look.weapon)); if (wk2 && wk2 !== 'katana' && !BLUNT.includes(wk2) && !THRUST.includes(wk2) && u.model && u.model.kind === 'human' && (['heavy', 'special'].includes(u.lastHitKind) ? Math.random() < .55 : Math.random() < .12)) sever(u, src); }
   if (!u.isPlayer && src && src.isPlayer && player.cls.look.weapon === 'katana') { try { const c = katanaCutFor(u); sliceUnit(u, c.n, c.pt, c.sweep); u.sliced = true; } catch (err) {} }
   if (u.trail) u.trail.mesh.visible = false; if (u.trail2) u.trail2.mesh.visible = false;
   if (u.netMesh) u.netMesh.visible = false;
@@ -4365,6 +4370,7 @@ const _sv1 = new V3(), _sv2 = new V3();
 function guardShieldPose(pose) { pose.shLx = -.82; pose.shLz = -.42; pose.elLx = .6; }
 function startWindup(u, action) {
   u.state = 'windup'; u.t = 0; u.action = action; u.windDur = u.a.windup; u.hitSet.clear(); if (u.trait) bark(u, .07);
+  if (u.fists) { u.punchAlt = !u.punchAlt; u.windDur *= .7; }
   if (u.a.kind === 'human' && Math.random() < (u.a.boss ? .5 : .22)) sfx.shout(u.pos, u.a.boss);
   if (action === 'lunge' && (u.key === 'lion' || u.key === 'tiger')) sfx.lion();
   if (action === 'swipe') sfx.bear();
@@ -4398,6 +4404,7 @@ function animateHuman(u, dt) {
       pose.shRx = lerp(pose.shRx, -1.5, Math.min(1, k * 2)); pose.elRx = lerp(pose.elRx, -1.6, k); pose.torY = -.35 * k;
       if (look.weapon === 'crossbow') { pose.shRx = -1.5; pose.elRx = -.1; pose.shLx = -1.4; pose.elLx = -.3; pose.shLz = -.3; pose.torY = 0; }
     } else if (u.action === 'net') applyCurve(pose, CURVE.throwL, p);
+    else if (u.fists) applyCurve(pose, (!look.shield || u.shieldLost) && u.punchAlt ? CURVE.punchL : CURVE.punchR, p);
     else if (look.weapon2 && u.comboIdx % 2 === 1) applyCurve(pose, CURVE.lightL, p);
     else if (THRUST.includes(look.weapon)) applyCurve(pose, u.comboLeft ? CURVE.thrust2 : CURVE.thrust, p);
     else applyCurve(pose, u.comboLeft ? CURVE.light2 : CURVE.light, p);
@@ -4586,9 +4593,9 @@ function updateProps(dt) {
       if (o.position.y < .08) {
         o.position.y = .08;
         if (p.vel.y < -1.5) { p.vel.y = -p.vel.y * .32; p.vel.x *= .6; p.vel.z *= .6; p.av.multiplyScalar(.55); if (p.vel.y > 1.2) { sfx.clang(); burst(o.position.clone(), 'dust', 4, 1.5, .4); } }
-        else { p.rest = true; p.restQ = new THREE.Quaternion().setFromEuler(p.which === 'shield' ? new THREE.Euler(-Math.PI / 2, 0, p.yaw) : new THREE.Euler(0, p.yaw, Math.PI / 2)); }
+        else { p.rest = true; p.restQ = p.which === 'limb' ? o.quaternion.clone() : new THREE.Quaternion().setFromEuler(p.which === 'shield' ? new THREE.Euler(-Math.PI / 2, 0, p.yaw) : new THREE.Euler(0, p.yaw, Math.PI / 2)); }
       }
-    } else { o.quaternion.slerp(p.restQ, 1 - Math.exp(-10 * dt)); o.position.y = lerp(o.position.y, p.which === 'shield' ? .06 : .035, 1 - Math.exp(-10 * dt)); }
+    } else { o.quaternion.slerp(p.restQ, 1 - Math.exp(-10 * dt)); o.position.y = lerp(o.position.y, p.which === 'shield' ? .06 : p.which === 'limb' ? .05 : .035, 1 - Math.exp(-10 * dt)); }
     // dead owners' gear sinks away after a while
     const ownerGone = !p.owner || !p.owner.alive || p.owner.removed;
     if (ownerGone && p.t > 16) { o.position.y -= dt * .3; if (p.t > 20) { scene.remove(o); PROPS.splice(i, 1); continue; } }
@@ -4598,6 +4605,59 @@ function updateProps(dt) {
 }
 function clearProps() { for (const p of PROPS) scene.remove(p.obj); PROPS.length = 0; }
 
+/* =================== Injuries: bruises, cuts, broken noses, lost teeth, severed parts =================== */
+var INJ = null;
+function injMats() {
+  if (INJ) return INJ;
+  const mk = (c, o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(c).convertSRGBToLinear(), roughness: .6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }, o)); m.userData.uid = 'inj' + c; return m; };
+  return INJ = { bruise: mk(0x4a2a5a, { opacity: .55 }), bruise2: mk(0x5a3a2a, { opacity: .5 }), cut: mk(0x5a0806, { opacity: .95 }), blood: mk(0x7a0a06, { opacity: .9, roughness: .25 }), stump: new THREE.MeshStandardMaterial({ color: 0x6a0a08, roughness: .4 }), bone: new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: .5 }) };
+}
+const _injQ = new THREE.Quaternion();
+function stick(parent, geo, mat, pos, normal, roll = 0) { const m = new THREE.Mesh(geo, mat); m.position.copy(pos); m.lookAt(pos.clone().add(normal)); m.rotateZ(roll); m.renderOrder = 3; parent.add(m); return m; }
+// called for every landed hit on a human: picks where it struck and leaves the right kind of mark
+function injure(t, wk, kind, src) {
+  const m = t.model; if (!m || m.kind !== 'human' || t.mirror || t.proxy) return;
+  t.injN = t.injN || 0; if (t.injN > 9) return;
+  const blunt = BLUNT.includes(wk) || wk === 'club' || ['bash', 'stomp', 'charge', 'bite'].includes(kind) || !wk, M2 = injMats();
+  const r = Math.random(), head = r < (kind === 'heavy' ? .38 : .26), torso = !head && r < .72, arm = !head && !torso && r < .88;
+  const H = (t.a && t.a.look && t.a.look.helmet) || (t.isPlayer && t.cls.look.helmet), openFace = !H || ['band', 'monk', 'hk13', 'gBearHood', 'lionpelt', 'horned', 'kettle'].includes(H);
+  if (head && m.head && m.face) {
+    if (!openFace) { if (blunt) { sfx.clang(); burst(t.pos.clone().setY(t.height * .92), 'spark', 6, 4); } return; }
+    const tt = rand(-.75, .75), yy = rand(.15, .27), s = loftSurf(HEAD_L, tt, yy, .004);
+    if (blunt) {
+      stick(m.head, new THREE.CircleGeometry(.03, 10), Math.random() < .6 ? M2.bruise : M2.bruise2, s.p, s.n, rand(0, 3)).scale.set(1, .75, 1); t.injN++;
+      if (!t.noseBroken && Math.random() < .4) { t.noseBroken = true; for (const sd of [-1, 1]) { const n0 = loftSurf(HEAD_L, sd * .07, .157, .007); stick(m.head, new THREE.CircleGeometry(.004, 6).scale(1, 3.2, 1), M2.blood, n0.p, n0.n); } burst(t.pos.clone().setY(t.height * .86).addScaledVector(new V3(Math.sin(t.facing), 0, Math.cos(t.facing)), .12), 'blood', 8, 2, .5); if (t.isPlayer || Math.random() < .5) floatText(t.pos.clone().setY(t.height + .3), 'разбит нос', 'hurt'); }
+      if (!t.teethLost && Math.random() < .16) { t.teethLost = true; const f = m.face; if (f.userData.brow) f.material = faceAtlas(f.userData.brow, f.userData.iris, true); for (let i = 0; i < 2; i++) burst(t.pos.clone().setY(t.height * .84), 'star', 1, 3, 1); floatText(t.pos.clone().setY(t.height + .45), 'выбит зуб', 'crit'); }
+    } else { stick(m.head, new THREE.CircleGeometry(.032, 12).scale(1, .12, 1), M2.cut, s.p, s.n, rand(-.6, .6)); t.injN++; }
+    return;
+  }
+  // body parts that are bare skin get bruises or cuts
+  let g = null, pos = null, nrm = null;
+  if (torso && m.torsoBox && m.torsoBox.visible && !m.armored && m.torsoBox.material === (m.R.upper && m.R.upper.material)) { const L = [loftLv(.0, .215, .15, .14, 2.6), loftLv(.16, .228, .162, .146, 2.6), loftLv(.32, .244, .172, .15, 2.6), loftLv(.46, .248, .166, .148, 2.6), loftLv(.54, .218, .142, .132, 2.6)]; const s = loftSurf(L, rand(-1.4, 1.4) + (Math.random() < .3 ? Math.PI : 0), rand(.08, .48), .02); g = m.torso; pos = s.p; nrm = s.n; }
+  else if (arm) { const A = Math.random() < .5 ? m.R : m.L; if (A.upper && A.upper.visible) { const a = rand(0, TAU); g = A.sh; pos = new V3(Math.sin(a) * .075, rand(-.28, -.08), Math.cos(a) * .075); nrm = new V3(Math.sin(a), 0, Math.cos(a)); } }
+  else { const Lg = Math.random() < .5 ? m.LL : m.RL; if (Lg.thigh && Lg.thigh.visible) { const a = rand(-1.5, 1.5); g = Lg.hp; pos = new V3(Math.sin(a) * .088, rand(-.35, -.08), Math.cos(a) * .088); nrm = new V3(Math.sin(a), 0, Math.cos(a)); } }
+  if (!g) return;
+  if (blunt) stick(g, new THREE.CircleGeometry(.045, 10), Math.random() < .6 ? M2.bruise : M2.bruise2, pos, nrm, rand(0, 3)).scale.set(1, .7, 1);
+  else { const rl = rand(-.7, .7); stick(g, new THREE.CircleGeometry(.05, 12).scale(1, .12, 1), M2.cut, pos, nrm, rl); const dp = stick(g, new THREE.CircleGeometry(.01, 8).scale(.45, 2.6, 1), M2.blood, pos.clone().add(new V3(Math.cos(rl) * .02, -.028, 0)), nrm); }
+  t.injN++;
+}
+// a heavy blade blow that kills can take off the head or an arm
+function sever(u, src) {
+  const m = u.model; if (!m || m.kind !== 'human' || u.isPlayer || u.mirror || u.proxy || u.sliced) return false;
+  const which = Math.random() < .45 ? 'head' : 'arm', A = Math.random() < .5 ? m.R : m.L, part2 = which === 'head' ? m.head : A.sh;
+  if (!part2 || !part2.parent) return false;
+  const M2 = injMats(), wp = new V3(); part2.getWorldPosition(wp);
+  const stump = new THREE.Mesh(new THREE.CylinderGeometry(which === 'head' ? .06 : .055, which === 'head' ? .06 : .055, .02, 12), M2.stump); stump.position.copy(part2.position); if (which === 'head') stump.position.y += .02; part2.parent.add(stump);
+  const bone = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .025, 6), M2.bone); bone.position.copy(stump.position); bone.position.y += .006; part2.parent.add(bone);
+  scene.attach(part2);
+  const dir = src && src.pos ? dirFromTo(src.pos, u.pos) : new V3(rand(-1, 1), 0, rand(-1, 1)).normalize();
+  PROPS.push({ obj: part2, owner: u, which: 'limb', vel: dir.multiplyScalar(rand(2.5, 4)).add(new V3(0, rand(3.5, 5), 0)), av: new V3(rand(-10, 10), rand(-8, 8), rand(-10, 10)), rest: false, t: 0, taken: false, yaw: rand(0, TAU) });
+  for (let i = 0; i < 3; i++) setTimeout(() => burstDir(wp.clone(), new V3(0, 1, 0), 'blood', 14, 4, .4), i * 120);
+  burst(wp, 'blood', 30, 6, 2); addPool(u.pos, 1.0); fxMist(wp, dir, 0x8a1008);
+  floatText(wp.clone().setY(wp.y + .5), which === 'head' ? 'обезглавлен!' : 'рука отрублена!', 'crit');
+  if (flatDist(u.pos, player.pos) < 12) { G.shake = Math.max(G.shake, .25); crowd.excite = 1; sfx.roar(1.4); }
+  return true;
+}
 /* =================== Natural deaths: impulse-driven topple, bounce, slide, limp limbs =================== */
 function initRag(u, src, kind) {
   const away = src && src.pos && src !== u ? dirFromTo(src.pos, u.pos).setY(0) : new V3(-Math.sin(u.facing), 0, -Math.cos(u.facing));
@@ -5032,7 +5092,7 @@ function updatePlayer(dt) {
     else { pose.shRx = -1.5; pose.elRx = -.9; pose.shRz = .4; pose.shLx = -1.3; pose.elLx = -.8; pose.shLz = -.3; }
     pose.bodyY = -.12; pose.knLx += .3; pose.knRx += .3;
   }
-  if (p.state === 'attack' && p.atk.kind !== 'special') applyCurve(pose, CURVE[p.atk.curve], clamp(p.t / p.atk.dur, 0, 1));
+  if (p.state === 'attack' && p.atk.kind !== 'special') applyCurve(pose, p.fists ? (p.atk.kind === 'heavy' ? CURVE.punchH : (!look.shield || p.shieldLost) && p.combo % 2 ? CURVE.punchL : CURVE.punchR) : CURVE[p.atk.curve], clamp(p.t / p.atk.dur, 0, 1));
   if (m.twoHanded && !p.blocking && (p.state === 'attack' || p.state === 'execute' || p.state === 'free')) { pose.shLx = pose.shRx; pose.elLx = pose.elRx; pose.shLz = -pose.shRz - .25; }
   if (p.state === 'attack' && p.atk.kind === 'special') { pose.shRz = -1.5; pose.shRx = -.3; pose.elRx = 0; pose.shLz = 1.2; pose.bodyY = -.15; pose.torX = .2; }
   if (p.state === 'skill') {
@@ -6388,7 +6448,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__arena = { setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
+window.__arena = { sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
   jumpToWave(n) { G.wave = n - 1; for (const u of G.units) if (u.team === 'enemy') { u.alive = false; u.removed = true; scene.remove(u.model.root); u.tag && u.tag.remove(); } G.units = G.units.filter(u => !u.removed); startWave(); } };
 })();
 </script>
