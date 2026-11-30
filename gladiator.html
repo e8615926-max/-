@@ -777,15 +777,16 @@ for (const a of GATES) {
   for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), stoneT); w.rotation.y = sd * Math.PI / 2; w.position.set(-sd * 1.5, 1.6, -4.4); tun.add(w); }
   const vault = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 9, 16, 1, true, -Math.PI / 2, Math.PI), stoneT); vault.material = stoneT.clone(); vault.material.side = THREE.BackSide; vault.rotation.x = Math.PI / 2; vault.position.set(0, 3.2, -4.4); tun.add(vault);
   for (const z of [-3, -6.5]) for (const sd of [-1, 1]) { const fl = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb04a })); fl.position.set(sd * 1.35, 2.2, z); tun.add(fl); const br = new THREE.Mesh(new THREE.CylinderGeometry(.05, .03, .3, 6), M(0x2a1a10)); br.position.set(sd * 1.38, 2.0, z); tun.add(br); }
-  const glowL = new THREE.PointLight(0xff9a40, 1.4, 9, 2); glowL.position.set(0, 2.3, -5); tun.add(glowL);
+  { const mt2 = mergeStatic(tun); g.remove(tun); g.add(mt2); mt2.traverse(o => { if (o.isMesh) o.castShadow = false; }); }
+  const glowL = new THREE.PointLight(0xff9a40, 1.4, 9, 2); glowL.position.set(0, 2.3, -5); g.add(glowL);
   dark.position.z = -8.8;
   // portcullis
   const pc = new THREE.Group(), iron = M(0x2a2622, { metalness: .45, roughness: .5 }); iron.clippingPlanes = [new THREE.Plane(new V3(0, -1, 0), WALL_H - .05)];
   for (let i = -4; i <= 4; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.07, 4.4, .07), iron); b.position.set(i * .34, 2.2, 0); pc.add(b); const sp = new THREE.Mesh(new THREE.ConeGeometry(.05, .16, 4), iron); sp.position.set(i * .34, -.05, 0); sp.rotation.x = Math.PI; pc.add(sp); }
   for (let j = 0; j < 7; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(3, .06, .06), iron); b.position.set(0, .35 + j * .62, 0); pc.add(b); }
-  pc.traverse(o => { if (o.isMesh) o.castShadow = true; }); pc.position.z = -.25; g.add(pc);
+  const pcm = mergeStatic(pc); pcm.position.z = -.25; g.add(pcm); const pcRef = pcm;
   g.position.set(Math.cos(a) * (WALL_R - .02), 0, Math.sin(a) * (WALL_R - .02)); g.lookAt(0, 0, 0); scene.add(g);
-  GATE_OBJ.push({ a, g, pc, open: 0, holdT: 0, light: glowL });
+  GATE_OBJ.push({ a, g, pc: pcRef, open: 0, holdT: 0, light: glowL });
 }
 function openGate(idx, hold = 3.5) { const G2 = GATE_OBJ[idx % GATE_OBJ.length]; if (!G2) return; if (G2.holdT <= 0 && G2.open < .5) { sfx.thud(); if (A.ctx) { const t0 = A.ctx.currentTime; for (let i = 0; i < 10; i++) tone(rand(180, 320), .05, 'square', .03 * distVol(G2.g.position), 120, t0 + i * .09); } } G2.holdT = Math.max(G2.holdT, hold); }
 function updateGates(dt) { for (const G2 of GATE_OBJ) { G2.holdT -= dt; const want = G2.holdT > 0 ? 1 : 0; G2.open += clamp(want - G2.open, -dt * .55, dt * .75); G2.pc.position.y = G2.open * 3.9; } }
@@ -811,15 +812,16 @@ function updateGates(dt) { for (const G2 of GATE_OBJ) { G2.holdT -= dt; const wa
 /* -------- velarium, garlands, urns, petals -------- */
 {
   const sailA = M(0xefe4cc, { side: THREE.DoubleSide, roughness: .9 }), sailB = M(0xa8301e, { side: THREE.DoubleSide, roughness: .9 });
-  const N = 40, rOut = ATTIC_R - .5, rIn = ATTIC_R - 15, yOut = ATTIC_Y + ATTIC_H - .3, yIn = yOut - 2.6;
+  const velG = new THREE.Group(); const N = 40, rOut = ATTIC_R - .5, rIn = ATTIC_R - 15, yOut = ATTIC_Y + ATTIC_H - .3, yIn = yOut - 2.6;
   for (let i = 0; i < N; i++) {
     const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, geo = new THREE.BufferGeometry(), P = [], S = 4;
     for (let k = 0; k <= S; k++) { const t = k / S, r = rOut + (rIn - rOut) * t, y = yOut + (yIn - yOut) * t - Math.sin(t * Math.PI) * .6; for (const a of [a0, a1]) P.push(Math.cos(a) * r, y, Math.sin(a) * r); }
     const idx = []; for (let k = 0; k < S; k++) { const b = k * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
     geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, i % 2 ? sailA : sailB); m.receiveShadow = true; scene.add(m);
-    if (i % 2 === 0) { const rope = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 15.5, 4), M(0x6a5a40)); const a = a0, mid = (rOut + rIn) / 2; rope.position.set(Math.cos(a) * mid, (yOut + yIn) / 2 - .2, Math.sin(a) * mid); rope.lookAt(Math.cos(a) * rIn, yIn, Math.sin(a) * rIn); rope.rotateX(Math.PI / 2); scene.add(rope); }
+    const m = new THREE.Mesh(geo, i % 2 ? sailA : sailB); velG.add(m);
+    if (i % 2 === 0) { const rope = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 15.5, 4), M(0x6a5a40)); const a = a0, mid = (rOut + rIn) / 2; rope.position.set(Math.cos(a) * mid, (yOut + yIn) / 2 - .2, Math.sin(a) * mid); rope.lookAt(Math.cos(a) * rIn, yIn, Math.sin(a) * rIn); rope.rotateX(Math.PI / 2); velG.add(rope); }
   }
+  { const mv = mergeStatic(velG); mv.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } }); scene.add(mv); }
   // laurel garlands swagged along the podium wall
   const leaf = M(0x4a6a2a, { roughness: .8 }), rib = M(0xa8301e);
   const swag = new THREE.InstancedMesh(new THREE.TorusGeometry(1.05, .09, 6, 16, Math.PI), leaf, 48); let n = 0; const o = new THREE.Object3D();
