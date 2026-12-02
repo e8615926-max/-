@@ -1941,8 +1941,8 @@ function dressArmor(m, type, o = {}) {
   const limbsOnly = type === 'limbs';
   if (m.torsoBox && !limbsOnly) m.torsoBox.scale.set(.8, 1, .74);
   const slimA = type === 'plate' || type === 'chain', slimL = type === 'plate' || type === 'chain' || o.greaves || type === 'segmentata';
-  for (const A of [m.R, m.L]) { if (A.upper && (slimA || type === 'segmentata')) A.upper.scale.set(.7, 1, .7); if (A.fore) A.fore.scale.set(.72, 1, .72); if (A.cuff) A.cuff.visible = false; if (A.handBox && type === 'plate') A.handBox.scale.set(.75, .75, .75); }
-  for (const Lg of [m.LL, m.RL]) { if (Lg.thigh && (type === 'plate' || type === 'chain')) Lg.thigh.scale.set(.7, 1, .7); if (Lg.shin && slimL) Lg.shin.scale.set(.7, 1, .7); }
+  for (const A of [m.R, m.L]) { if (A.upper && (slimA || type === 'segmentata')) thinLimb(A.upper, .1, -.3, .72); if (A.fore) thinLimb(A.fore, -.33, -.7, .76); if (A.cuff) A.cuff.visible = false; if (A.handBox && type === 'plate') A.handBox.scale.set(.75, .75, .75); }
+  for (const Lg of [m.LL, m.RL]) { if (Lg.thigh && (type === 'plate' || type === 'chain')) thinLimb(Lg.thigh, .1, -.4, .74); if (Lg.shin && slimL) thinLimb(Lg.shin, -.44, -.9, .76); }
   if (m.beltBox && !limbsOnly) m.beltBox.visible = false;
   if (m.skirt) { if (type === 'plate') { m.skirt.material = mailMat(); m.skirt.scale.set(.82, .7, .82); m.skirt.position.y = -.06; } else if (type === 'chain') m.skirt.scale.set(.8, .9, .8); else if (type === 'samurai') m.skirt.scale.set(.8, .8, .8); }
   const T = m.torso, plate = type === 'plate', seg = type === 'segmentata', chain = type === 'chain', scaleA = type === 'scale', leather = type === 'leather';
@@ -1950,7 +1950,7 @@ function dressArmor(m, type, o = {}) {
   const outfit = () => {
     const light = ['leather', 'scale', 'segmentata', 'chain', 'samurai'].includes(type); if (!light) return;
     const sam = type === 'samurai', roman = type === 'scale' || type === 'segmentata';
-    const skin0 = (m.R.upper && m.R.upper.material) || M(0xc8905f), skinM = skin0.clone(); skinM.flatShading = false; skinM.userData = { uid: 'skinS' + skin0.color.getHexString() };
+    const skin0 = m.skinMat || M(0xc8905f), skinM = skin0.clone(); skinM.skinning = false; skinM.flatShading = false; skinM.userData = { uid: 'skinS' + skin0.color.getHexString() };
     const cloth = (c) => { const k = 'cloth' + c; if (STEEL.mat[k]) return STEEL.mat[k]; const tx = genCanvas(128, 128, (x, w, h) => { const cc = new THREE.Color(c); x.fillStyle = '#' + cc.getHexString(); x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 2) { x.fillStyle = `rgba(0,0,0,${.04 + Math.random() * .05})`; x.fillRect(i, 0, 1, h); x.fillStyle = `rgba(255,255,255,${.02 + Math.random() * .03})`; x.fillRect(0, i, w, 1); } }, 'clothT' + c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(4, 4); const mm = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tx, roughness: .9, side: THREE.DoubleSide }); mm.userData.uid = k; return STEEL.mat[k] = mm; };
     const tunicC = o.tunic || (sam ? 0x1c1c26 : type === 'segmentata' ? 0x7a1c16 : type === 'scale' ? 0x6a2418 : type === 'leather' ? 0x4a3020 : 0x6a5a40);
     const tunic = cloth(tunicC), trim = cloth(sam ? 0x8a1a14 : 0xc8a050), trousers = cloth(sam ? 0x1c1c26 : type === 'chain' ? 0x3a3a3e : 0x3a2a1c);
@@ -2382,18 +2382,18 @@ function buildGeneralHelmet(H, head, crestM) {
 const HEAD_L = [loftLv(.025, .06, .095, .055, 2.2, .01, .015), loftLv(.05, .092, .112, .085, 2.8, .008, .008), loftLv(.09, .112, .124, .108, 3.0), loftLv(.13, .118, .127, .118, 2.8), loftLv(.18, .121, .129, .124, 2.6), loftLv(.24, .121, .128, .125, 2.6), loftLv(.3, .115, .12, .119, 2.4), loftLv(.33, .1, .102, .103, 2.2), loftLv(.35, .065, .066, .068, 2), loftLv(.358, 0, 0, 0, 2)];
 const FACE_T = 1.05, FACE_Y0 = .08, FACE_Y1 = .32, FACE_COLS = 6, FACE_ROWS = 4;
 var FACE_ATLAS = {};
-// expressions: 0 neutral, 1 angry, 2 shout, 3 pain, 4 fear, 5 blink, 6 dead; each in three gaze directions
-function faceAtlas(brow, iris, gap = false) {
-  const key = brow + ':' + iris + (gap ? ':gap' : ''); if (FACE_ATLAS[key]) return FACE_ATLAS[key];
+// expressions: 0 neutral, 1 angry, 2 shout, 3 pain, 4 fear, 5 blink, 6 dead, 7 snarl; each in three gaze directions
+function faceAtlas(brow, iris, gap = false, bloody = false) {
+  const key = brow + ':' + iris + (gap ? ':gap' : '') + (bloody ? ':bl' : ''); if (FACE_ATLAS[key]) return FACE_ATLAS[key];
   const W = 128, c = document.createElement('canvas'); c.width = W * FACE_COLS; c.height = W * FACE_ROWS; const x = c.getContext('2d');
   const px = (m) => W / 2 + m / (.121 * 2 * FACE_T) * W, py = (y) => (1 - (y - FACE_Y0) / (FACE_Y1 - FACE_Y0)) * W;
-  for (let e = 0; e < 7; e++) for (let g = 0; g < 3; g++) {
+  for (let e = 0; e < 8; e++) for (let g = 0; g < 3; g++) {
     const f = e * 3 + g, ox = (f % FACE_COLS) * W, oy = Math.floor(f / FACE_COLS) * W, gx = (g - 1) * 3.6;
     x.save(); x.translate(ox, oy);
     const eyeY = py(.222), browY = py(.258), mouthY = py(.138);
     for (const sd of [-1, 1]) {
       const ex = px(sd * .055);
-      const open = e === 5 || e === 6 ? 0 : e === 3 ? 3 : e === 1 ? 5.6 : e === 2 || e === 4 ? 9 : 7.4;
+      const open = e === 5 || e === 6 ? 0 : e === 3 ? 3 : e === 7 ? 4.4 : e === 1 ? 5.6 : e === 2 || e === 4 ? 9 : 7.4;
       if (open > 0) {
         x.fillStyle = '#f4efe6'; x.beginPath(); x.ellipse(ex, eyeY, 13, open, 0, 0, TAU); x.fill();
         x.save(); x.beginPath(); x.ellipse(ex, eyeY, 13, open, 0, 0, TAU); x.clip();
@@ -2403,17 +2403,30 @@ function faceAtlas(brow, iris, gap = false) {
         x.strokeStyle = 'rgba(30,14,8,.95)'; x.lineWidth = 2.2; x.beginPath(); x.ellipse(ex, eyeY, 13, open, 0, Math.PI * 1.02, Math.PI * 1.98); x.stroke();
       } else { x.strokeStyle = 'rgba(30,14,8,.9)'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(ex - 9, eyeY); x.quadraticCurveTo(ex, eyeY + (e === 6 ? -1 : 2.5), ex + 9, eyeY); x.stroke(); }
       // brows: inner end (towards the nose) moves for each emotion
-      const inner = e === 1 || e === 2 ? 5 : e === 3 || e === 4 ? -4 : 0, lift = e === 4 ? -3 : e === 2 ? 1 : 0;
-      x.strokeStyle = brow; x.lineWidth = 3.4; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex + sd * 11, browY + lift); x.quadraticCurveTo(ex, browY - 2.5 + lift, ex - sd * 9, browY + lift + inner); x.stroke();
+      const inner = e === 7 ? 8 : e === 1 || e === 2 ? 5 : e === 3 || e === 4 ? -4 : 0, lift = e === 4 ? -3 : e === 2 ? 1 : e === 7 ? 2 : 0;
+      x.strokeStyle = brow; x.lineWidth = e === 7 ? 4.2 : 3.4; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex + sd * 11, browY + lift); x.quadraticCurveTo(ex, browY - 2.5 + lift, ex - sd * 9, browY + lift + inner); x.stroke();
     }
-    if (e === 3 || e === 1) { x.strokeStyle = 'rgba(60,30,20,.35)'; x.lineWidth = 1; for (const d of [-2, 2]) { x.beginPath(); x.moveTo(W / 2 + d, browY - 2); x.lineTo(W / 2 + d * .6, browY + 5); x.stroke(); } }
+    if (e === 7) { x.strokeStyle = 'rgba(60,30,20,.45)'; x.lineWidth = 1.2; for (const d of [-1, 1]) { x.beginPath(); x.moveTo(W / 2 + d * 7, py(.2)); x.quadraticCurveTo(W / 2 + d * 13, py(.17), W / 2 + d * 15, py(.145)); x.stroke(); x.beginPath(); x.moveTo(W / 2 + d * 3, py(.205)); x.lineTo(W / 2 + d * 6, py(.195)); x.stroke(); } }
+    if (e === 3 || e === 1 || e === 7) { x.strokeStyle = 'rgba(60,30,20,.35)'; x.lineWidth = 1; for (const d of [-2, 2]) { x.beginPath(); x.moveTo(W / 2 + d, browY - 2); x.lineTo(W / 2 + d * .6, browY + 5); x.stroke(); } }
     // mouth
     const mx = W / 2;
     if (e === 2) { x.fillStyle = '#2a0806'; x.beginPath(); x.ellipse(mx, mouthY + 2, 11, 8, 0, 0, TAU); x.fill(); x.fillStyle = '#ece6da'; x.fillRect(mx - 8, mouthY - 5, 16, 3); if (gap) { x.fillStyle = '#2a0806'; x.fillRect(mx - 3, mouthY - 5, 3, 3); x.fillRect(mx + 3, mouthY - 5, 2, 3); } x.fillStyle = '#a03028'; x.beginPath(); x.ellipse(mx, mouthY + 7, 6, 2.5, 0, 0, TAU); x.fill(); }
     else if (e === 3) { x.fillStyle = '#2a0806'; x.fillRect(mx - 11, mouthY - 3, 22, 7); x.fillStyle = '#ece6da'; x.fillRect(mx - 10, mouthY - 3, 20, 2.5); x.fillRect(mx - 10, mouthY + 1.5, 20, 2.5); if (gap) { x.fillStyle = '#2a0806'; x.fillRect(mx - 4, mouthY - 3, 3, 2.5); x.fillRect(mx + 2, mouthY - 3, 2, 2.5); x.fillRect(mx - 1, mouthY + 1.5, 3, 2.5); } }
     else if (e === 4) { x.fillStyle = '#2a0806'; x.beginPath(); x.ellipse(mx, mouthY + 1, 4.5, 5.5, 0, 0, TAU); x.fill(); }
     else if (e === 6) { x.fillStyle = '#2a0806'; x.beginPath(); x.ellipse(mx, mouthY + 2, 6, 3.5, 0, 0, TAU); x.fill(); }
+    else if (e === 7) { x.fillStyle = '#2a0806'; x.beginPath(); x.moveTo(mx - 13, mouthY + 1); x.quadraticCurveTo(mx, mouthY - 6, mx + 13, mouthY + 1); x.quadraticCurveTo(mx, mouthY + 7, mx - 13, mouthY + 1); x.fill(); x.fillStyle = '#ece6da'; x.fillRect(mx - 10, mouthY - 2.5, 20, 2.6); x.fillRect(mx - 9, mouthY + 1.2, 18, 2.4); x.fillStyle = 'rgba(42,8,6,.8)'; for (let q = -8; q <= 8; q += 4) x.fillRect(mx + q, mouthY - 2.5, .8, 6.2); if (gap) { x.fillStyle = '#2a0806'; x.fillRect(mx - 4, mouthY - 2.5, 3, 2.6); } }
     else { x.strokeStyle = 'rgba(90,40,30,.9)'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(mx - 10, mouthY + (e === 1 ? 1.5 : 0)); x.quadraticCurveTo(mx, mouthY + (e === 1 ? -1 : 1.2), mx + 10, mouthY + (e === 1 ? 1.5 : 0)); x.stroke(); }
+    if (bloody) { // blood smeared on the lips, a thin uneven trickle from one corner of the mouth, flecks on the chin
+      const sd = (e + g) % 2 ? 1 : -1, cx = mx + sd * 9, rnd = (k) => ((Math.sin((e * 13 + g * 7 + k) * 91.7) + 1) / 2);
+      x.fillStyle = 'rgba(115,12,8,.55)'; x.beginPath(); x.ellipse(mx + sd * 3, mouthY + 3.2, 8, 1.8, sd * .08, 0, TAU); x.fill();
+      x.fillStyle = 'rgba(95,6,4,.8)'; x.beginPath(); x.ellipse(cx, mouthY + 2.5, 2.6, 2.2, 0, 0, TAU); x.fill();
+      x.strokeStyle = 'rgba(105,8,5,.9)'; x.lineCap = 'round';
+      let px0 = cx, py0 = mouthY + 3; x.beginPath(); x.moveTo(px0, py0);
+      for (let q = 1; q <= 6; q++) { const nx = cx + sd * (rnd(q) - .3) * 3, ny = mouthY + 3 + q * 4.2; x.lineWidth = 2.6 - q * .25; x.lineTo(nx, ny); x.stroke(); x.beginPath(); x.moveTo(nx, ny); px0 = nx; py0 = ny; }
+      x.fillStyle = 'rgba(105,8,5,.92)'; x.beginPath(); x.ellipse(px0, py0 + 1.5, 1.7, 2.3, 0, 0, TAU); x.fill();
+      x.lineWidth = 1.1; x.beginPath(); x.moveTo(cx - sd * 5, mouthY + 4); x.quadraticCurveTo(cx - sd * 5.5, mouthY + 8, cx - sd * 4.5, mouthY + 9 + rnd(9) * 4); x.stroke();
+      x.fillStyle = 'rgba(95,8,5,.7)'; for (let q = 0; q < 4; q++) { x.beginPath(); x.arc(mx + (rnd(q + 20) - .5) * 18, mouthY + 12 + rnd(q + 30) * 10, .7 + rnd(q + 40) * 1.1, 0, TAU); x.fill(); }
+    }
     x.restore();
   }
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
@@ -2446,6 +2459,8 @@ function updateFace(u, dt) {
     if (tired > .6 && Math.random() < dt * 1.4) burst(m.head.localToWorld(_mouthV.set(rand(-.11, .11), rand(.2, .3), rand(0, .1))), 'sweat', 1, .4, .1);
     if (u.hp < u.maxHp * .25 && Math.random() < dt * .3) { const mp = mouth(), fw = new V3(Math.sin(u.visFacing || u.facing), -.1, Math.cos(u.visFacing || u.facing)); burstDir(mp, fw, 'blood', 7, 1.8, .5); u.lastHitT = G.time - .1; if (Math.random() < .4 && sfx.pain) sfx.pain(u.pos); }
   }
+  if (u.alive && !u.bloodyFace && fm.userData.brow && (u.hp < u.maxHp * .45 || (u.lastZone === 'head' && G.time - (u.lastHitT || -9) < .3 && Math.random() < .5))) { u.bloodyFace = true; fm.material = faceAtlas(fm.userData.brow, fm.userData.iris, !!u.teethLost, true); }
+  if (u.bloodyFace && u.alive && m.head && Math.random() < dt * .7) burst(m.head.localToWorld(_mouthV.set(rand(-.03, .03), .085, .14)), 'blood', 1, .25, 0);
   u.blinkT = (u.blinkT || 0) - dt; if (u.blinkT < -rand(2, 5)) u.blinkT = .13;
   let e = 0;
   const st = u.isPlayer ? player.state : u.state;
@@ -2454,7 +2469,8 @@ function updateFace(u, dt) {
   else if (u.blinkT > 0) e = 5;
   else if ((u.barkUntil || 0) > G.time) e = Math.floor(G.time * 9) % 2 ? 2 : 0;
   else if (st === 'strike' || st === 'attack' || st === 'execute' || st === 'charge') e = 2;
-  else if (st === 'windup' || u.enraged || (u.isPlayer && player.blocking)) e = 1;
+  else if (u.enraged || (st === 'windup' && (u.isPlayer || !u.trait || ['furious', 'brave', 'vengeful'].includes(u.trait) || u.hp < u.maxHp * .5))) e = 7;
+  else if (st === 'windup' || (u.isPlayer && player.blocking) || (u.parryT > 0)) e = 1;
   else if (st === 'kneel' || (u.retreatT || 0) > 0 || st === 'netted') e = 4;
   else if (u.target && u.target.alive && flatDist(u.target.pos, u.pos) < 6) e = 1;
   if (u.blind && (e === 0 || e === 1 || e === 4)) e = 5;
@@ -2465,7 +2481,7 @@ function updateFace(u, dt) {
   setFaceFrame(fm, e * 3 + g);
 }
 // ---- Roman arena helmets rebuilt as smooth shells with real see-through openings ----
-const ROMAN_H = ['full', 'fish', 'champion', 'achilles', 'spartacus'];
+const ROMAN_H = ['full', 'fish', 'champion', 'achilles', 'spartacus', 'thraex', 'provocator', 'hoplomachus', 'eques'];
 function romanHelmet(H, head, crestM, metalC) {
   const hg = new THREE.Group(), P = (geo, mat, x = 0, y = 0, z = 0) => part(geo, mat, hg, x, y, z), CUT = helmCutter();
   const st = steelMat(metalC || 0xb08a4a, .26, 1.15), st2 = steelMat(new THREE.Color(metalC || 0xb08a4a).multiplyScalar(.75).getHex(), .3), crest = crestM || M(0x8a2a1a), hole = M(0x050506);
@@ -2498,26 +2514,171 @@ function romanHelmet(H, head, crestM, metalC) {
     line(L, [[-.7, .226], [0, .23], [.7, .226]], .016); for (let i = -3; i <= 3; i++) onCut(L, i * .1, .15, .008, .02);
     for (const sd of [-1, 1]) { const h = P(new THREE.ConeGeometry(.035, .24, 8), st2, sd * .2, .44, 0); h.rotation.z = -sd * .9; }
     plume(.5, .2, -.25, .22);
+  } else if (H === 'thraex' || H === 'hoplomachus') { // thraex: griffin crest; hoplomachus: tall plume and feathers; both with brim and grille
+    const L = [loftLv(.0, .2, .21, .21), ...skullLv(.12, .48, .205, .215, .215, { peak: .25 })]; shell(L);
+    P(new THREE.LatheGeometry([[.205, .1], [.25, .088], [.29, .074], [.305, .062]].map(p => new THREE.Vector2(p[0], p[1])), 40), st);
+    P(new THREE.TorusGeometry(.303, .008, 5, 40), st2, 0, .062, 0).rotation.x = Math.PI / 2;
+    const V = [loftLv(.03, .2, .228, .205, 2.2, .02), loftLv(.18, .205, .236, .205, 2.2, .025), loftLv(.31, .2, .224, .205, 2, .01)]; shell(V, st, -1.3, 1.3, 30);
+    for (let j = 0; j < 6; j++) for (let i = -4; i <= 4; i++) onCut(V, i * .095 + (j % 2) * .047, .27 - j * .032, .008, .008);
+    const ri = []; for (let i = 0; i <= 12; i++) ri.push(loftSurf(V, -1.3 + i / 12 * 2.6, .3, .003).p); P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ri), 30, .007, 5, false), st2);
+    for (const sd of [-1, 1]) { P(new THREE.CylinderGeometry(.012, .016, .07, 8), st2, sd * .2, .36, -.01); const fe = P(new THREE.ConeGeometry(.028, .34, 6), crest, sd * .22, .55, -.02); fe.scale.set(.35, 1, 1); fe.rotation.z = -sd * .22; }
+    if (H === 'thraex') { // griffin head arching forward over the crown
+      const pts = [new V3(0, .44, -.24), new V3(0, .56, -.12), new V3(0, .63, .02), new V3(0, .62, .12), new V3(0, .56, .19)];
+      const cv = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cv, 30, .035, 8, false), Pp = tg.attributes.position;
+      for (let i = 0; i < Pp.count; i++) { const y = Pp.getY(i), z = Pp.getZ(i), u = clamp((z + .24) / .43, 0, 1); Pp.setX(i, Pp.getX(i) * (.5 + .5 * Math.sin(u * Math.PI))); }
+      tg.computeVertexNormals(); P(tg, st);
+      P(new THREE.SphereGeometry(.05, 12, 10), st, 0, .6, .13).scale.set(.75, .9, 1.1);
+      const bk = P(new THREE.ConeGeometry(.025, .09, 8), st2, 0, .55, .2); bk.rotation.x = 2.3;
+      for (const sd of [-1, 1]) P(new THREE.SphereGeometry(.009, 6, 5), M(0x101010), sd * .034, .615, .16);
+      plume(.5, -.05, -.32, .14);
+    } else plume(.5, .2, -.28, .3);
+  } else if (H === 'provocator' || H === 'eques') { // provocator: visor with two grilled eye discs and a neck flare; eques: round helm, two eye grilles, side feathers
+    const L = [loftLv(-.06, .19, .21, .23, 2, .02), loftLv(.06, .2, .222, .232, 2.2, .02), ...skullLv(.18, .5, .205, .22, .222, { peak: H === 'eques' ? .6 : .35 })]; shell(L);
+    if (H === 'provocator') { const N = [loftLv(-.1, .2, .1, .3, 2), loftLv(-.02, .198, .1, .25, 2), loftLv(.06, .2, .1, .23, 2)]; shell(N, st, Math.PI / 2 + .3, Math.PI * 1.5 - .3, 20);
+      P(new THREE.CylinderGeometry(.018, .018, .38, 8), st2, 0, .38, -.02).rotation.x = Math.PI / 2; plume(.44, .16, -.2, .1); }
+    else { P(new THREE.LatheGeometry([[.205, .05], [.24, .045], [.255, .035]].map(p => new THREE.Vector2(p[0], p[1])), 36), st); }
+    for (const sd of [-1, 1]) {
+      for (let a = 0; a < 3; a++) for (let rr = 0; rr <= (a === 0 ? 0 : 1); rr++) {}
+      const t0 = sd * .3, y0 = .228; onCut(L, t0, y0, .004, .004);
+      for (let gi = -2; gi <= 2; gi++) for (let gj = -2; gj <= 2; gj++) { if (gi * gi + gj * gj > 5) continue; onCut(L, t0 + gi * .062, y0 + gj * .014, .0075, .0075); }
+      const ring = []; for (let i = 0; i <= 20; i++) { const a = i / 20 * TAU; ring.push(loftSurf(L, t0 + Math.cos(a) * .17, y0 + Math.sin(a) * .04, .004).p); } P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 40, .007, 5, true), st2);
+      const fe = P(new THREE.ConeGeometry(.026, .32, 6), crest, sd * .215, .5, 0); fe.scale.set(.35, 1, 1); fe.rotation.z = -sd * .25;
+    }
+    const ri = []; for (let i = 0; i <= 16; i++) ri.push(loftSurf(L, -Math.PI + i / 16 * TAU, -.03, .003).p); P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ri, true), 40, .01, 5, true), st2);
   }
   CUT.finalize();
   const merged = mergeStatic(hg); head.add(merged); return merged;
+}
+/* -------- skinned limbs: one continuous skin from shoulder to wrist and hip to ankle, bending at elbow/knee -------- */
+const sm01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const angG = (t, t0, w) => { let d = t - t0; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.exp(-(d / w) * (d / w)); };
+const gauss = (y, y0, w) => Math.exp(-((y - y0) / w) * ((y - y0) / w));
+function tableAt(T, y) { // T: [[y, r], ...] with y descending
+  if (y >= T[0][0]) return T[0][1];
+  for (let i = 1; i < T.length; i++) if (y >= T[i][0]) { const [y0, r0] = T[i - 1], [y1, r1] = T[i], u = (y - y0) / (y1 - y0); return r0 + (r1 - r0) * u; }
+  return T[T.length - 1][1];
+}
+function tubeGeo(ys, rf, N = 22) {
+  const pos = [], idx = [], uv = [];
+  for (let i = 0; i < ys.length; i++) { const y = ys[i]; for (let j = 0; j <= N; j++) { const th = j / N * TAU, r = rf(y, th); pos.push(Math.sin(th) * r[0], y, Math.cos(th) * r[1]); uv.push(j / N, i / (ys.length - 1)); } }
+  for (let i = 0; i < ys.length - 1; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const n = g.attributes.normal; for (let i = 0; i < ys.length; i++) { const a = i * (N + 1), b = a + N; const x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1; n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l); }
+  return g;
+}
+function skinLimb(parent, joint, jy, blend, ys, rf, mat) {
+  const g = tubeGeo(ys, rf), P = g.attributes.position, si = [], sw = [];
+  for (let i = 0; i < P.count; i++) { const w = sm01((jy + blend - P.getY(i)) / (2 * blend)); si.push(0, 1, 0, 0); sw.push(1 - w, w, 0, 0); }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const b0 = new THREE.Bone(), b1 = new THREE.Bone(); parent.add(b0); joint.add(b1);
+  const mesh = new THREE.SkinnedMesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; parent.add(mesh);
+  let r = parent; while (r.parent) r = r.parent; r.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton([b0, b1]));
+  mesh.userData.limb = { jy }; return mesh;
+}
+// make a limb slimmer (under armour) between two heights; works on the bind-pose geometry
+function thinLimb(mesh, y0, y1, k) {
+  if (!mesh) return; if (!mesh.isSkinnedMesh) { mesh.scale.set(k, 1, k); return; }
+  const P = mesh.geometry.attributes.position;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y > y0 + .03 || y < y1 - .03) continue; const w = Math.min(sm01((y0 + .03 - y) / .06), sm01((y - y1 + .03) / .06)), f = 1 + (k - 1) * w; P.setX(i, P.getX(i) * f); P.setZ(i, P.getZ(i) * f); }
+  P.needsUpdate = true; mesh.geometry.computeVertexNormals();
+}
+function skinnedMat(base) { const m = base.clone(); m.skinning = true; m.userData = Object.assign({}, base.userData, { uid: (base.userData.uid || 'skin' + base.color.getHexString()) + 'K' }); return m; }
+const ARM_T = [[.05, 0], [.044, .04], [.03, .062], [.008, .074], [-.02, .076], [-.07, .071], [-.12, .066], [-.17, .063], [-.22, .059], [-.27, .054], [-.3, .051], [-.32, .05], [-.345, .052], [-.375, .056], [-.41, .056], [-.46, .051], [-.51, .046], [-.56, .041], [-.6, .037], [-.63, .035], [-.65, .03], [-.662, 0]];
+const ARM_Y = ARM_T.map(p => p[0]).concat([-.035, -.1, -.145, -.195, -.245, -.31, -.33, -.39, -.435, -.485, -.535, -.58]).sort((a, b) => b - a);
+function armRF(side) {
+  const out = side * Math.PI / 2;
+  return (y, th) => {
+    let r = tableAt(ARM_T, y); if (r <= 0) return [0, 0];
+    let b = .009 * angG(th, out, 1.2) * gauss(y, -.03, .06) + .006 * angG(th, .4, .7) * gauss(y, 0, .05) + .006 * angG(th, Math.PI - .4, .7) * gauss(y, 0, .05);
+    b += .017 * angG(th, 0, .8) * gauss(y, -.17, .06) + .015 * angG(th, Math.PI, .85) * gauss(y, -.13, .075) + .006 * angG(th, out, .6) * gauss(y, -.12, .03);
+    b += .008 * angG(th, Math.PI, .45) * gauss(y, -.33, .022);
+    b += .013 * angG(th, side * .6, .7) * gauss(y, -.39, .05) + .009 * angG(th, -side * .7, .8) * gauss(y, -.42, .06);
+    const fl = y < -.48 ? sm01((-.48 - y) / .1) : 0;
+    return [(r + b) * (1 - .18 * fl), (r + b) * (1 + .06 * fl)];
+  };
+}
+const LEG_T = [[.075, 0], [.065, .07], [.04, .094], [-.01, .101], [-.08, .1], [-.15, .096], [-.22, .089], [-.29, .081], [-.35, .073], [-.4, .066], [-.43, .063], [-.46, .061], [-.5, .063], [-.55, .065], [-.6, .062], [-.65, .056], [-.7, .049], [-.76, .043], [-.81, .039], [-.85, .038], [-.875, .03], [-.885, 0]];
+const LEG_Y = LEG_T.map(p => p[0]).concat([-.045, -.115, -.185, -.255, -.32, -.375, -.415, -.445, -.48, -.525, -.575, -.625, -.675, -.73, -.785, -.83]).sort((a, b) => b - a);
+function legRF(side) {
+  const inner = -side * Math.PI / 2;
+  return (y, th) => {
+    const r = tableAt(LEG_T, y); if (r <= 0) return [0, 0];
+    let b = .017 * angG(th, 0, 1.1) * gauss(y, -.17, .11) + .014 * angG(th, -side * .85, .5) * gauss(y, -.355, .045) + .008 * angG(th, side * 1.3, .6) * gauss(y, -.2, .1);
+    b += .013 * angG(th, Math.PI, 1) * gauss(y, -.17, .12) + .01 * angG(th, 0, .42) * gauss(y, -.44, .025) - .004 * angG(th, inner, .6) * gauss(y, -.46, .03);
+    b += .021 * angG(th, Math.PI + side * .55, .6) * gauss(y, -.56, .06) + .015 * angG(th, Math.PI - side * .55, .55) * gauss(y, -.54, .05) + .005 * angG(th, side * .35, .4) * gauss(y, -.58, .08);
+    b -= .007 * angG(th, Math.PI, .6) * gauss(y, -.79, .04); b += .006 * angG(th, inner, .5) * gauss(y, -.85, .02) + .006 * angG(th, -inner, .5) * gauss(y, -.86, .02);
+    const shin = y < -.45 ? .92 : 1;
+    return [(r + b) * shin, r + b];
+  };
+}
+function mergeGeos(list) {
+  const pos = [], nor = [];
+  for (const [geo, mtx] of list) { const g = (geo.index ? geo.toNonIndexed() : geo.clone()); if (mtx) g.applyMatrix4(mtx); if (!g.attributes.normal) g.computeVertexNormals(); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return out;
+}
+const _mx = (x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(sx, sy, sz));
+const FIST = {};
+function fistGeo(side) { // a closed fist: back of the hand, four curled fingers with knuckles, thumb wrapped over
+  if (FIST[side]) return FIST[side];
+  const sp = new THREE.SphereGeometry(1, 12, 9), L = [];
+  L.push([sp, _mx(side * .008, -.032, 0, .03, .048, .047)]);
+  for (let i = 0; i < 4; i++) { const z = -.03 + i * .02, ln = i === 1 ? 1.06 : i === 3 ? .88 : 1; L.push([sp, _mx(side * .004, -.073 * ln, z, .031, .022, .0105)]); L.push([sp, _mx(side * .019, -.06 * ln, z, .012, .013, .011)]); }
+  L.push([sp, _mx(-side * .022, -.048, .036, .013, .032, .014, .5, 0, side * .35)]);
+  L.push([sp, _mx(-side * .016, -.072, .025, .012, .016, .013)]);
+  return FIST[side] = mergeGeos(L);
+}
+function footGeo() {
+  if (FIST.foot) return FIST.foot;
+  const g = new THREE.SphereGeometry(1, 20, 12), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), fz = clamp((z + .1) / 1.1, 0, 1);
+    let X = x * .046 * (1 + .28 * fz), Y = y * .046, Z = z * .132 + .05;
+    if (Y > 0) Y *= 1 - .62 * fz; Y = Math.max(Y, -.034); if (z > .85) Y *= .85;
+    P.setXYZ(i, X, Y - .036, Z);
+  }
+  g.computeVertexNormals(); return FIST.foot = g;
+}
+function rebindSkinned(src, clone) {
+  const a = [], b = []; src.traverse(o => a.push(o)); clone.traverse(o => b.push(o));
+  const map = new Map(); a.forEach((o, i) => { if (o.isBone) map.set(o, b[i]); });
+  for (const o of b) if (o.isSkinnedMesh && o.skeleton) { const sk = new THREE.Skeleton(o.skeleton.bones.map(x => map.get(x) || x), o.skeleton.boneInverses.map(x => x.clone())); o.bind(sk, o.bindMatrix); }
 }
 function makeHumanoid(cfg) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const skinC = cfg.skin !== undefined ? cfg.skin : pick(SKINS), skin = M(skinC, { flatShading: false, roughness: .7 }), cloth = M(cfg.cloth || 0x7a5a3a), leather = M(0x5a3a22);
   const metal = M(cfg.metal || 0x9a8f80, { metalness: .75, roughness: .35 }), crestM = M(cfg.crest || 0x8a2a1a), wood = M(0x4a301b), dark = M(0x111111);
-  const glow = bladeSteel();
+  const glow = bladeSteel(), skinK = skinnedMat(skin);
   const AT = cfg.armorType || (cfg.plate ? 'plate' : cfg.chest === 'chain' ? 'chain' : cfg.chest === 'samurai' ? 'samurai' : cfg.chest === 'plate' ? 'plate' : cfg.chest === 'tabard' && cfg.greaves ? 'plate' : cfg.chest === 'tabard' && (cfg.weapon === 'exaxe' || cfg.weapon === 'longsword' || cfg.weapon === 'greatsword') ? 'chain' : (cfg.greaves || cfg.manica) && cfg.chest !== 'fur' ? 'limbs' : cfg.chest === 'armor' ? (cfg.manica || cfg.pads ? 'segmentata' : 'scale') : null);
   const hips = new THREE.Group(); hips.position.y = .95; body.add(hips);
-  const skirt = part(CYL(.22, .3, .36, 20), cloth, hips, 0, -.1, 0);
-  if (cfg.loin) { skirt.scale.set(1, .5, .95); skirt.position.y = -.02; }
+  const bareTop = (!cfg.armorType || cfg.armorType === 'limbs') && !cfg.plate && ['skin', 'strap', 'muscle', undefined].includes(cfg.chest) && cfg.chest !== 'armor';
+  const fab = fabricMat(cfg.loin ? 0xe8e0cc : cfg.cloth || 0x7a5a3a);
+  let skirt;
+  if (cfg.loin || bareTop) { // subligaculum: a wrapped loincloth with a hanging front flap
+    const W = [loftLv(.03, .222, .158, .172, 2.4), loftLv(-.05, .214, .152, .178, 2.4), loftLv(-.115, .175, .13, .15, 2.2), loftLv(-.15, .11, .1, .1, 2)];
+    skirt = part(foldedLoft(W, -Math.PI, Math.PI, 40, .004, 18, .03), fab, hips, 0, 0, 0);
+    const F = [loftLv(.0, .19, .175, .17, 2.4), loftLv(-.14, .165, .19, .17, 2.4), loftLv(cfg.loin ? -.26 : -.3, .15, .2, .17, 2.4)];
+    part(foldedLoft(F, -.55, .55, 14, .008, 9, 0), fab, skirt, 0, 0, 0);
+    if (!cfg.loin) part(foldedLoft([loftLv(.0, .19, .17, .19, 2.4), loftLv(-.12, .17, .16, .2, 2.4), loftLv(-.2, .16, .15, .2, 2.4)], Math.PI - .5, Math.PI + .5, 12, .006, 9, 0), fab, skirt, 0, 0, 0);
+    skirt.children.forEach(c => c.material.side = THREE.DoubleSide);
+  } else { // tunic skirt with soft folds
+    const S = [loftLv(.03, .226, .166, .172, 2.4), loftLv(-.08, .25, .19, .2, 2.4), loftLv(-.2, .285, .225, .235, 2.4), loftLv(-.27, .3, .24, .25, 2.4)];
+    skirt = part(foldedLoft(S, -Math.PI, Math.PI, 48, .013, 14, .02), fab, hips, 0, 0, 0);
+  }
+  fab.side = THREE.DoubleSide;
   if (!AT && (cfg.chest === 'armor' || cfg.pteruges)) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const st = part(BOX(.09, .3, .03), leather, hips, Math.sin(a) * .28, -.18, Math.cos(a) * .28); st.rotation.y = a; }
   const torso = new THREE.Group(); torso.position.y = .1; hips.add(torso);
   const beltBox = part(makeLoft([loftLv(-.035, .236, .19, .165, 2.6), loftLv(.03, .232, .19, .162, 2.6), loftLv(.085, .228, .186, .158, 2.6)], -Math.PI, Math.PI, 28), M(0x5a3a22, { flatShading: false, side: THREE.DoubleSide }), torso, 0, 0, 0);
   part(BOX(.06, .055, .02), M(0xb08a4a, { metalness: .45, roughness: .35 }), torso, 0, .025, .195);
-  const bare = !AT && !['fur', 'robe', 'plate', 'chain', 'tabard'].includes(cfg.chest);
+  const bare = (!AT || AT === 'limbs') && !['fur', 'robe', 'plate', 'chain', 'tabard'].includes(cfg.chest);
+  if (bare && !cfg.loin) bakeOn(torso, g => { // balteus: wide leather belt faced with bronze plates
+    const bz = steelMat(0xb8904a, .3, 1), BL = [loftLv(-.045, .242, .198, .172, 2.6), loftLv(.012, .238, .197, .17, 2.6), loftLv(.07, .234, .194, .166, 2.6)];
+    part(makeLoft(BL, -Math.PI, Math.PI, 36), leatherMat(0x4a2c18), g);
+    for (let i = 0; i < 9; i++) { const t = -1.45 + i * .3625, a = loftSurf(BL, t, .012, .004); const pl = part(BOX(.07, .085, .008), bz, g, a.p.x, a.p.y, a.p.z); pl.lookAt(a.p.clone().add(a.n)); for (const dy of [-.03, .03]) { const rv = loftSurf(BL, t, .012 + dy, .01); part(new THREE.SphereGeometry(.007, 5, 4), bz, g, rv.p.x, rv.p.y, rv.p.z); } }
+    for (const dy of [-.044, .068]) { const pts = []; for (let i = 0; i <= 24; i++) pts.push(loftSurf(BL, -Math.PI + i / 24 * TAU, dy, .002).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 48, .005, 5, true), bz, g); }
+  });
   const TL = [loftLv(.0, .215, .15, .14, 2.6), loftLv(.16, .228, .162, .146, 2.6), loftLv(.32, .244, .172, .15, 2.6), loftLv(.46, .248, .166, .148, 2.6), loftLv(.54, .218, .142, .132, 2.6), loftLv(.58, .14, .1, .1, 2.2)];
-  const torsoBox = part(bare ? sculptCuirass(TL, cfg.chest === 'muscle' ? 1.85 : 1.4, true) : makeLoft(TL, -Math.PI, Math.PI, 32), AT ? cloth : cfg.chest === 'fur' ? cloth : skin, torso, 0, 0, 0);
+  const torsoBox = part(bare ? sculptCuirass(TL, cfg.chest === 'muscle' ? 1.85 : 1.4, true) : makeLoft(TL, -Math.PI, Math.PI, 32), bare ? skin : AT ? cloth : cfg.chest === 'fur' ? cloth : skin, torso, 0, 0, 0);
   if (cfg.chest === 'strap' && (!AT || AT === 'limbs')) { const st = part(new THREE.TorusGeometry(.27, .012, 4, 36), M(0x5a3a22, { flatShading: false }), torso, 0, .3, 0); st.scale.set(1, 1, .78); st.rotation.set(Math.PI / 2, .72, 0); st.scale.z = 3.2; }
   if (cfg.chest === 'samurai' && AT !== 'samurai') {
     const lac = M(0x141418, { roughness: .35 }), red = M(cfg.crest || 0xb01818);
@@ -2646,32 +2807,30 @@ function makeHumanoid(cfg) {
   }
   function arm(side) {
     const sh = new THREE.Group(); sh.position.set(side * .3, .47, 0); torso.add(sh);
-    const armored = cfg.manica && side < 0 && !AT;
-    const am = armored ? metal : skin;
-    const upper = part(new THREE.LatheGeometry([[0, .02], [.07, 0], [.071, -.06], [.068, -.14], [.062, -.22], [.057, -.29], [.054, -.335], [0, -.345]].map(p => new THREE.Vector2(p[0], p[1])), 14), am, sh, 0, 0, 0);
-    const delt = new THREE.Mesh(new THREE.SphereGeometry(.088, 14, 10), am); delt.scale.set(1.05, 1, .95); delt.position.set(-side * .018, .006, 0); upper.add(delt);
-    const bic = new THREE.Mesh(new THREE.SphereGeometry(.042, 12, 8), am); bic.scale.set(1, 1.9, .85); bic.position.set(0, -.15, .034); upper.add(bic);
-    const tri = new THREE.Mesh(new THREE.SphereGeometry(.04, 12, 8), am); tri.scale.set(1.05, 1.8, .8); tri.position.set(0, -.12, -.032); upper.add(tri);
-    for (const mm of [delt, bic, tri]) { mm.castShadow = true; mm.receiveShadow = true; }
-    if (cfg.pads && side < 0 && !AT) part(BOX(.2, .1, .2), metal, sh, 0, 0, 0);
     const el = new THREE.Group(); el.position.y = -.32; sh.add(el);
-    const fore = part(new THREE.LatheGeometry([[0, .03], [.052, .01], [.06, -.05], [.058, -.1], [.05, -.18], [.044, -.27], [.042, -.31], [0, -.32]].map(p => new THREE.Vector2(p[0], p[1])), 14), am, el, 0, 0, 0);
-    const brach = new THREE.Mesh(new THREE.SphereGeometry(.034, 10, 8), am); brach.scale.set(1, 2, .9); brach.position.set(side * .025, -.07, .018); fore.add(brach); brach.castShadow = true;
-    const cuff = part(new THREE.CylinderGeometry(.056, .054, .08, 12), leather, el, 0, -.24, 0);
+    const upper = skinLimb(sh, el, -.32, .045, ARM_Y, armRF(side), skinK), fore = upper;
+    if (cfg.pads && side < 0 && !AT) { const pd = part(new THREE.SphereGeometry(.11, 14, 8, 0, TAU, 0, Math.PI / 2), metal, sh, 0, -.02, 0); pd.scale.set(1.05, .8, 1); }
+    const cuff = part(new THREE.CylinderGeometry(.047, .044, .07, 14), leather, el, 0, -.255, 0); cuff.scale.set(.86, 1, 1.06);
     const hand = new THREE.Group(); hand.position.y = -.33; el.add(hand);
-    const handBox = part(BOX(.09, .1, .1), skin, hand); handBox.geometry = new THREE.SphereGeometry(.058, 10, 8); handBox.scale.set(.85, 1.05, 1);
+    const handBox = part(fistGeo(side), skin, hand);
     return { sh, el, hand, upper, fore, cuff, handBox };
   }
   const R = arm(-1), L = arm(1);
   function leg(side) {
     const hp = new THREE.Group(); hp.position.set(side * .12, -.06, 0); hips.add(hp);
-    const thigh = part(new THREE.LatheGeometry([[0, .03], [.088, .01], [.098, -.07], [.094, -.18], [.082, -.3], [.068, -.42], [0, -.45]].map(p => new THREE.Vector2(p[0], p[1])), 14), skin, hp, 0, 0, 0); { const quad = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), skin); quad.scale.set(1.1, 2.4, .8); quad.position.set(0, -.2, .055); thigh.add(quad); quad.castShadow = true; }
     const kn = new THREE.Group(); kn.position.y = -.43; hp.add(kn);
-    const shin = part(new THREE.LatheGeometry([[0, .02], [.066, 0], [.074, -.07], [.072, -.14], [.06, -.25], [.048, -.36], [.044, -.42], [0, -.43]].map(p => new THREE.Vector2(p[0], p[1])), 14), cfg.greaves && !AT ? metal : skin, kn, 0, 0, 0); { const calf = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), cfg.greaves && !AT ? metal : skin); calf.scale.set(1.1, 2.2, .9); calf.position.set(0, -.12, -.03); shin.add(calf); calf.castShadow = true; } part(new THREE.SphereGeometry(.06, 10, 8), cfg.greaves && !AT ? metal : skin, kn, 0, 0, 0);
-    const foot = part(BOX(.15, .08, .26), leather, kn, 0, -.44, .05);
-    return { hp, kn, thigh, shin, foot };
+    const thigh = skinLimb(hp, kn, -.43, .05, LEG_Y, legRF(side), skinK), shin = thigh;
+    if (cfg.greaves && !AT) { const gr = part(new THREE.LatheGeometry([[.07, -.02], [.082, -.1], [.08, -.2], [.066, -.32], [.06, -.38]].map(p => new THREE.Vector2(p[0], p[1])), 16, -Math.PI * .75, Math.PI * 1.5), metal, kn, 0, 0, .004); gr.material.side = THREE.DoubleSide; }
+    const ank = new THREE.Group(); ank.position.y = -.4; kn.add(ank);
+    const foot = new THREE.Group(); ank.add(foot);
+    part(footGeo(), skin, foot);
+    const sole = part(new THREE.CylinderGeometry(1, 1, .012, 16), leather, foot, 0, -.074, .052); sole.scale.set(.05, 1, .14);
+    for (const [z, sx, sz] of [[.1, .052, .05], [.03, .05, .052]]) { const st = part(new THREE.TorusGeometry(1, .09, 5, 16), leather, foot, 0, -.052 + (z > .05 ? -.004 : .004), z); st.rotation.y = Math.PI / 2; st.scale.set(sx * .2, .042, sz); }
+    const ast = part(new THREE.TorusGeometry(.042, .006, 5, 18), leather, foot, 0, .012, 0); ast.rotation.x = Math.PI / 2;
+    return { hp, kn, thigh, shin, foot, ank };
   }
   const LL = leg(1), RL = leg(-1);
+  if (bare || cfg.loin) { const PL = [loftLv(.11, .2, .13, .13, 2.4), loftLv(.03, .21, .14, .155, 2.4), loftLv(-.05, .2, .13, .17, 2.4), loftLv(-.11, .17, .11, .14, 2.4), loftLv(-.14, .12, .08, .08, 2.2)]; part(makeLoft(PL, -Math.PI, Math.PI, 28), skin, hips, 0, 0, 0); }
   let weapon = null, weapon2 = null, shield = null, netBundle = null;
   if (cfg.weapon) { weapon = buildWeapon(cfg.weapon, metal, wood, glow); weapon.position.set(0, -.02, .02); R.hand.add(weapon); }
   if (cfg.holster && cfg.holster !== cfg.weapon) {
@@ -2694,8 +2853,31 @@ function makeHumanoid(cfg) {
   const helmet = new THREE.Group(); for (const c of head.children.slice(helmN0)) helmet.add(c); head.add(helmet);
   if (cfg.sashimono) { const pole = part(CYL(.015, .015, 1.0, 5), M(0x3a2a1a), torso, 0, .8, -.2); const fl = part(BOX(.02, .5, .3), M(cfg.sashimono, { side: THREE.DoubleSide }), torso, 0, 1.0, -.36); part(new THREE.CircleGeometry(.08, 12), M(0xf0ead8, { side: THREE.DoubleSide }), torso, .015, 1.0, -.36).rotation.y = Math.PI / 2; }
   root.scale.setScalar(cfg.scale || 1);
-  const m = { helmet, face: head.userData.face, root, body, hips, torso, torsoBox, beltBox, head, R, L, LL, RL, skirt, weapon, weapon2, shield, netBundle, glow, kind: 'human', reach: weapon ? weapon.userData.reach : 1.6, twoHanded: TWOH.includes(cfg.weapon) || (cfg.weapon === 'club' && (cfg.scale || 1) > 2) };
-  if (AT) { root.scale.setScalar(1); dressArmor(m, AT, { metal: cfg.armorMetal || (AT === 'scale' ? cfg.metal : undefined), manica: cfg.manica, pads: cfg.pads, greaves: cfg.greaves, tabard: cfg.chest === 'tabard' ? (cfg.cloth || 0x7a2a1a) : null, emblem: cfg.crest, tabardEmblem: cfg.tabardEmblem, mailSkirt: cfg.mailSkirt, engrave: cfg.engrave, furCollar: cfg.furCollar, rondels: cfg.rondels, badge: cfg.badge, belt: cfg.belt }); root.scale.setScalar(cfg.scale || 1); }
+  const m = { skinMat: skin, helmet, face: head.userData.face, root, body, hips, torso, torsoBox, beltBox, head, R, L, LL, RL, skirt, weapon, weapon2, shield, netBundle, glow, kind: 'human', reach: weapon ? weapon.userData.reach : 1.6, twoHanded: TWOH.includes(cfg.weapon) || (cfg.weapon === 'club' && (cfg.scale || 1) > 2) };
+  if (AT) { root.scale.setScalar(1); dressArmor(m, AT, { metal: cfg.armorMetal || (AT === 'scale' || AT === 'limbs' ? cfg.metal : undefined), manica: cfg.manica, pads: cfg.pads, greaves: cfg.greaves, tabard: cfg.chest === 'tabard' ? (cfg.cloth || 0x7a2a1a) : null, emblem: cfg.crest, tabardEmblem: cfg.tabardEmblem, mailSkirt: cfg.mailSkirt, engrave: cfg.engrave, furCollar: cfg.furCollar, rondels: cfg.rondels, badge: cfg.badge, belt: cfg.belt }); root.scale.setScalar(cfg.scale || 1); }
+  if (cfg.cardio) bakeOn(torso, g => { // cardiophylax: small bronze chest plate on straps
+    const bz = steelMat(cfg.metal || 0xb8904a, .26, 1.15), CL = TL.map(l => loftLv(l.y, l.ax + .03, l.bf + .062, l.bb + .03, l.n));
+    const pr = [.31, .36, .41, .46, .5].map(y => { const l = loftAt(CL, y); return loftLv(y, l.ax, l.bf, l.bb, 1.6); });
+    const pl = part(makeLoft(pr, -.5, .5, 20), bz, g); pl.material.side = THREE.DoubleSide;
+    const edge = []; for (let i = 0; i <= 10; i++) edge.push(loftSurf(pr, -.5 + i / 10, .5, .002).p); for (let i = 0; i <= 8; i++) edge.push(loftSurf(pr, .5, .5 - i / 8 * .19, .002).p); for (let i = 0; i <= 10; i++) edge.push(loftSurf(pr, .5 - i / 10, .31, .002).p); for (let i = 0; i <= 8; i++) edge.push(loftSurf(pr, -.5, .31 + i / 8 * .19, .002).p);
+    part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, true), 80, .006, 5, true), bz, g);
+    const c = loftSurf(pr, 0, .405, .004); part(new THREE.SphereGeometry(.03, 14, 10), bz, g, c.p.x, c.p.y, c.p.z).scale.set(1, 1, .45);
+    for (const [t, y] of [[-.42, .34], [.42, .34], [-.42, .47], [.42, .47]]) { const q = loftSurf(pr, t, y, .004); part(new THREE.SphereGeometry(.008, 6, 5), bz, g, q.p.x, q.p.y, q.p.z); }
+    const strapM = leatherMat(0x3a2414), SL = TL.map(l => loftLv(l.y, l.ax + .028, l.bf + .03, l.bb + .03, l.n));
+    for (const y of [.36, .46]) { const pts = []; for (let i = 0; i <= 18; i++) pts.push(loftSurf(SL, .5 + i / 18 * (TAU - 1), y, .002).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .011, 4, false), strapM, g); }
+  });
+  if (cfg.fasciae) for (const Lg of [LL, RL]) bakeOn(Lg.hp, g => { // quilted wrappings on the thighs
+    const fm = fabricMat(cfg.fasciae === true ? 0xe0d4b8 : cfg.fasciae), rows = []; for (let i = 0; i <= 8; i++) { const y = -.02 - i * .045, r = tableAt(LEG_T, y) + .016; rows.push(loftLv(y, r, r + .012, r + .008, 2)); }
+    part(makeLoft(rows, -Math.PI, Math.PI, 26), fm, g); for (let i = 0; i < 3; i++) { const y = -.08 - i * .12, r = tableAt(LEG_T, y) + .019; const t = part(new THREE.TorusGeometry(1, .005 / r, 4, 26), leatherMat(0x6a4a2a), g, 0, y, .004); t.rotation.set(Math.PI / 2, 0, .18); t.scale.set(r, r + .012, r); }
+  });
+  if (cfg.galerus) bakeOn(L.sh, g => { // retiarius' galerus: a tall flared bronze plate rising from the left shoulder
+    const bz = steelMat(cfg.metal || 0xb8904a, .26, 1.15), sh0 = new THREE.Shape(); sh0.moveTo(-.12, -.1); sh0.lineTo(.12, -.1); sh0.quadraticCurveTo(.16, .1, .13, .26); sh0.quadraticCurveTo(0, .3, -.13, .26); sh0.quadraticCurveTo(-.16, .1, -.12, -.1);
+    const gg = new THREE.ExtrudeGeometry(sh0, { depth: .012, bevelEnabled: true, bevelSize: .006, bevelThickness: .004, bevelSegments: 2, curveSegments: 12 }); const Pg = gg.attributes.position;
+    for (let i = 0; i < Pg.count; i++) { const x = Pg.getX(i); Pg.setZ(i, Pg.getZ(i) - x * x * 2.2); } gg.computeVertexNormals();
+    const pm = part(gg, bz, g, .09, .02, 0); pm.rotation.set(0, Math.PI / 2, -.12);
+    part(new THREE.SphereGeometry(.1, 14, 8, 0, TAU, 0, Math.PI / 2), bz, g, .01, -.02, 0).scale.set(1, .7, 1);
+    for (let i = 0; i < 5; i++) part(new THREE.SphereGeometry(.008, 5, 4), steelMat(0x6a5030, .3), g, .1, .2 - i * .06, (i % 2 ? .05 : -.05));
+  });
   if (cfg.quiverPack) bakeOn(torso, g => { const lea = leatherMat(0x3a2a1e); const q = part(new THREE.CylinderGeometry(.12, .14, .62, 14), lea, g, .05, .38, -.27); q.rotation.z = -.15; for (const y of [.18, .5]) { const b = part(new THREE.TorusGeometry(.13, .012, 5, 16), leatherMat(0x2a1a10), g, .02 + y * .1, y + .02, -.27); b.rotation.set(Math.PI / 2, 0, -.15); } for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const sh = part(new THREE.CylinderGeometry(.006, .006, .28, 4), M(0x6a5032), g, .1 + Math.cos(a) * .06, .78, -.27 + Math.sin(a) * .06); sh.rotation.z = -.15; const f = part(BOX(.05, .07, .004), M(0xe8e4da), g, .11 + Math.cos(a) * .06, .88, -.27 + Math.sin(a) * .06); f.rotation.y = a; } for (const sd of [-1, 1]) { const st = part(BOX(.04, .55, .015), leatherMat(0x2a1a10), g, sd * .12, .3, sd > 0 ? .2 : -.19); st.rotation.z = sd * .45; } });
   if (cfg.cape) { addCape(m, cfg.cape); if (cfg.bigCape && m.cape) m.cape.forEach((sg, i) => { sg.scale.set(1.06, 1.16, 1.04); }); if (cfg.furCape && m.cape) { const fm = furMat(cfg.cape, 'cape'); for (const sg of m.cape) sg.traverse(o => { if (o.isMesh) { o.material = fm; o.scale.set(1.15, 1.05, 1.15); } }); } }
   return m;
@@ -2888,7 +3070,7 @@ function makeMounted(look, tint, centaur) {
 /* -------- archetypes -------- */
 const ARCH = {
   tiro:        { kind: 'human', name: 'Новобранец', hp: 45, dmg: 9, speed: 2.8, windup: .62, strike: .16, recover: .55, cool: [1.2, 2.2], gold: 10, look: { weapon: 'sword', shield: 'round', helmet: 'band', chest: 'strap', cloth: 0x7a5a3a, crest: 0x6b4a2a, metal: 0x9a8f80, paint: 0x6f5a3a } },
-  retiarius:   { kind: 'human', name: 'Ретиарий', hp: 55, dmg: 11, speed: 3.6, windup: .5, strike: .14, recover: .5, cool: [.9, 1.7], gold: 15, net: true, look: { weapon: 'trident', helmet: 'band', chest: 'skin', cloth: 0x2f4f6f, crest: 0x2f6f8f, metal: 0xb9b2a5, manica: true, pads: true, net: true } },
+  retiarius:   { kind: 'human', name: 'Ретиарий', hp: 55, dmg: 11, speed: 3.6, windup: .5, strike: .14, recover: .5, cool: [.9, 1.7], gold: 15, net: true, look: { weapon: 'trident', helmet: 'band', chest: 'skin', cloth: 0x2f4f6f, crest: 0x2f6f8f, metal: 0xb9b2a5, manica: true, galerus: true, net: true } },
   murmillo:    { kind: 'human', name: 'Мурмиллон', hp: 95, dmg: 15, speed: 2.3, windup: .78, strike: .18, recover: .7, cool: [1.4, 2.4], gold: 20, guard: .55, look: { weapon: 'sword', shield: 'scutum', helmet: 'fish', chest: 'skin', cloth: 0x5a2a20, crest: 0x8a2a1a, metal: 0xb08a4a, paint: 0x6a1e14, manica: true, greaves: true } },
   sagittarius: { kind: 'human', name: 'Лучник', hp: 40, dmg: 10, speed: 3.0, windup: .95, strike: .1, recover: .5, cool: [1.6, 2.6], gold: 15, role: 'archer', look: { bow: true, helmet: 'band', chest: 'strap', cloth: 0x4a5a2a, crest: 0x3a4a1a, metal: 0x8a8070 } },
   dimachaerus: { kind: 'human', name: 'Димахер', hp: 70, dmg: 9, speed: 3.4, windup: .42, strike: .13, recover: .35, cool: [.8, 1.5], gold: 20, combo: .7, look: { weapon: 'sword', weapon2: 'sword', helmet: 'full', chest: 'skin', cloth: 0x3a2a4a, crest: 0x6a3a8a, metal: 0xa0a0a8, greaves: true } },
@@ -2901,7 +3083,7 @@ const ARCH = {
   tiger: { kind: 'beast', name: 'Тигр', hp: 95, dmg: 18, speed: 4.8, windup: .55, strike: .36, recover: .7, cool: [1.2, 2.2], gold: 30, role: 'lunge', bite: 'claw', combo: .5, radius: .7, height: 1.7, look: { L: 1.45, H: .52, W: .58, legLen: .58, color: 0xd9782a, belly: 0xf0e0c8, head: 'cat', stripes: 0x1a120a, ears: 'round', tail: 'long' } },
   bear:  { kind: 'beast', name: 'Медведь', hp: 190, dmg: 22, speed: 3.1, windup: .8, strike: .25, recover: .9, cool: [1.6, 2.8], gold: 40, role: 'swipe', reach: 2.3, radius: .85, height: 2.1, mass: 2.5, look: { L: 1.5, H: .8, W: .85, legLen: .5, color: 0x4a3222, belly: 0x5e4432, head: 'bear', ears: 'round', tail: 'stub', hump: true } },
   elephant: { kind: 'elephant', name: 'Боевой слон', hp: 650, dmg: 30, speed: 2.4, windup: 1.0, strike: .25, recover: 1.0, cool: [2, 3], gold: 120, role: 'elephant', radius: 1.6, height: 4.6, mass: 8, boss: true },
-  rebel: { kind: 'human', name: 'Восставший', hp: 50, dmg: 10, speed: 3.3, windup: .55, strike: .15, recover: .5, cool: [1.0, 1.9], gold: 8, look: { weapon: 'sica', shield: 'parmula', helmet: 'band', chest: 'skin', cloth: 0x5a3020, crest: 0x9a1e12, metal: 0x8a8070, paint: 0x5a3020 } },
+  rebel: { kind: 'human', name: 'Восставший', hp: 50, dmg: 10, speed: 3.3, windup: .55, strike: .15, recover: .5, cool: [1.0, 1.9], gold: 8, look: { weapon: 'sica', shield: 'parmula', helmet: 'band', chest: 'skin', fasciae: true, greaves: true, cloth: 0x5a3020, crest: 0x9a1e12, metal: 0x8a8070, paint: 0x5a3020 } },
   eques: { kind: 'horse', name: 'Эквит', hp: 115, dmg: 16, speed: 7.5, windup: .7, strike: .1, recover: .7, cool: [1.4, 2.4], role: 'cavalry', gold: 30, radius: .95, height: 3.0, mass: 3, look: { rider: { weapon: 'lance', shield: 'round', helmet: 'full', chest: 'armor', cloth: 0x6a2a18, crest: 0x2a3a8a, metal: 0xa09070, paint: 0x2a3a6a }, horse: { color: 0x6b4426, mane: 0x1a120a, barding: 0x2a3a6a } } },
   hippotoxotes: { kind: 'horse', name: 'Конный лучник', hp: 85, dmg: 10, speed: 7, windup: .75, strike: .1, recover: .4, cool: [1.3, 2.1], role: 'horsearcher', gold: 30, radius: .95, height: 3.0, mass: 3, look: { rider: { bow: true, helmet: 'band', chest: 'strap', cloth: 0x6a5a2a, crest: 0x8a6a2a, metal: 0x8a8070 }, horse: { color: 0x9a9088, mane: 0x3a3028 } } },
   spartacus: { kind: 'human', myth: true, name: 'Спартак', epi: 'Вождь восставших — зовёт братьев на помощь', hp: 440, dmg: 16, speed: 3.8, windup: .5, strike: .15, recover: .4, cool: [.6, 1.2], combo: .6, guard: .35, scale: 1.3, boss: true, gold: 120, abil: ['summon'], look: { weapon: 'sica', shield: 'parmula', helmet: 'spartacus', chest: 'muscle', cloth: 0x5a1a10, crest: 0x9a1e12, metal: 0x9a8a6a, paint: 0x6a2a18, greaves: true, manica: true, cape: 0x7a1a10, skin: 0xc08a5a } },
@@ -3016,7 +3198,7 @@ function mergeStatic(obj) {
   obj.updateMatrixWorld(true);
   const groups = new Map();
   obj.traverse(o => {
-    if (!o.isMesh || !o.visible) return;
+    if (!o.isMesh || !o.visible || o.isSkinnedMesh) return;
     const m = o.material, key = (m.userData.uid || '') + m.type + (m.flatShading ? 'f' : 's') + m.color.getHexString() + (m.metalness || 0).toFixed(2) + (m.roughness || 0).toFixed(2) + (m.emissive ? m.emissive.getHexString() : '') + (m.side || 0);
     let g = groups.get(key); if (!g) groups.set(key, g = { mat: m, pos: [], nor: [], uv: [] });
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); geo.applyMatrix4(o.matrixWorld);
@@ -3076,7 +3258,7 @@ const keys = new Set();
 const input = { moveX: 0, moveZ: 0, light: false, heavy: false, dodge: false, block: false, special: false, skill: false, throw: false, bandage: false };
 const G = {
   phase: 'menu', wave: 0, kills: 0, glory: 0, time: 0, phaseT: 0, paused: false,
-  nidSeq: 0, buffs: { berserk: 0, riposte: 0, execute: 0, wall: 0, cry: 0 }, hitstop: 0, slowmo: 0, shake: 0, camYaw: 0, camPitch: 0.32, camDist: 6.5, fpPitch: .08,
+  nidSeq: 0, buffs: { berserk: 0, riposte: 0, execute: 0, wall: 0, cry: 0 }, hitstop: 0, slowmo: 0, shake: 0, camYaw: 0, camPitch: 0.26, camDist: 5.4, fpPitch: .08,
   units: [], projectiles: [], pickups: [], spawnQueue: [], lock: null,
   record: parseInt(store.get('arena-record') || '0', 10) || 0,
   up: {}, gold: 0, pila: 2, bandages: 2, armor: 0, allyMode: 'attack', mod: null, trapsOn: false,
@@ -3132,8 +3314,8 @@ const aliveEnemies = () => G.units.filter(e => e.alive && e.team === 'enemy');
 const aliveAllies = () => G.units.filter(e => e.alive && e.team === 'ally');
 
 /* -------- pose system -------- */
-const POSE_KEYS = ['shRx','shRz','elRx','shLx','shLz','elLx','torY','torX','hipLx','hipRx','knLx','knRx','bodyY','bodyX','headX','headY','bodyZ'];
-function basePose() { return { shRx: -.55, shRz: 0, elRx: -.7, shLx: -.35, shLz: .1, elLx: -.4, torY: 0, torX: .05, hipLx: 0, hipRx: 0, knLx: .15, knRx: .15, bodyY: -.04, bodyX: 0, headX: 0, headY: 0, bodyZ: 0 }; }
+const POSE_KEYS = ['shRx','shRz','elRx','shLx','shLz','elLx','torY','torX','hipLx','hipRx','knLx','knRx','bodyY','bodyX','headX','headY','bodyZ','pelY','hipLz','hipRz','ftLx','ftRx','wrRx','torZ'];
+function basePose() { return { shRx: -.55, shRz: 0, elRx: -.7, shLx: -.35, shLz: .1, elLx: -.4, torY: 0, torX: .05, hipLx: 0, hipRx: 0, knLx: .15, knRx: .15, bodyY: -.04, bodyX: 0, headX: 0, headY: 0, bodyZ: 0, pelY: 0, hipLz: .03, hipRz: -.03, ftLx: 0, ftRx: 0, wrRx: 0, torZ: 0 }; }
 function addFootwork() {
   const heavyK = ['heavy', 'thrustH', 'overhead', 'punchH'], thrustK = ['thrust', 'thrust2', 'thrustH'];
   for (const k in CURVE) {
@@ -3148,6 +3330,12 @@ function addFootwork() {
     if (!C.torX) C.torX = [[0, .05], [tw, -.08], [ti, .28], [1, .05]];
     if (!C.headX) C.headX = [[0, 0], [tw, -.08], [ti, .12], [1, 0]];
     if (!C.bodyZ) C.bodyZ = [[0, 0], [tw, -.05], [ti, .06], [1, 0]];
+    if (C.torY && !C.pelY) C.pelY = C.torY.map(([t, v], i) => [i === 0 || i === C.torY.length - 1 ? t : Math.max(.02, t - .07), v * .55]);
+    if (!C.wrRx && (C.shRx || C.elRx)) C.wrRx = th ? [[0, 0], [tw, -.25], [ti, .1], [1, 0]] : [[0, 0], [tw, -.55], [ti, .38], [Math.min(.95, ti + .15), .2], [1, 0]];
+    if (!C.hipLz) C.hipLz = [[0, .03], [tw, .1], [ti, .14], [1, .03]];
+    if (!C.hipRz) C.hipRz = [[0, -.03], [tw, -.12], [ti, -.08], [1, -.03]];
+    if (!C.ftRx) C.ftRx = [[0, 0], [tw, 0], [ti, .5], [Math.min(.95, ti + .2), .35], [1, 0]];
+    if (C.shRz && !C.torZ) C.torZ = C.shRz.map(([t, v]) => [t, -v * .08]);
   }
 }
 function seg(t, ks) {
@@ -3191,6 +3379,12 @@ function walkPose(pose, f, amt, leg = 0) {
   pose.headX -= (.05 + run * .08) * amt; pose.headY += s * .06 * amt;
   // the weapon arm swings a little with the gait
   pose.shRx += s * .14 * amt; pose.elRx -= Math.abs(s) * .08 * amt;
+  // pelvis turns with the swinging leg while the chest counters; feet roll heel-to-toe; the shield arm bobs
+  pose.pelY += s * (.13 + run * .08) * amt; pose.torZ -= Math.sin(f.walk) * .03 * amt;
+  pose.ftLx += (-.28 * Math.max(0, -c) + .45 * Math.max(0, s) * Math.max(0, c * 1.4 - .2)) * amt;
+  pose.ftRx += (-.28 * Math.max(0, c) + .45 * Math.max(0, -s) * Math.max(0, -c * 1.4 - .2)) * amt;
+  pose.shLx -= s * .08 * amt; pose.elLx -= run * .25 * amt; pose.elRx -= run * .2 * amt;
+  pose.hipLz += .02 * run * amt; pose.hipRz -= .02 * run * amt;
 }
 let _fwDone = false;
 function applyPose(m, pose, cur, dt, rate = 22) {
@@ -3199,11 +3393,14 @@ function applyPose(m, pose, cur, dt, rate = 22) {
   for (const k of POSE_KEYS) cur[k] = cur[k] === undefined ? pose[k] : lerp(cur[k], pose[k], a);
   m.R.sh.rotation.set(cur.shRx, 0, cur.shRz); m.R.el.rotation.x = cur.elRx;
   m.L.sh.rotation.set(cur.shLx, 0, cur.shLz); m.L.el.rotation.x = cur.elLx;
-  m.torso.rotation.set(cur.torX, cur.torY, 0);
-  m.LL.hp.rotation.x = cur.hipLx; m.RL.hp.rotation.x = cur.hipRx;
+  m.hips.rotation.y = cur.pelY || 0;
+  m.torso.rotation.set(cur.torX, cur.torY - (cur.pelY || 0), cur.torZ || 0);
+  m.LL.hp.rotation.x = cur.hipLx; m.RL.hp.rotation.x = cur.hipRx; m.LL.hp.rotation.z = cur.hipLz || 0; m.RL.hp.rotation.z = cur.hipRz || 0;
+  if (m.LL.ank) { m.LL.ank.rotation.x = clamp((cur.ftLx || 0) - (cur.hipLx + cur.knLx + cur.bodyX), -.55, .95); m.RL.ank.rotation.x = clamp((cur.ftRx || 0) - (cur.hipRx + cur.knRx + cur.bodyX), -.55, .95); }
+  if (m.R.hand && !m.twoHanded) m.R.hand.rotation.x = cur.wrRx || 0;
   m.LL.kn.rotation.x = cur.knLx; m.RL.kn.rotation.x = cur.knRx;
   m.hips.position.y = .95 + cur.bodyY; m.body.rotation.x = cur.bodyX;
-  m.head.rotation.x = cur.headX; m.head.rotation.y = cur.headY; m.body.rotation.z = cur.bodyZ;
+  m.head.rotation.x = cur.headX - cur.torX * .45; m.head.rotation.y = cur.headY - cur.torY * .55; m.head.rotation.z = -(cur.torZ || 0); m.body.rotation.z = cur.bodyZ;
   if (m.cape) { const sp = pose.cape || 0, tw = clamp((cur.torY || 0) * 1.2 + (pose.capeTurn || 0), -.5, .5); m.cape.forEach((g, i) => { g.rotation.x = (i ? .1 : .18) + sp * (i ? .25 : .6) + Math.sin(G.time * 3.2 + i * 1.3) * (.04 + sp * .06); g.rotation.z = -tw * (i ? .35 : .2) + Math.sin(G.time * 2.1 + i) * .03 * (1 + sp); }); }
 }
 function lifePose(u, pose, dt, tgtPos, look) {
@@ -3222,7 +3419,7 @@ function lifePose(u, pose, dt, tgtPos, look) {
   if (tgtPos) { const rel = angDiff(u.facing, Math.atan2(tgtPos.x - u.pos.x, tgtPos.z - u.pos.z)); pose.headY = clamp(rel, -.7, .7); }
   if (tgtPos && look && look.weapon && !THRUST.includes(look.weapon) && look.weapon !== 'crossbow' && !(u.fists) && !look.bow) {
     const dG = Math.hypot(tgtPos.x - u.pos.x, tgtPos.z - u.pos.z), gw = clamp((4.5 - dG) / 2, 0, 1) * (1 - Math.min(1, u.moveAmt * .6));
-    if (gw > 0) { pose.shRx += (-1.05 - pose.shRx) * gw; pose.elRx += (-1.25 - pose.elRx) * gw; pose.shRz += (.25 - pose.shRz) * gw; pose.torY += .22 * gw; pose.hipLx += -.22 * gw; pose.hipRx += .18 * gw; pose.knLx += .25 * gw; pose.knRx += .3 * gw; pose.bodyY -= .05 * gw; }
+    if (gw > 0) { pose.shRx += (-1.05 - pose.shRx) * gw; pose.elRx += (-1.25 - pose.elRx) * gw; pose.shRz += (.25 - pose.shRz) * gw; pose.torY += .22 * gw; pose.hipLx += -.22 * gw; pose.hipRx += .18 * gw; pose.knLx += .25 * gw; pose.knRx += .3 * gw; pose.bodyY -= .05 * gw; pose.hipLz += .07 * gw; pose.hipRz -= .07 * gw; pose.pelY += .2 * gw; }
   }
   pose.cape = Math.min(1, u.moveAmt * 1.2); pose.capeTurn = clamp((u.turnRate || 0) * .08, -.4, .4);
   const amt = Math.min(1, u.moveAmt);
@@ -3749,7 +3946,7 @@ function createUnit(key, team, opts = {}) {
   let lookV = a.look;
   if (team === 'enemy' && a.kind === 'human' && !a.boss && !a.myth && !a.fixedLook && !opts.keepLook && a.look) {
     lookV = Object.assign({}, a.look);
-    const HB = { tiro: ['band', 'hk13', 'hk7'], rebel: ['band', 'hk13'], murmillo: ['fish', 'hk12'], dimachaerus: ['full', 'hk16', 'hk5', 'hk7'], sagittarius: ['band', 'hk13', 'hk8'], poisoner: ['hood'] };
+    const HB = { tiro: ['band', 'hk13', 'hk7', 'eques'], rebel: ['band', 'thraex', 'thraex', 'hk13'], murmillo: ['fish', 'hk12', 'fish'], dimachaerus: ['full', 'provocator', 'hk16', 'hk5', 'hoplomachus'], sagittarius: ['band', 'hk13', 'hk8'], poisoner: ['hood'] };
     const pool = HB[key] || (key.startsWith('h_') ? [a.look.helmet, a.look.helmet, 'hk3', 'hk5', 'hk10', 'hk14', 'hk16', 'hk1'] : null);
     if (pool && Math.random() < .7) lookV.helmet = pick(pool);
     if (Math.random() < .75) lookV.skin = pick(SKINS);
@@ -3923,6 +4120,25 @@ function hit(t, dmg, src, o = {}) {
     if (srcUnit && srcUnit.isPlayer) { gainGlory(2); G.hitstop = .04; }
     return false;
   }
+  if (!t.isPlayer && t.a.kind === 'human' && srcUnit && (kind === 'light' || kind === 'heavy') && front && !o.unblockable && !o.ignoreGuard && !t.fists && t.model && t.model.weapon && t.a.look && !t.a.look.bow && t.a.look.weapon !== 'crossbow' && !['windup', 'strike', 'stagger', 'kneel', 'netted', 'dazed', 'dodge'].includes(t.state) && !t.legless) {
+    // a fighter without a raised shield can still catch the blow on his own blade
+    const T = TR_OF(t), base = t.a.parryP !== undefined ? t.a.parryP : t.a.boss ? .3 : t.a.guard ? .12 : .2;
+    const tm = T ? ({ cautious: .1, cunning: .08, coward: .05, furious: -.08, showoff: .04 }[t.trait] || 0) : 0;
+    const pP = Math.max(0, (base + tm) * (kind === 'heavy' ? .55 : 1) - (t.parryStreak || 0) * .14) * (t.blind ? .3 : 1);
+    if (Math.random() < pP) {
+      t.parryStreak = (t.parryStreak || 0) + 1; t.parryT = .38; t.facing = toSrc; t.lastParryT = G.time;
+      const cp = t.pos.clone().lerp(sp, .45).setY(t.height * .66), dv = dirFromTo(t.pos, sp);
+      sfx.clang(); if (sfx.bell && Math.random() < .5) sfx.bell();
+      burst(cp, 'spark', 26, 7.5, 2.5); fxFlash(cp, 1.1, 0xfff2c0); fxStreaks(cp, dv.clone().negate().setY(.3), 10, 0xffd27a, .6); fxShock(cp, .7, 0xffe8b0);
+      floatText(cp.clone().setY(t.height + .25), kind === 'heavy' ? 'парировал!' : 'отбил клинком', 'block');
+      t.vel.addScaledVector(dirFromTo(sp, t.pos), kind === 'heavy' ? 3 : 1.6);
+      if (srcUnit.isPlayer) { G.hitstop = .06; G.shake = Math.max(G.shake, .1); if (player.state === 'attack' && kind === 'heavy') { player.state = 'stagger'; player.t = 0; player.stunT = .25; player.combo = 0; player.queued = null; } }
+      else if (srcUnit.state === 'strike' && srcUnit.a && srcUnit.a.kind === 'human') { srcUnit.state = 'recover'; srcUnit.t = -.2; clearGlow(srcUnit); }
+      if (srcUnit.alive && Math.random() < (T && t.trait === 'cunning' ? .55 : .35)) { t.state = 'windup'; t.action = 'melee'; t.t = 0; t.windDur = .24; t.hitSet.clear(); t.comboLeft = 0; }
+      return false;
+    }
+  }
+  if (!t.isPlayer && (G.time - (t.lastParryT || -9)) > 2.5) t.parryStreak = 0;
   if (!t.isPlayer) t.guardStreak = 0;
   if (kind === 'net') { entangle(t, o.dur || 3); return true; }
   if (t.a && t.a.tactician && kind !== 'net') { t.tacHits = (t.tacHits || 0) + 1; }
@@ -4204,7 +4420,7 @@ function cutRedShader(sh) {
 function makeHalf(srcRoot, plane, pivot) {
   const container = new THREE.Group(); container.position.copy(pivot);
   const inner = new THREE.Group(); inner.position.copy(pivot).multiplyScalar(-1); container.add(inner);
-  const clone = srcRoot.clone(true); clone.visible = true; inner.add(clone);
+  const clone = srcRoot.clone(true); clone.visible = true; inner.add(clone); rebindSkinned(srcRoot, clone);
   const pl = plane.clone(), map = new Map();
   clone.traverse(o => {
     if (!o.isMesh) return;
@@ -4835,7 +5051,8 @@ function animateHuman(u, dt) {
   if (st === 'charge') { pose.torX = .7; pose.headX = .4; pose.shRx = .3; pose.shLx = .3; }
   if (st === 'dazed') { pose.torX = -.2; pose.headX = Math.sin(G.time * 3) * .4; pose.shRx = .1; pose.shLx = .1; pose.bodyY = -.15; }
   if (st === 'taunt') { pose.shRx = -2.9 + Math.sin(G.time * 7) * .15; pose.shLx = -2.6; pose.elRx = -.1; }
-  applyPose(m, pose, u.pose, dt, st === 'strike' ? 34 : st === 'windup' ? 18 : 14);
+  if (u.parryT > 0) { const k = Math.min(1, u.parryT / .1); u.parryT -= dt; pose.shRx = lerp(pose.shRx, -1.85, k); pose.elRx = lerp(pose.elRx, -.85, k); pose.shRz = lerp(pose.shRz, .75, k); pose.wrRx = -1.1 * k; pose.torY = lerp(pose.torY, .35, k); pose.pelY = .15 * k; pose.bodyY -= .06 * k; pose.knLx += .2 * k; pose.knRx += .25 * k; }
+  applyPose(m, pose, u.pose, dt, st === 'strike' ? 34 : st === 'windup' ? 18 : u.parryT > 0 ? 40 : 14);
   if (look.shield && !u.shieldLost) orientShield(m);
   updateFace(u, dt);
   const atkOn = st === 'strike' || st === 'dash' || (st === 'windup' && u.t > u.windDur * .85 && u.action === 'melee');
@@ -5027,7 +5244,7 @@ function injure(t, wk, kind, src, zone) {
       stick(m.head, new THREE.CircleGeometry(.03, 10), Math.random() < .6 ? M2.bruise : M2.bruise2, s.p, s.n, rand(0, 3)).scale.set(1, .75, 1); t.injN++;
       if (kind === 'heavy' && Math.random() < .6) { const s3 = loftSurf(HEAD_L, tt, Math.max(.06, yy - .04), .005); stick(m.head, new THREE.CircleGeometry(.007, 8).scale(1, 5, 1), M2.blood, s3.p, s3.n); }
       if (!t.noseBroken && Math.random() < .4) { t.noseBroken = true; for (const sd of [-1, 1]) { const n0 = loftSurf(HEAD_L, sd * .07, .157, .007); stick(m.head, new THREE.CircleGeometry(.004, 6).scale(1, 3.2, 1), M2.blood, n0.p, n0.n); } burst(t.pos.clone().setY(t.height * .86).addScaledVector(new V3(Math.sin(t.facing), 0, Math.cos(t.facing)), .12), 'blood', 8, 2, .5); if (t.isPlayer || Math.random() < .5) floatText(t.pos.clone().setY(t.height + .3), 'разбит нос', 'hurt'); }
-      if (!t.teethLost && Math.random() < .16) { t.teethLost = true; const f = m.face; if (f.userData.brow) f.material = faceAtlas(f.userData.brow, f.userData.iris, true); for (let i = 0; i < 2; i++) burst(t.pos.clone().setY(t.height * .84), 'star', 1, 3, 1); floatText(t.pos.clone().setY(t.height + .45), 'выбит зуб', 'crit'); }
+      if (!t.teethLost && Math.random() < .16) { t.teethLost = true; const f = m.face; if (f.userData.brow) f.material = faceAtlas(f.userData.brow, f.userData.iris, true, !!t.bloodyFace); for (let i = 0; i < 2; i++) burst(t.pos.clone().setY(t.height * .84), 'star', 1, 3, 1); floatText(t.pos.clone().setY(t.height + .45), 'выбит зуб', 'crit'); }
     } else { stick(m.head, new THREE.CircleGeometry(.032, 12).scale(1, .12, 1), M2.cut, s.p, s.n, rand(-.6, .6)); const s2 = loftSurf(HEAD_L, tt, Math.max(.06, yy - .045), .005); stick(m.head, new THREE.CircleGeometry(.008, 8).scale(1, 5, 1), M2.blood, s2.p, s2.n); t.injN++; }
     return;
   }
@@ -5047,7 +5264,7 @@ function injure(t, wk, kind, src, zone) {
   }
   // body parts that are bare skin get bruises or cuts
   let g = null, pos = null, nrm = null;
-  if (torso && m.torsoBox && m.torsoBox.visible && !m.armored && m.torsoBox.material === (m.R.upper && m.R.upper.material)) { const L = [loftLv(.0, .215, .15, .14, 2.6), loftLv(.16, .228, .162, .146, 2.6), loftLv(.32, .244, .172, .15, 2.6), loftLv(.46, .248, .166, .148, 2.6), loftLv(.54, .218, .142, .132, 2.6)]; const s = loftSurf(L, rand(-1.4, 1.4) + (Math.random() < .3 ? Math.PI : 0), rand(.08, .48), .02); g = m.torso; pos = s.p; nrm = s.n; }
+  if (torso && m.torsoBox && m.torsoBox.visible && !m.armored && m.torsoBox.material === m.skinMat) { const L = [loftLv(.0, .215, .15, .14, 2.6), loftLv(.16, .228, .162, .146, 2.6), loftLv(.32, .244, .172, .15, 2.6), loftLv(.46, .248, .166, .148, 2.6), loftLv(.54, .218, .142, .132, 2.6)]; const s = loftSurf(L, rand(-1.4, 1.4) + (Math.random() < .3 ? Math.PI : 0), rand(.08, .48), .02); g = m.torso; pos = s.p; nrm = s.n; }
   else if (arm) { const A = Math.random() < .5 ? m.R : m.L; if (A.upper && A.upper.visible) { const a = rand(0, TAU); g = A.sh; pos = new V3(Math.sin(a) * .075, rand(-.28, -.08), Math.cos(a) * .075); nrm = new V3(Math.sin(a), 0, Math.cos(a)); } }
   else { const Lg = Math.random() < .5 ? m.LL : m.RL; if (Lg.thigh && Lg.thigh.visible) { const a = rand(-1.5, 1.5); g = Lg.hp; pos = new V3(Math.sin(a) * .088, rand(-.35, -.08), Math.cos(a) * .088); nrm = new V3(Math.sin(a), 0, Math.cos(a)); } }
   if (!g) return;
@@ -5219,13 +5436,23 @@ function initRag(u, src, kind) {
   if (away.lengthSq() < 1e-4) away.set(0, 0, -1); away.normalize().applyAxisAngle(new V3(0, 1, 0), rand(-.55, .55));
   const f = u.facing || 0, fwd = new V3(Math.sin(f), 0, Math.cos(f)), right = new V3(Math.cos(f), 0, -Math.sin(f));
   const heavy = ['heavy', 'special', 'charge', 'stomp', 'pilum', 'bash'].includes(kind);
-  const r = Math.random(); let mode = heavy ? (r < .75 ? 'topple' : 'spin') : r < .45 ? 'topple' : r < .8 ? 'knees' : 'spin';
+  const r = Math.random(), zone = u.lastZone; let mode = heavy ? (r < .75 ? 'topple' : 'spin') : r < .45 ? 'topple' : r < .8 ? 'knees' : 'spin';
+  // how a fighter dies depends on where the last blow landed
+  if (!heavy || Math.random() < .45) {
+    if (zone === 'head') mode = r < .65 ? 'drop' : 'topple';
+    else if (zone === 'torso') mode = r < .38 ? 'clutch' : r < .66 ? 'stumble' : mode;
+    else if (zone === 'legs') mode = r < .55 ? 'knees' : 'stumble';
+    else if (zone === 'arms') mode = r < .5 ? 'stumble' : mode;
+  }
   if (kind === 'arrow' && u.lastHitDir) { away.copy(u.lastHitDir).setY(0).normalize(); mode = 'arrow'; }
   let lz = away.dot(fwd), lx = away.dot(right);
-  if (mode === 'knees') { const s = Math.random() < .6 ? 1 : -1; lz = .75; lx = s * rand(.2, .7); }
+  if (mode === 'knees' || mode === 'clutch') { const s = Math.random() < .6 ? 1 : -1; lz = mode === 'clutch' ? .85 : .75; lx = s * rand(.2, .7); }
+  if (mode === 'drop') { lz = Math.random() < .6 ? rand(.5, 1) : rand(-1, -.5); lx = rand(-.6, .6); }
   const L = Math.hypot(lx, lz) || 1;
-  u.rag = { mode, lx: lx / L, lz: lz / L, th: 0, w: mode === 'topple' ? (heavy ? rand(2.2, 3.2) : rand(1.0, 1.8)) : mode === 'arrow' ? rand(1.6, 2.2) : .2, slide: away.clone().multiplyScalar(mode === 'arrow' ? rand(2.2, 3.2) : heavy ? rand(3, 5) : rand(.6, 1.6)), t: 0, bounces: 0, landed: false,
-    spin: (Math.random() < .5 ? -1 : 1) * rand(3, 6), armR: rand(-.6, .6), armL: rand(-.6, .6), legR: rand(0, 1), headY: rand(-.6, .6), crouch: 0 };
+  const w0 = mode === 'topple' ? (heavy ? rand(2.2, 3.2) : rand(1.0, 1.8)) : mode === 'arrow' ? rand(1.6, 2.2) : mode === 'stumble' ? rand(.9, 1.4) : mode === 'drop' ? rand(.3, .6) : .2;
+  u.rag = { mode, lx: lx / L, lz: lz / L, th: 0, w: w0, slide: away.clone().multiplyScalar(mode === 'arrow' ? rand(2.2, 3.2) : heavy ? rand(3, 5) : mode === 'stumble' ? rand(1.2, 1.8) : rand(.6, 1.6)), t: 0, bounces: 0, landed: false, lt: 0,
+    spin: (Math.random() < .5 ? -1 : 1) * rand(3, 6), armR: rand(-.6, .6), armL: rand(-.6, .6), legR: rand(0, 1), headY: rand(-.6, .6), crouch: 0,
+    hand: Math.random() < .55 ? 'R' : 'L', seed: rand(0, 9), reach: Math.random() < .45, agony: mode === 'drop' ? .3 : rand(.7, 1), pooled: false };
 }
 function animateRagHuman(u, dt) {
   const m = u.model, R = u.rag; R.t += dt;
@@ -5233,6 +5460,9 @@ function animateRagHuman(u, dt) {
   // phase 1: collapse / stagger before the fall
   let pre = false;
   if (R.mode === 'knees' && R.t < .5) { pre = true; R.crouch = Math.min(1, R.t / .42); }
+  if (R.mode === 'drop' && R.t < .2) { pre = true; R.crouch = Math.min(1, R.t / .16); }
+  if (R.mode === 'clutch' && R.t < 1.45) { pre = true; if (R.t < .8) u.pos.addScaledVector(R.slide, dt * .32); R.crouch = clamp((R.t - .75) / .55, 0, 1); }
+  if (R.mode === 'stumble' && R.t < .7) { pre = true; u.pos.addScaledVector(R.slide, dt * .85); }
   if (R.mode === 'spin' && R.t < .45) { pre = true; u.facing += R.spin * dt * (1 - R.t / .45); }
   if (R.mode === 'arrow' && R.t < .28) { pre = true; u.pos.addScaledVector(R.slide, dt * .5); R.th = Math.sin(R.t / .28 * Math.PI) * .22; }
   if (!pre && !R.landed) {
@@ -5243,24 +5473,44 @@ function animateRagHuman(u, dt) {
       if (R.w > 1.4 && R.bounces < 3) R.w = -R.w * .24; else { R.landed = true; R.w = 0; }
     }
   }
+  if (R.landed) {
+    R.lt += dt;
+    // blood seeps out under the body
+    if (!R.pooled && R.lt > .6 && (u.lastHitKind !== 'bash' && u.lastHitKind !== 'stomp')) { R.pooled = true; const fd = new V3(Math.sin(u.facing) * R.lz + Math.cos(u.facing) * R.lx, 0, Math.cos(u.facing) * R.lz - Math.sin(u.facing) * R.lx); addPool(u.pos.clone().addScaledVector(fd, .85), 1.1 + Math.random() * .5); }
+  }
   if (!R.landed || R.slide.lengthSq() > .001) { u.pos.addScaledVector(R.slide, dt); R.slide.multiplyScalar(Math.exp(-(R.landed ? 6 : 2.2) * dt)); const rr = Math.hypot(u.pos.x, u.pos.z); if (rr > ARENA_R - .6) { u.pos.x *= (ARENA_R - .6) / rr; u.pos.z *= (ARENA_R - .6) / rr; R.slide.set(0, 0, 0); } }
-  const th = R.th, c = R.mode === 'knees' ? R.crouch * (1 - Math.min(1, th / 1.5)) : 0;
-  m.body.rotation.x = th * R.lz + (R.mode === 'knees' ? .25 * R.crouch : 0); m.body.rotation.z = -th * R.lx; m.body.rotation.y = 0;
+  const th = R.th, crouchy = R.mode === 'knees' || R.mode === 'drop' || R.mode === 'clutch', c = crouchy ? R.crouch * (1 - Math.min(1, th / 1.5)) : 0;
+  const hunch = R.mode === 'clutch' ? .5 : R.mode === 'knees' ? .25 : .08;
+  let sway = 0; if (R.mode === 'clutch' && pre) sway = Math.sin(R.t * 5.5) * .09 * (1 - R.crouch * .5);
+  m.body.rotation.x = th * R.lz + hunch * R.crouch; m.body.rotation.z = -th * R.lx + sway; m.body.rotation.y = 0;
   m.body.position.set(0, Math.sin(th) * .13 - c * .42, 0);
+  // agony after landing: a leg kicks, the chest heaves, a hand reaches out and drops, then stillness
+  const ag = R.landed ? Math.max(0, 1 - R.lt / 2.8) * R.agony : 0;
+  const twitch = ag * Math.pow(Math.max(0, Math.sin(R.lt * 8.5 + R.seed)), 8) * .55, heave = ag * Math.sin(R.lt * 4.6) * .05;
+  const reachUp = R.landed && R.reach && R.lt < 1.6 ? Math.sin(Math.min(1, R.lt / 1.6) * Math.PI) : 0;
   // limbs: inertia while falling, limp splay on the ground
-  const falling = !R.landed, wv = R.w;
-  const clutch = R.mode === 'arrow' && R.t < .6;
-  const sR = clutch ? { x: -1.2, z: .5 } : falling ? { x: -.4 - wv * .5 * R.lz + R.armR, z: -.4 - wv * .3 } : { x: R.lz > 0 ? -2.6 + R.armR : -.3 + R.armR, z: -1.1 - Math.abs(R.armR) };
-  const sL = falling ? { x: -.4 - wv * .5 * R.lz + R.armL, z: .4 + wv * .3 } : { x: R.lz > 0 ? -2.6 + R.armL : -.3 + R.armL, z: 1.1 + Math.abs(R.armL) };
-  m.R.sh.rotation.x = lerp(m.R.sh.rotation.x, sR.x, k(falling ? 5 : 3)); m.R.sh.rotation.z = lerp(m.R.sh.rotation.z, sR.z, k(falling ? 5 : 3));
-  m.L.sh.rotation.x = lerp(m.L.sh.rotation.x, sL.x, k(falling ? 5 : 3)); m.L.sh.rotation.z = lerp(m.L.sh.rotation.z, sL.z, k(falling ? 5 : 3));
-  m.R.el.rotation.x = lerp(m.R.el.rotation.x, clutch ? -2.0 : falling ? -.6 : -.25 - R.legR * .5, k(clutch ? 12 : 4)); m.L.el.rotation.x = lerp(m.L.el.rotation.x, falling ? -.5 : -.15, k(4));
-  const knee = c > 0 ? 2.1 * c : falling ? .5 : .15 + R.legR * .9;
-  m.LL.hp.rotation.x = lerp(m.LL.hp.rotation.x, c > 0 ? -1.1 * c : falling ? -.35 : -.1 - R.legR * .6, k(6)); m.LL.kn.rotation.x = lerp(m.LL.kn.rotation.x, knee, k(6));
-  m.RL.hp.rotation.x = lerp(m.RL.hp.rotation.x, c > 0 ? -1.0 * c : falling ? .2 : .05, k(6)); m.RL.kn.rotation.x = lerp(m.RL.kn.rotation.x, c > 0 ? 2.0 * c : falling ? .3 : .1, k(6));
+  const falling = !R.landed, wv = R.w, limp = R.mode === 'drop';
+  const clutch = (R.mode === 'arrow' && R.t < .6) || (R.mode === 'clutch' && (!R.landed || R.lt < 2.2));
+  const stumble = R.mode === 'stumble' && pre, sp = R.t * 13 + R.seed;
+  let sR = falling ? (limp ? { x: .05, z: -.2 } : stumble ? { x: -.9 + Math.sin(sp) * .5, z: -1.1 } : { x: -.4 - wv * .5 * R.lz + R.armR, z: -.4 - wv * .3 }) : { x: R.lz > 0 ? -2.6 + R.armR : -.3 + R.armR, z: -1.1 - Math.abs(R.armR) };
+  let sL = falling ? (limp ? { x: .05, z: .2 } : stumble ? { x: -.9 - Math.sin(sp) * .5, z: 1.1 } : { x: -.4 - wv * .5 * R.lz + R.armL, z: .4 + wv * .3 }) : { x: R.lz > 0 ? -2.6 + R.armL : -.3 + R.armL, z: 1.1 + Math.abs(R.armL) };
+  let elR = falling ? (limp ? -.15 : -.6) : -.25 - R.legR * .5, elL = falling ? (limp ? -.1 : -.5) : -.15;
+  if (clutch) { if (R.hand === 'R' || R.mode === 'arrow') { sR = { x: -.75, z: .5 }; elR = -2.05; } else { sL = { x: -.75, z: -.5 }; elL = -2.05; } }
+  if (reachUp > 0) { const o = R.hand === 'R' ? sL : sR; o.x += (-1.5 - o.x) * reachUp; if (R.hand === 'R') elL = -.3; else elR = -.3; }
+  const ar = limp ? 14 : falling ? 5 : 3;
+  m.R.sh.rotation.x = lerp(m.R.sh.rotation.x, sR.x, k(ar)); m.R.sh.rotation.z = lerp(m.R.sh.rotation.z, sR.z, k(ar));
+  m.L.sh.rotation.x = lerp(m.L.sh.rotation.x, sL.x, k(ar)); m.L.sh.rotation.z = lerp(m.L.sh.rotation.z, sL.z, k(ar));
+  m.R.el.rotation.x = lerp(m.R.el.rotation.x, elR, k(clutch ? 9 : 4)); m.L.el.rotation.x = lerp(m.L.el.rotation.x, elL, k(clutch ? 9 : 4));
+  const knee = c > 0 ? 2.1 * c : stumble ? .35 + Math.max(0, Math.sin(sp)) * .7 : falling ? (limp ? .9 : .5) : .15 + R.legR * .9;
+  m.LL.hp.rotation.x = lerp(m.LL.hp.rotation.x, c > 0 ? -1.1 * c : stumble ? Math.sin(sp) * .55 : falling ? -.35 : -.1 - R.legR * .6, k(6)); m.LL.kn.rotation.x = lerp(m.LL.kn.rotation.x, knee, k(6));
+  m.RL.hp.rotation.x = lerp(m.RL.hp.rotation.x, c > 0 ? -1.0 * c : stumble ? -Math.sin(sp) * .55 : falling ? .2 : .05 - twitch * .6, k(6)); m.RL.kn.rotation.x = lerp(m.RL.kn.rotation.x, c > 0 ? 2.0 * c : stumble ? .35 + Math.max(0, -Math.sin(sp)) * .7 : falling ? .3 : .1 + twitch * 1.6, k(twitch > .05 ? 18 : 6));
   m.LL.hp.rotation.z = lerp(m.LL.hp.rotation.z, R.landed ? .18 : 0, k(3)); m.RL.hp.rotation.z = lerp(m.RL.hp.rotation.z, R.landed ? -.15 : 0, k(3));
-  if (m.torso) { m.torso.rotation.y = lerp(m.torso.rotation.y, R.landed ? R.headY * .3 : 0, k(3)); m.torso.rotation.x = lerp(m.torso.rotation.x, falling ? -R.w * .06 : 0, k(4)); }
-  if (m.head) { m.head.rotation.y = lerp(m.head.rotation.y, R.landed ? R.headY : 0, k(3)); m.head.rotation.x = lerp(m.head.rotation.x, R.landed ? (R.lz > 0 ? .25 : -.35) : -R.w * .1, k(4)); }
+  if (m.LL.ank) { m.LL.ank.rotation.x = lerp(m.LL.ank.rotation.x, R.landed ? .7 : .2, k(3)); m.RL.ank.rotation.x = lerp(m.RL.ank.rotation.x, R.landed ? .6 : .2, k(3)); }
+  if (m.hips) m.hips.rotation.y = lerp(m.hips.rotation.y, 0, k(4));
+  if (m.torso) { m.torso.rotation.y = lerp(m.torso.rotation.y, R.landed ? R.headY * .3 : 0, k(3)); m.torso.rotation.x = lerp(m.torso.rotation.x, (falling ? -R.w * .06 : 0) + (R.mode === 'clutch' && pre ? .35 * (1 - R.crouch * .4) : 0) + heave, k(4)); m.torso.rotation.z = lerp(m.torso.rotation.z, 0, k(4)); }
+  if (m.head) { m.head.rotation.y = lerp(m.head.rotation.y, R.landed ? R.headY * (1 - ag * .5) : 0, k(limp ? 10 : 3)); m.head.rotation.x = lerp(m.head.rotation.x, R.landed ? (R.lz > 0 ? .25 : -.35) : limp ? .5 : -R.w * .1, k(limp ? 10 : 4)); }
+  // last breaths
+  if (R.landed && R.lt < 2.2 && Math.random() < dt * 2.2 * R.agony && m.head && flatDist(u.pos, camera.position) < 16) burst(m.head.localToWorld(_mouthV.set(0, .135, .16)), Math.random() < .4 ? 'blood' : 'breath', 1, .3, .1);
   m.root.rotation.y = u.facing;
 }
 function animateDeath(u, dt) {
@@ -5901,10 +6151,12 @@ function updateCamera(dt) {
   const off = new V3(Math.sin(G.camYaw) * cp, sp, Math.cos(G.camYaw) * cp);
   for (let i = 0; i < 8; i++) { const px = camTarget.x + off.x * dist, pz = camTarget.z + off.z * dist; if (Math.hypot(px, pz) < WALL_R - .6) break; dist *= .85; }
   camera.position.copy(camTarget).addScaledVector(off, dist);
+  const shK = clamp((dist - 2) / 6, .3, 1) * (G.execCam > 0 ? .3 : 1), shR = _right.set(Math.cos(G.camYaw), 0, -Math.sin(G.camYaw)); G.camShoulder = lerp(G.camShoulder || 0, .55 * shK, 1 - Math.exp(-5 * dt));
+  camera.position.addScaledVector(shR, G.camShoulder);
   if (G.shake > 0) { camera.position.x += rand(-1, 1) * G.shake * .3; camera.position.y += rand(-1, 1) * G.shake * .3; G.shake = Math.max(0, G.shake - dt * 1.8); }
   if (!Number.isFinite(camera.position.x + camera.position.y + camera.position.z)) { camTarget.set(player.pos.x || 0, 1.5, player.pos.z || 0); camera.position.set(camTarget.x, 5, camTarget.z + 6); }
   if (!Number.isFinite(G.camYaw)) G.camYaw = 0;
-  camera.lookAt(camTarget.x, camTarget.y + .3, camTarget.z);
+  camera.lookAt(camTarget.x + _right.x * G.camShoulder, camTarget.y + .3, camTarget.z + _right.z * G.camShoulder);
 }
 function toggleLock() {
   if (G.lock) { G.lock = null; return; }
@@ -6807,6 +7059,10 @@ const ARMORY = {
     { id: 'spartacus', name: 'Фракийский шлем', desc: 'Поля, решётка забрала и грифон на гребне.', price: 190, armor: .09, bonus: 'stam' },
     { id: 'achilles', name: 'Коринфский шлем', desc: 'Y-образный вырез лица и высокий конский гребень.', price: 220, armor: .1, bonus: 'parry' },
     { id: 'champion', name: 'Шлем чемпиона', desc: 'Позолоченный шлем с рогами и пышным плюмажем.', price: 300, armor: .11, bonus: 'glory' },
+    { id: 'thraex', name: 'Шлем фракийца с грифоном', desc: 'Поля, сплошная решётка забрала, голова грифона на гребне и перья по бокам.', price: 230, armor: .1, bonus: 'stam' },
+    { id: 'hoplomachus', name: 'Шлем гопломаха', desc: 'Поля и решётка, высокий конский плюмаж и два пера.', price: 210, armor: .095, bonus: 'glory' },
+    { id: 'provocator', name: 'Шлем провокатора', desc: 'Забрало с двумя круглыми решётками и назатыльник.', price: 240, armor: .105, bonus: 'hp' },
+    { id: 'eques', name: 'Шлем эквита', desc: 'Круглый шлем с узкими полями, глазные решётки и перья.', price: 160, armor: .09, bonus: 'parry' },
   ],
   armors: [
     { id: 'a_leather', name: 'Кожаный панцирь', desc: 'Лёгкая варёная кожа, ремни и пряжки.', price: 80, armor: .05, speed: 1, look: { armorType: 'leather', chest: 'strap', pteruges: true } },
@@ -6826,6 +7082,11 @@ const ARMORY = {
     { id: 'a_crimson', name: 'Багровые латы', desc: 'Тёмная сталь под красным сюрко, рваный плащ.', price: 520, armor: .2, speed: .93, look: { armorType: 'plate', armorMetal: 0x2e2a2c, chest: 'tabard', cloth: 0x9a1a14, cape: 0x8a1410 } },
     { id: 'a_emerald', name: 'Изумрудные латы', desc: 'Зелёная сталь с гравировкой и медными розетками.', price: 580, armor: .21, speed: .93, look: { armorType: 'plate', armorMetal: 0x3e7a52, engrave: true, rondels: true, cape: 0x1e2a22, chest: 'skin' } },
     { id: 'a_gothic', name: 'Готические латы', desc: 'Рифлёная сталь с золотой гравировкой — вершина кузнечного дела.', price: 700, armor: .24, speed: .93, look: { armorType: 'plate', armorMetal: 0xb4b8c0, engrave: true, rondels: true, chest: 'skin' } },
+    { id: 'a_murm', name: 'Снаряжение мурмиллона', desc: 'Бронзовый балтеус, маника, поножи и сублигакулум цвета вина.', price: 110, armor: .06, speed: 1, look: { armorType: 'limbs', chest: 'skin', manica: true, greaves: true, cloth: 0x7a1a14 } },
+    { id: 'a_thraex', name: 'Снаряжение фракийца', desc: 'Стёганые обмотки на бёдрах, высокие поножи и маника.', price: 150, armor: .07, speed: 1, look: { armorType: 'limbs', chest: 'skin', manica: true, greaves: true, fasciae: true, cloth: 0x2a3a6a } },
+    { id: 'a_provoc', name: 'Снаряжение провокатора', desc: 'Бронзовый нагрудник-кардиофилакс на ремнях, маника и поножи.', price: 190, armor: .09, speed: .99, look: { armorType: 'limbs', chest: 'skin', cardio: true, manica: true, greaves: true, cloth: 0x5a4a2a } },
+    { id: 'a_retiar', name: 'Снаряжение ретиария', desc: 'Галерус на левом плече и маника — лёгкость и скорость.', price: 90, armor: .04, speed: 1.03, look: { armorType: 'limbs', chest: 'skin', manica: true, galerus: true, cloth: 0x2f4f6f } },
+    { id: 'a_hoplo', name: 'Снаряжение гопломаха', desc: 'Стёганые обмотки, поножи, маника и бронзовый нагрудник.', price: 210, armor: .09, speed: .99, look: { armorType: 'limbs', chest: 'skin', manica: true, greaves: true, fasciae: 0xd8c8a0, cardio: true, cloth: 0x8c1f14 } },
     { id: 'a_roman', name: 'Наряд гладиатора', desc: 'Кожаная перевязь, маника на руку и бронзовые поножи — классика арены.', price: 70, armor: .05, speed: 1, look: { armorType: 'limbs', chest: 'strap', manica: true, greaves: true, cloth: 0x8c1f14 } },
   ],
   weapons: [
@@ -7057,7 +7318,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__arena = { applyMap, setMap: k => { MAP = k; applyMap(); }, HORSEMEN, makeMounted, CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
+window.__arena = { faceAtlas, initRag, animateRagHuman, walkPose, applyPose, basePose, CURVE, applyCurve, applyMap, setMap: k => { MAP = k; applyMap(); }, HORSEMEN, makeMounted, CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
   jumpToWave(n) { G.wave = n - 1; for (const u of G.units) if (u.team === 'enemy') { u.alive = false; u.removed = true; scene.remove(u.model.root); u.tag && u.tag.remove(); } G.units = G.units.filter(u => !u.removed); startWave(); } };
 })();
 </script>
