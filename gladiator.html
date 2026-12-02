@@ -534,7 +534,7 @@ sun.position.set(-30, 34, 18);
 sun.castShadow = true;
 sun.shadow.mapSize.set(isTouch ? 1024 : 3072, isTouch ? 1024 : 3072);
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
-sun.shadow.bias = -0.0005;
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = .02;
 scene.add(sun);
 
 /* -------- time of day presets -------- */
@@ -1077,7 +1077,7 @@ function buildWeapon(kind, metal, wood, glowMat) {
   const ring = (r, t, z, mat) => part(new THREE.TorusGeometry(r, t, 4, 10), mat, g, 0, 0, z);
   const wrap = (z0, z1, r, mat) => { part(CYL(r, r, z1 - z0, 8), mat, g, 0, 0, (z0 + z1) / 2).rotation.x = X; for (let z = z0 + .02; z < z1 - .01; z += .03) ring(r, .006, z, mat === leatherM ? M(0x241408) : leatherM); };
   const quillon = (len, r, z, mat, droop = 0) => { for (const sd of [-1, 1]) { const q = part(new THREE.CylinderGeometry(r * .7, r, len, 6), mat, g, sd * len / 2, 0, z + droop * .5); q.rotation.z = Math.PI / 2; q.rotation.y = -sd * droop * 2; part(new THREE.SphereGeometry(r * 1.25, 6, 5), mat, g, sd * len, 0, z + droop); } part(BOX(r * 2.6, r * 2.4, r * 3.2), mat, g, 0, 0, z); };
-  const DETAILED = ['scythe', 'scales', 'flamesword', 'sword', 'longsword', 'greatsword', 'darksword', 'katana', 'rapier', 'sica', 'dagger', 'axe', 'mace', 'goldsword', 'waraxe', 'polehammer'];
+  const DETAILED = ['spear', 'scythe', 'scales', 'flamesword', 'sword', 'longsword', 'greatsword', 'darksword', 'katana', 'rapier', 'sica', 'dagger', 'axe', 'mace', 'goldsword', 'waraxe', 'polehammer'];
   if (DETAILED.includes(kind)) {
     // forged look: scratched steel with studio reflections, like the catalog helmets
     const bladeM = glowMat.onBeforeCompile && glowMat.userData.steel ? glowMat : glowMat;
@@ -1183,6 +1183,15 @@ function buildWeapon(kind, metal, wood, glowMat) {
       for (let i = 0; i < 7; i++) { const s3 = new THREE.Shape(); s3.moveTo(0, 0); s3.lineTo(.07, .02); s3.quadraticCurveTo(.1, .1, .05, .2); s3.lineTo(0, .2); const fg = new THREE.ExtrudeGeometry(s3, { depth: .01, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 1, curveSegments: 5 }); fg.translate(0, 0, -.005); fg.rotateX(X); const f = part(fg, glowMat, g, 0, 0, .56); f.rotation.z = i / 7 * TAU; }
       latheZ([[0, 0], [.03, .01], [.045, .05], [.02, .08], [0, .085]], stl, .74, 14);
       ud.reach = 2.0; ud.blunt = true; ud.base.position.z = .3; ud.tip.position.z = .72;
+    } else if (kind === 'spear') {
+      latheZ([[0, 0], [.024, 0], [.026, 1.2], [.024, 2.3], [0, 2.3]], wood, -.55, 10);
+      helix(.15, .55, .027, 9, gripM, .004);
+      latheZ([[0, 0], [.03, 0], [.034, .02], [.024, .14], [0, .16]], stl, -.66, 10);
+      latheZ([[.03, 0], [.034, .04], [.028, .16], [.022, .2], [0, .2]], stl, 1.7, 12);
+      for (const sd of [-1, 1]) part(BOX(.008, .014, .26), stl, g, 0, sd * .027, 1.62);
+      part(bladeGeo(.42, .09, .022, .16, { leaf: .18, taper: .6 }), glowMat, g, 0, 0, 1.88);
+      fuller(1.92, 2.18, .01, .022);
+      ud.reach = 2.9; ud.thrust = true; ud.base.position.z = 1.1; ud.tip.position.z = 2.3;
     } else if (kind === 'scythe') { // long snath with a pale crescent blade
       latheZ([[0, 0], [.026, 0], [.024, 1.0], [.028, 2.0], [0, 2.0]], M(0x2a2220, { flatShading: false }), -.6, 8);
       for (const z of [-.2, .5]) latheZ([[.035, 0], [.035, .05], [0, .05]], stl, z, 8);
@@ -1453,7 +1462,7 @@ function capeMat(color) {
 }
 function addCape(m, color) {
   if (m.cape) return;
-  const mat = capeMat(color);
+  const mat = fabricMat(color);
   const root = new THREE.Group(); root.position.set(0, .55, -.16); m.torso.add(root);
   const segs = []; let parent = root;
   for (let i = 0; i < 3; i++) {
@@ -1513,16 +1522,18 @@ function steelTextures() {
   const bump = new THREE.CanvasTexture(s); bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
   // studio matcap for dark polished steel
   const m = cv(256, 256), y = m.getContext('2d');
-  let g = y.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, '#2c2e32'); g.addColorStop(.6, '#141518'); g.addColorStop(.86, '#3a3d44'); g.addColorStop(.95, '#9a9ea8'); g.addColorStop(1, '#202124');
-  y.fillStyle = g; y.fillRect(0, 0, 256, 256);
-  const blob = (px, py, rx, ry, col) => { y.save(); y.translate(px, py); y.scale(rx / ry, 1); const gg = y.createRadialGradient(0, 0, 0, 0, 0, ry); gg.addColorStop(0, col); gg.addColorStop(1, 'rgba(255,255,255,0)'); y.fillStyle = gg; y.beginPath(); y.arc(0, 0, ry, 0, TAU); y.fill(); y.restore(); };
-  blob(92, 74, 64, 40, 'rgba(255,255,255,.9)'); blob(84, 64, 20, 14, 'rgba(255,255,255,1)'); blob(170, 60, 30, 14, 'rgba(220,226,236,.5)'); blob(60, 140, 12, 70, 'rgba(235,238,245,.55)'); blob(196, 150, 8, 55, 'rgba(200,206,220,.4)'); blob(128, 110, 110, 6, 'rgba(255,255,255,.18)');
-  blob(128, 214, 110, 26, 'rgba(210,214,222,.45)'); blob(205, 120, 18, 60, 'rgba(180,190,210,.35)');
+  { // a studio environment seen in a polished sphere: bright sky above, horizon band, warm dark ground, softboxes and rim
+    const sky = y.createLinearGradient(0, 0, 0, 256); sky.addColorStop(0, '#8a96a8'); sky.addColorStop(.38, '#5c6470'); sky.addColorStop(.5, '#c4c8cc'); sky.addColorStop(.56, '#4a4440'); sky.addColorStop(1, '#16120e'); y.fillStyle = sky; y.fillRect(0, 0, 256, 256);
+    y.globalCompositeOperation = 'destination-in'; y.beginPath(); y.arc(128, 128, 127, 0, TAU); y.fill(); y.globalCompositeOperation = 'source-over';
+    const blob = (px, py, rx, ry, col) => { y.save(); y.translate(px, py); y.scale(rx / ry, 1); const gg = y.createRadialGradient(0, 0, 0, 0, 0, ry); gg.addColorStop(0, col); gg.addColorStop(1, 'rgba(255,255,255,0)'); y.fillStyle = gg; y.beginPath(); y.arc(0, 0, ry, 0, TAU); y.fill(); y.restore(); };
+    blob(86, 70, 60, 34, 'rgba(255,255,255,.95)'); blob(80, 62, 22, 12, 'rgba(255,255,255,1)'); blob(184, 84, 22, 46, 'rgba(230,236,246,.55)'); blob(128, 132, 120, 7, 'rgba(255,248,236,.5)'); blob(52, 160, 10, 50, 'rgba(255,230,200,.35)');
+    const rimG = y.createRadialGradient(128, 128, 100, 128, 128, 128); rimG.addColorStop(0, 'rgba(0,0,0,0)'); rimG.addColorStop(.85, 'rgba(160,170,190,.35)'); rimG.addColorStop(1, 'rgba(10,10,12,.8)'); y.fillStyle = rimG; y.beginPath(); y.arc(128, 128, 128, 0, TAU); y.fill();
+  }
   const mc = new THREE.CanvasTexture(m); mc.encoding = THREE.sRGBEncoding;
   // riveted mail
-  const ml = cv(128, 128), z = ml.getContext('2d'); z.fillStyle = '#202022'; z.fillRect(0, 0, 128, 128);
-  for (let r = 0; r < 12; r++) for (let c = 0; c < 12; c++) { z.strokeStyle = (r + c) % 2 ? '#9a9da2' : '#c2c5ca'; z.lineWidth = 2.2; z.beginPath(); z.arc(c * 11 + (r % 2) * 5.5, r * 11, 5, 0, TAU); z.stroke(); }
-  const mail = new THREE.CanvasTexture(ml); mail.wrapS = mail.wrapT = THREE.RepeatWrapping; mail.repeat.set(6, 3); mail.encoding = THREE.sRGBEncoding;
+  const ml = cv(256, 256), z = ml.getContext('2d'); z.fillStyle = '#141416'; z.fillRect(0, 0, 256, 256);
+  for (let r = -1; r < 25; r++) for (let c = -1; c < 25; c++) { const cx = c * 11 + (r % 2) * 5.5, cy = r * 10; const gr = z.createLinearGradient(cx - 5, cy - 5, cx + 5, cy + 5); gr.addColorStop(0, '#e6e9ee'); gr.addColorStop(.5, '#8a8e95'); gr.addColorStop(1, '#3a3c40'); z.strokeStyle = gr; z.lineWidth = 2.6; z.beginPath(); z.ellipse(cx, cy, 5.4, 4.6, .2, 0, TAU); z.stroke(); z.fillStyle = 'rgba(255,255,255,.5)'; z.fillRect(cx - 3, cy - 4.5, 2, 1); }
+  const mail = new THREE.CanvasTexture(ml); mail.wrapS = mail.wrapT = THREE.RepeatWrapping; mail.repeat.set(4, 2); mail.encoding = THREE.sRGBEncoding; mail.anisotropy = 4;
   return STEEL.tex = { scr, bump, mc, mail };
 }
 function steelMat(color, rough = .38, refl = 1) {
@@ -1533,7 +1544,7 @@ function steelMat(color, rough = .38, refl = 1) {
   m.onBeforeCompile = sh => {
     sh.uniforms.matcapR = { value: T.mc }; sh.uniforms.matK = STEEL.k; sh.uniforms.reflK = { value: refl };
     sh.fragmentShader = 'uniform sampler2D matcapR; uniform float matK; uniform float reflK;\n' + sh.fragmentShader.replace('#include <output_fragment>',
-      'vec3 vN = normalize(normal); vec3 mcap = texture2D(matcapR, vN.xy * .49 + .5).rgb; outgoingLight = outgoingLight * .32 + mcap * mcap * (diffuseColor.rgb * .7 + .22) * 3.8 * matK * reflK;\n#include <output_fragment>');
+      'vec3 vN = normalize(normal); vec3 mcap = texture2D(matcapR, vN.xy * .49 + .5).rgb; float fres = pow(1.0 - clamp(abs(dot(vN, normalize(vViewPosition))), 0.0, 1.0), 3.0); outgoingLight = outgoingLight * .38 + mcap * mcap * (diffuseColor.rgb * .75 + .18) * 3.4 * matK * reflK + fres * .22 * matK * reflK * vec3(.85, .9, 1.0);\n#include <output_fragment>');
   };
   m.customProgramCacheKey = () => 'steel';
   return STEEL.mat[key] = m;
@@ -1857,7 +1868,7 @@ function leatherMat(color = 0x8a5a36) {
 }
 function mailMat() {
   if (STEEL.mat.mailA) return STEEL.mat.mailA;
-  const T = steelTextures(), tx = T.mail.clone(); tx.needsUpdate = true; tx.repeat.set(10, 7);
+  const T = steelTextures(), tx = T.mail.clone(); tx.needsUpdate = true; tx.repeat.set(26, 13);
   const m = new THREE.MeshStandardMaterial({ color: 0x8a8d92, metalness: .35, roughness: .45, map: tx, bumpMap: tx, bumpScale: .004, side: THREE.DoubleSide });
   m.userData.uid = 'mailA'; return STEEL.mat.mailA = m;
 }
@@ -1885,6 +1896,22 @@ function sculptCuirass(C, amp = 1, skinMode = false) {
     b -= .006 * Math.exp(-(((Math.abs(t) - Math.PI) / .06) ** 2)) * (y > .1 && y < .5 ? 1 : 0);
     b *= amp; P.setXYZ(i, x + Nn.getX(i) * b, y + Nn.getY(i) * b, z + Nn.getZ(i) * b);
   }
+  geo.computeVertexNormals(); return geo;
+}
+function fabricMat(color) {
+  const k = 'fab' + color; if (STEEL.mat[k]) return STEEL.mat[k];
+  const tx = genCanvas(256, 256, (x, w, h) => { const c = new THREE.Color(color); x.fillStyle = '#' + c.getHexString(); x.fillRect(0, 0, w, h);
+    for (let i = 0; i < w; i += 2) { x.fillStyle = `rgba(0,0,0,${.05 + Math.random() * .05})`; x.fillRect(i, 0, 1, h); } for (let j = 0; j < h; j += 2) { x.fillStyle = `rgba(255,255,255,${.025 + Math.random() * .03})`; x.fillRect(0, j, w, 1); }
+    for (let i = 0; i < 9; i++) { const fx = Math.random() * w, g2 = x.createLinearGradient(fx - 14, 0, fx + 14, 0); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(.5, 'rgba(0,0,0,.16)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(fx - 14, 0, 28, h); }
+    const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(255,255,255,.05)'); v.addColorStop(1, 'rgba(0,0,0,.2)'); x.fillStyle = v; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(40,30,20,${Math.random() * .08})`; x.beginPath(); x.arc(Math.random() * w, h * (.6 + Math.random() * .4), Math.random() * 6, 0, TAU); x.fill(); } }, 'fabT' + color);
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tx, bumpMap: tx, bumpScale: .002, roughness: .86, side: THREE.DoubleSide }); m.userData.uid = k; return STEEL.mat[k] = m;
+}
+// cloth loft with real folds: deeper towards the hem, still at the waist belt
+function foldedLoft(L, t0, t1, seg, depth, freq, yStill) {
+  const geo = makeLoft(L, t0, t1, seg), P = geo.attributes.position, yMin = Math.min(...L.map(l => l.y));
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(x, z), w = clamp((yStill - y) / (yStill - yMin), 0, 1), d = Math.sin(a * freq + y * 3) * depth * (.25 + w * .75); P.setXYZ(i, x + Math.sin(a) * d, y, z + Math.cos(a) * d); }
   geo.computeVertexNormals(); return geo;
 }
 function dressArmor(m, type, o = {}) {
@@ -2036,8 +2063,9 @@ function dressArmor(m, type, o = {}) {
   });
   if (o.tabard && !limbsOnly) bakeOn(T, g => {
     const cl = M(o.tabard, { side: THREE.DoubleSide }), tb = plate ? .045 : 0, C2 = [lv(-.34, .27 + tb, .21 + tb, .2 + tb, 2.6), lv(-.1, .25 + tb, .19 + tb, .18 + tb, 2.6), lv(.04, .235 + tb, .175 + tb, .165 + tb, 2.6), lv(.2, .245 + tb, .185 + tb, .168 + tb, 2.6), lv(.4, .26 + tb, .19 + tb, .168 + tb, 2.6), lv(.5, .25 + tb, .178 + tb, .16 + tb, 2.6), lv(.55, .2 + tb, .15 + tb, .14 + tb, 2.6)];
-    shell(g, C2, cl, -.95, .95, 16); shell(g, C2, cl, Math.PI - .95, Math.PI + .95, 16);
-    rim(g, C2, .04, -Math.PI, Math.PI, strapM, .014);
+    const fab = fabricMat(o.tabard), trimC = new THREE.Color(o.tabard).getHSL({}).l > .55 ? 0x6a4a2a : 0xc8a050, trimM = steelMat(trimC, .35, .7);
+    for (const [a0, a1] of [[-.95, .95], [Math.PI - .95, Math.PI + .95]]) { part(foldedLoft(C2, a0, a1, 28, .012, 9, .04), fab, g); rim(g, C2, -.32, a0 + .02, a1 - .02, trimM, .007); for (const a of [a0, a1]) { const pts = []; for (let i = 0; i <= 6; i++) pts.push(loftSurf(C2, a, -.33 + i * .14, .003).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, .005, 5, false), trimM, g); } }
+    rim(g, C2, .04, -Math.PI, Math.PI, strapM, .014); rim(g, C2, .54, -.9, .9, trimM, .006); rim(g, C2, .54, Math.PI - .9, Math.PI + .9, trimM, .006);
     if (o.tabardEmblem) { const e = loftSurf(C2, 0, .3, .006), dm = new THREE.MeshStandardMaterial({ map: emblemTex(o.tabardEmblem), transparent: true, alphaTest: .3, roughness: .7, side: THREE.DoubleSide }); dm.userData.uid = 'emb' + o.tabardEmblem; const d = new THREE.Mesh(new THREE.PlaneGeometry(.3, .3), dm); d.position.copy(e.p); d.lookAt(e.p.clone().add(e.n)); g.add(d); }
     else if (o.emblem) { const e1 = loftSurf(C2, 0, .3, .004); const c1 = part(BOX(.04, .2, .006), M(o.emblem), g, e1.p.x, e1.p.y, e1.p.z); c1.lookAt(e1.p.clone().add(e1.n)); const e2 = loftSurf(C2, 0, .34, .006); const c2 = part(BOX(.14, .04, .006), M(o.emblem), g, e2.p.x, e2.p.y, e2.p.z); c2.lookAt(e2.p.clone().add(e2.n)); }
   });
@@ -2062,10 +2090,13 @@ function dressArmor(m, type, o = {}) {
   for (const [Lg, sd] of [[m.LL, 1], [m.RL, -1]]) {
     if (plate || o.greaves || seg) bakeOn(Lg.kn, g => { // poleyn + greave + sabaton
       if (plate) { const P = dome(g, .085, -.04, steel, .7); const W = [lv(-.08, .1, .1, .1), lv(.03, .09, .09, .09)]; shell(g, W, steel, -1.2, 1.2, 10); rim(g, W, -.078, -1.2, 1.2, steel2, .005); }
-      const L = [lv(-.05, .08, .085, .08), lv(-.2, .085, .09, .09), lv(-.38, .07, .075, .072), lv(-.43, .072, .08, .074)]; shell(g, L, steel, -Math.PI, Math.PI, 18);
+      const L = [lv(-.05, .085, .09, .085), lv(-.15, .095, .1, .105), lv(-.26, .088, .092, .095), lv(-.38, .072, .077, .074), lv(-.43, .074, .082, .076)]; shell(g, L, steel, -Math.PI, Math.PI, 22);
       const pts = []; for (let i = 0; i <= 8; i++) pts.push(loftSurf(L, 0, -.06 - i * .045, .002).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, .006, 5, false), steel2, g);
       rim(g, L, -.05, -Math.PI, Math.PI, steel2, .006);
-      if (plate) for (let k = 0; k < 4; k++) { const L2 = [lv(-.44, .08, .1 + k * .035, .06), lv(-.42, .078, .08 + k * .035, .058)]; const s = part(makeLoft(L2, -Math.PI, Math.PI, 14), steel, g, 0, -k * .01, .02 + k * .02); }
+      if (plate) { if (Lg.foot) Lg.foot.visible = false;
+        for (let k = 0; k < 5; k++) { const L2 = [lv(-.5, .068 - k * .004, .062, .062), lv(-.43 + k * .004, .072 - k * .004, .066, .066)]; const sb = part(makeLoft(L2, -Math.PI / 2 - .1, Math.PI / 2 + .1, 14), steel, g, 0, -k * .012, -.02 + k * .045); rim(g, L2, -.43 + k * .004, -Math.PI / 2, Math.PI / 2, steel2, .004); }
+        const toe = part(new THREE.SphereGeometry(.06, 12, 8, 0, TAU, 0, Math.PI / 2), steel, g, 0, -.5, .2); toe.scale.set(1, .7, 1.6);
+        const heel = part(new THREE.SphereGeometry(.065, 12, 8, 0, TAU, 0, Math.PI / 2), steel, g, 0, -.48, -.05); heel.scale.set(1, .9, 1); part(BOX(.1, .02, .34), M(0x2a1a10), g, 0, -.505, .07); }
       else rim(g, L, -.4, -Math.PI, Math.PI, strapM, .008);
     });
     if (plate) bakeOn(Lg.hp, g => { const L = tube(g, -.05, -.4, .092, .082, steel, -Math.PI * .7, Math.PI * .7, .01); rim(g, L, -.06, -Math.PI * .7, Math.PI * .7, steel2, .006); rivets(g, L, -.08, -.8, .8, 3); });
@@ -2228,16 +2259,30 @@ Object.assign(HERALD, {
 });
 const CREST = { wolf: ['#3a3a40', '#9a9aa2'], rose: ['#d4b040', '#2e6a2e'], dragon: ['#141414', '#9a1a14'], stag: ['#141010', '#d8b030'], fish: ['#d8dde6', '#2a4a8a'], lion: ['#e0b040', '#a8201a'], sun: ['#b01a10', '#e07a20'], kraken: ['#d8b040', '#141414'], falcon2: ['#f0ead8', '#2a5aa8'] };
 for (const k in CREST) ARMS['c' + k] = { field: ((bg) => (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = w * .03; x.strokeRect(w * .04, h * .03, w * .92, h * .94); })(CREST[k][1]), charges: ((f, c) => (x, w, h) => HERALD[f === 'falcon2' ? 'falcon' : f](x, w * .5, h * .48, w * .85, c))(k, CREST[k][0]) };
-function armsTex(key, w = 256, h = 384) { return genCanvas(w, h, (x) => { ARMS[key].field(x, w, h); ARMS[key].charges(x, w, h); }, 'arms' + key + w + 'x' + h); }
-function emblemTex(key) { return genCanvas(256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); const H = { falcon: () => HERALD.falcon(x, w / 2, h * .46, w * .85, '#e2b44c'), snake: () => HERALD.snake(x, w / 2, h / 2, w * .9, '#eef0ea'), chained: () => HERALD.chained(x, w / 2, h * .48, w * .8, '#0c0c0c'), bear: () => HERALD.bear(x, w / 2, h / 2, w * .9, '#5a3020') }[key]; if (H) H(); else if (CREST[key]) HERALD[key === 'falcon2' ? 'falcon' : key](x, w / 2, h / 2, w * .85, CREST[key][0]); }, 'emb' + key); }
+function armsTex(key, w = 512, h = 768) { return genCanvas(w, h, (x) => {
+  ARMS[key].field(x, w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const cx = c.getContext('2d'); ARMS[key].charges(cx, w, h);
+  x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 5; x.shadowOffsetX = 3; x.shadowOffsetY = 4; x.drawImage(c, 0, 0); x.restore();
+  const sh = x.createRadialGradient(w * .35, h * .3, 10, w * .5, h * .5, w * .9); sh.addColorStop(0, 'rgba(255,255,255,.16)'); sh.addColorStop(.6, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sh; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) { x.strokeStyle = `rgba(${Math.random() < .5 ? '255,250,240' : '30,20,10'},${.08 + Math.random() * .14})`; x.lineWidth = .6 + Math.random(); const px = Math.random() * w, py = Math.random() * h, a = Math.random() * Math.PI, L = 6 + Math.random() * 30; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke(); }
+  for (let i = 0; i < 18; i++) { x.fillStyle = `rgba(90,70,50,${.1 + Math.random() * .15})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 7, 0, TAU); x.fill(); }
+}, 'arms' + key + w + 'x' + h); }
+function emblemTex(key) { return genCanvas(512, 512, (x, w, h) => { x.clearRect(0, 0, w, h); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 6; x.shadowOffsetX = 3; x.shadowOffsetY = 4; const H = { falcon: () => HERALD.falcon(x, w / 2, h * .46, w * .85, '#e2b44c'), snake: () => HERALD.snake(x, w / 2, h / 2, w * .9, '#eef0ea'), chained: () => HERALD.chained(x, w / 2, h * .48, w * .8, '#0c0c0c'), bear: () => HERALD.bear(x, w / 2, h / 2, w * .9, '#5a3020') }[key]; if (H) H(); else if (CREST[key]) HERALD[key === 'falcon2' ? 'falcon' : key](x, w / 2, h / 2, w * .85, CREST[key][0]); }, 'emb' + key); }
 // a shield whose face carries painted arms
-function paintedShield(g, shape, key, rimMat, depth = .03) {
+function paintedShield(g, shape, key, rimMat, depth = .035) {
   const pts = shape.getPoints(10); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-  const body = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: .01, bevelSize: .01, bevelSegments: 1, curveSegments: 12 }); body.translate(0, 0, -depth / 2);
-  part(body, M(0x5a3a22), g);
-  const tex = armsTex(key).clone(); tex.needsUpdate = true; tex.repeat.set(1 / (x1 - x0), 1 / (y1 - y0)); tex.offset.set(-x0 / (x1 - x0), -y0 / (y1 - y0));
-  const fmat = new THREE.MeshStandardMaterial({ map: tex, roughness: .55, metalness: .05 }); fmat.userData.uid = fmat.uuid; const face = new THREE.Mesh(new THREE.ShapeGeometry(shape, 14), fmat); face.position.z = depth / 2 + .012; face.castShadow = true; g.add(face);
-  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], len = a.distanceTo(b); if (len < .001) continue; const s = part(BOX(len + .012, .028, depth + .04), rimMat, g, (a.x + b.x) / 2, (a.y + b.y) / 2, .004); s.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.max(x1 - x0, y1 - y0) / 2;
+  const dome = (geo, amt) => { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const dx = (P.getX(i) - cx) / R, dy = (P.getY(i) - cy) / R; P.setZ(i, P.getZ(i) + amt * Math.max(0, 1 - dx * dx - dy * dy)); } geo.computeVertexNormals(); return geo; };
+  const body = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, curveSegments: 16 }); body.translate(0, 0, -depth / 2); dome(body, .042);
+  part(body, M(0x4a3020, { roughness: .8 }), g);
+  const tex = armsTex(key).clone(); tex.needsUpdate = true; tex.repeat.set(1 / (x1 - x0), 1 / (y1 - y0)); tex.offset.set(-x0 / (x1 - x0), -y0 / (y1 - y0)); tex.anisotropy = 4;
+  const fmat = new THREE.MeshStandardMaterial({ map: tex, roughness: .42, metalness: .05 }); fmat.userData.uid = fmat.uuid;
+  const fg = dome(new THREE.ShapeGeometry(shape, 24), .05); { const P = fg.attributes.position, U = fg.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i), P.getY(i)); }
+  const face = new THREE.Mesh(fg, fmat); face.position.z = depth / 2 + .02; face.castShadow = true; g.add(face);
+  // rolled steel rim and rivets following the outline
+  const rp = shape.getSpacedPoints(64).map(p => new V3(p.x, p.y, depth / 2 + .01)); rp.pop();
+  part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp, true), 128, .019, 8, true), rimMat, g);
+  for (let i = 0; i < rp.length; i += 4) { const q = rp[i], d = new V3(cx - q.x, cy - q.y, 0).normalize().multiplyScalar(.035); part(new THREE.SphereGeometry(.011, 8, 6), rimMat, g, q.x + d.x, q.y + d.y, depth / 2 + .02 + .05 * Math.max(0, 1 - Math.pow((q.x + d.x - cx) / R, 2) - Math.pow((q.y + d.y - cy) / R, 2))); }
   return face;
 }
 // ---- generals' helmets ----
@@ -2323,6 +2368,12 @@ function buildGeneralHelmet(H, head, crestM) {
     slit(L, .26, -.55, .55, .011); for (const sd of [-1, 1]) slit(L, .4, sd * .15, sd * .45, .007);
     P(new THREE.TorusGeometry(.2, .012, 6, 24), stD, 0, .5, 0).rotation.x = Math.PI / 2;
     const halo = P(new THREE.TorusGeometry(.25, .012, 6, 32), M(0xb8f0a0, { emissive: 0x4a8a3a }), 0, .78, -.05); halo.rotation.x = Math.PI / 2 - .3;
+  }
+  // rivet rows and a brow band: the finishing details of a forged helmet
+  if (['gWinged', 'gWingedLite', 'gBear', 'gSerpent', 'gSerpentLite', 'gKettle', 'gKettleLite', 'hConquest', 'hWar', 'hFamine'].includes(H)) {
+    const rv = steelMat(H.startsWith('gSerpent') ? 0x6a6e75 : H === 'hConquest' ? 0xe0b860 : 0x9aa0a8, .25, 1.2), y0 = H.startsWith('gKettle') ? .215 : .3, r0 = H.startsWith('gKettle') ? .212 : .214;
+    for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; if (Math.abs(Math.sin(a / 2)) < .2 && !H.startsWith('gKettle')) continue; P(new THREE.SphereGeometry(.0085, 6, 4), rv, Math.sin(a) * r0, y0, Math.cos(a) * r0); }
+    if (H === 'gWinged' || H === 'hConquest') { const bandM = steelMat(0xc8a050, .28, 1.1); const bd = P(new THREE.TorusGeometry(.212, .008, 6, 40, Math.PI * 1.4), bandM, 0, .32, 0); bd.rotation.set(Math.PI / 2, 0, Math.PI * .8); }
   }
   CUT.finalize();
   const merged = mergeStatic(hg); head.add(merged); return merged;
