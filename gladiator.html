@@ -363,7 +363,7 @@
     </div>
     <div class="opts">
       <div class="opt"><span class="opt-l">Карта</span><div class="seg" id="mapSeg"><button type="button" data-v="colosseum">Колизей</button><button type="button" data-v="desert">Пустыня</button><button type="button" data-v="winter">Зима</button><button type="button" data-v="storm">Гроза</button><button type="button" data-v="dusk">Закат</button></div></div>
-      <div class="opt"><span class="opt-l">Режим</span><div class="seg" id="modeSeg"><button type="button" data-v="campaign">Кампания</button><button type="button" data-v="bosses">Арена богов · 8 боссов</button><button type="button" data-v="generals">Генералы · 4 битвы</button><button type="button" data-v="horsemen">Четыре всадника</button></div></div>
+      <div class="opt"><span class="opt-l">Режим</span><div class="seg" id="modeSeg"><button type="button" data-v="campaign">Кампания</button><button type="button" data-v="bosses">Арена богов · 8 боссов</button><button type="button" data-v="generals">Генералы · 5 битв</button><button type="button" data-v="horsemen">Четыре всадника</button></div></div>
       <div class="opt"><span class="opt-l">Камера</span><div class="seg" id="viewSeg"><button type="button" data-v="third">Третье лицо</button><button type="button" data-v="fp">Первое лицо</button></div></div>
       <div class="opt"><span class="opt-l">Графика</span><div class="seg" id="qualSeg"><button type="button" data-v="high">Высокая</button><button type="button" data-v="medium">Средняя</button><button type="button" data-v="low">Низкая</button></div></div>
       <div class="opt"><span class="opt-l">Музыка</span><div class="seg"><button type="button" class="music-btn">Музыка: вкл</button></div></div>
@@ -1340,8 +1340,14 @@ function buildWeapon(kind, metal, wood, glowMat) {
     const fl = part(BOX(.02, .7, .55), M(0x2e7d4f, { side: THREE.DoubleSide }), g, 0, -.4, 1.75); part(new THREE.SphereGeometry(.07, 6, 4), M(0xd4a84a, { metalness: .8 }), g, 0, 0, 2.15);
     ud.reach = 1.8; ud.noTrail = true; ud.blunt = true;
   } else if (kind === 'crossbow') {
-    part(BOX(.06, .08, .7), wood, g, 0, 0, .2); const lim = part(BOX(.7, .04, .05), metal, g, 0, .02, .48);
-    part(BOX(.68, .006, .006), M(0xeeeeee), g, 0, .03, .4);
+    const woodM = M(0x7a5232, { roughness: .7 }), ironM = steelMat(0x6e727a, .3), stringM = M(0x2a2420);
+    part(BOX(.07, .09, .78), woodM, g, 0, 0, .18); part(BOX(.06, .14, .16), woodM, g, 0, -.07, -.18).rotation.x = .3;
+    const prod = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(-.42, 0, .44), new V3(-.25, 0, .55), new V3(0, 0, .6), new V3(.25, 0, .55), new V3(.42, 0, .44)]), 24, .022, 6, false); part(prod, woodM, g);
+    for (const sd of [-1, 1]) { part(BOX(.05, .05, .07), ironM, g, sd * .2, 0, .565); part(BOX(.05, .05, .07), ironM, g, sd * .36, 0, .48); }
+    part(new THREE.TorusGeometry(.07, .01, 5, 12, Math.PI), ironM, g, 0, 0, .66).rotation.x = Math.PI / 2;
+    const str = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(-.42, .01, .44), new V3(0, .01, .26), new V3(.42, .01, .44)]), 12, .004, 4, false); part(str, stringM, g);
+    part(new THREE.CylinderGeometry(.008, .008, .62, 6), M(0x6a5032), g, 0, .055, .5).rotation.x = X; const bh = part(new THREE.ConeGeometry(.022, .12, 4), ironM, g, 0, .055, .86); bh.rotation.x = X;
+    part(BOX(.03, .06, .03), ironM, g, 0, -.06, .05);
     ud.reach = 1.4; ud.noTrail = true;
   } else if (kind === 'bow') {
     const arcGeo = new THREE.TorusGeometry(.5, .022, 4, 14, Math.PI);
@@ -1349,6 +1355,7 @@ function buildWeapon(kind, metal, wood, glowMat) {
     part(arcGeo, glowMat, g, 0, .02, 0); part(BOX(.008, .008, 1.0), M(0xeeeeee), g, 0, .02, 0);
     ud.reach = 1.4; ud.noTrail = true;
   }
+  if (['axe', 'waraxe', 'exaxe', 'halberd'].includes(kind)) { const qz = new THREE.Quaternion().setFromAxisAngle(new V3(0, 0, 1), Math.PI); for (const c of g.children) { if (c === ud.base || c === ud.tip) continue; c.position.applyQuaternion(qz); c.quaternion.premultiply(qz); } ud.tip.position.y *= -1; ud.tip.position.x *= -1; }
   mergeKeep(g);
   if (ud.thrust) g.rotation.x = X;
   return g;
@@ -2246,11 +2253,11 @@ function buildGeneralHelmet(H, head, crestM) {
     const L = [loftLv(.1, .2, .21, .27), loftLv(.18, .2, .21, .23), ...skullLv(.26, .52, .195, .2, .21, { peak: .35 })]; shell(L, st);
     const V = [loftLv(.13, .205, .225, .2, 2.2, .03), loftLv(.22, .205, .23, .2, 2.2, .04), loftLv(.31, .2, .222, .2, 2, .01)]; shell(V, st, -1.5, 1.5, 26); slit(V, .224, -1.2, 1.2, .011);
     P(new THREE.LatheGeometry([[.27, .1], [.3, .07], [.33, .05]].map(p => new V2(p[0], p[1])), 18, Math.PI * .6, Math.PI * .8), st);
-    const nW = H === 'gWinged' ? 11 : 5, len = H === 'gWinged' ? 1.75 : .6;
+    const nW = H === 'gWinged' ? 13 : 5, len = H === 'gWinged' ? 2.3 : .6;
     for (const sd of [-1, 1]) for (let i = 0; i < nW; i++) {
       const f = new THREE.Shape(); const fl = (.16 + i * .03) * len; f.moveTo(0, 0); f.quadraticCurveTo(.03, fl * .5, .012, fl); f.lineTo(-.012, fl * .96); f.quadraticCurveTo(-.03, fl * .5, 0, 0);
       const fg = new THREE.ExtrudeGeometry(f, { depth: .006, bevelEnabled: true, bevelThickness: .003, bevelSize: .003, bevelSegments: 1, curveSegments: 5 });
-      const m = P(fg, steelMat(0xd2d6dc, .22, 1.2), sd * .175, .38, -.02 - i * .012); m.rotation.set(-.05 - i * .1, sd * (Math.PI / 2 - .2), sd * (-.15 - i * .085));
+      const m = P(fg, steelMat(0xd2d6dc, .22, 1.2), sd * .18, .36, -.02 - i * .014); m.rotation.set(-.1 - i * .11, sd * (Math.PI / 2 - .15), sd * (-.35 - i * .07));
     }
   } else if (H === 'gBear') { // beast-faced visor: snout, open jaws, ears and brows
     const st = steelMat(0xb0b4bc, .28, 1.1);
@@ -2284,6 +2291,12 @@ function buildGeneralHelmet(H, head, crestM) {
       if (H === 'gSerpent') { const hn = P(new THREE.TorusGeometry(.07, .012, 6, 14, Math.PI * 1.3), st2, sd * .06, .56, .02); hn.rotation.set(0, Math.PI / 2, sd > 0 ? .4 : Math.PI - .4); }
     }
     if (H === 'gSerpent') { const hair = M(0x1e6a2c, { roughness: .8, side: THREE.DoubleSide }); P(new THREE.CylinderGeometry(.02, .03, .06, 8), st2, 0, .56, -.04); for (let i = 0; i < 16; i++) { const a = (i / 15 - .5) * 1.2, len = rand(.5, .8), h2 = P(BOX(.012, len, .006), hair, Math.sin(a) * .03, .56 - len * .45, -.08 - Math.cos(a) * .03); h2.rotation.set(-.35 - rand(0, .25), a * .5, a * .3); } }
+  } else if (H === 'gKettle' || H === 'gKettleLite') { // kettle hat: rounded crown, broad brim, visor with sight and breaths
+    const st = steelMat(0x8a8e95, .26, 1.15), st2 = steelMat(0x6a6e75, .3);
+    const L = [loftLv(.14, .2, .21, .21), ...skullLv(.2, .5, .205, .215, .215, { peak: .1 })]; shell(L, st);
+    for (const t of [-1.2, 0, 1.2, Math.PI]) { const pts = []; for (let i = 0; i <= 6; i++) pts.push(loftSurf(L, t, .16 + i * .055, .002).p); P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, .007, 5, false), st2); }
+    P(new THREE.LatheGeometry([[.21, .2], [.27, .18], [.33, .15], [.36, .12]].map(p => new THREE.Vector2(p[0], p[1])), 36), st);
+    if (H === 'gKettle') { const V = [loftLv(-.04, .17, .22, .19, 2.2, .03), loftLv(.08, .19, .225, .19, 2.2, .04), loftLv(.18, .2, .225, .19, 2, .02)]; shell(V, st, -1.4, 1.4, 26); for (let i = -2; i <= 2; i++) CUT.circ(V, i * .12, .06, .012, .012); for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) CUT.circ(V, sd * (.5 + i * .1), .1 - i * .02, .008, .008); const col = [loftLv(-.12, .2, .2, .2), loftLv(-.02, .17, .19, .18)]; shell(col, st2, -Math.PI, Math.PI, 24); }
   } else if (H === 'hConquest') { // golden visored helm crowned with tall spikes
     const st = steelMat(0xc89a40, .26, 1.2), stD = steelMat(0x8a6a2a, .3);
     const L = [loftLv(-.02, .18, .2, .2, 2.4, .04), loftLv(.12, .2, .215, .21, 2.6, .05), ...skullLv(.24, .5, .2, .21, .21, { peak: .3, prow: .03 })]; shell(L, st);
@@ -2575,7 +2588,7 @@ function makeHumanoid(cfg) {
     part(new THREE.SphereGeometry(.04, 8, 6), gold, head, 0, .42, .17);
     part(BOX(.22, .12, .04), red, head, 0, .13, .14); part(BOX(.12, .02, .02), M(0x222222), head, 0, .16, .165);
   } else if (H && H.startsWith('hk')) { buildCatalogHelmet(H, head, metal, dark, crestM);
-  } else if (['gWinged', 'gWingedLite', 'gBear', 'gBearHood', 'gSerpent', 'gSerpentLite', 'hConquest', 'hDeath', 'hWar', 'hFamine'].includes(H)) { buildGeneralHelmet(H, head, crestM);
+  } else if (['gWinged', 'gWingedLite', 'gBear', 'gBearHood', 'gSerpent', 'gSerpentLite', 'gKettle', 'gKettleLite', 'hConquest', 'hDeath', 'hWar', 'hFamine'].includes(H)) { buildGeneralHelmet(H, head, crestM);
   } else if (H === 'giant') {
     part(BOX(.28, .12, .28), M(0x3a2a1a), head, 0, .37, -.01); part(BOX(.3, .22, .06), M(0x3a2a1a), head, 0, .28, -.15);
     part(BOX(.27, .04, .27), M(0xe8dcc0), head, 0, .31, 0);
@@ -2632,7 +2645,8 @@ function makeHumanoid(cfg) {
   root.scale.setScalar(cfg.scale || 1);
   const m = { helmet, face: head.userData.face, root, body, hips, torso, torsoBox, beltBox, head, R, L, LL, RL, skirt, weapon, weapon2, shield, netBundle, glow, kind: 'human', reach: weapon ? weapon.userData.reach : 1.6, twoHanded: TWOH.includes(cfg.weapon) || (cfg.weapon === 'club' && (cfg.scale || 1) > 2) };
   if (AT) { root.scale.setScalar(1); dressArmor(m, AT, { metal: cfg.armorMetal || (AT === 'scale' ? cfg.metal : undefined), manica: cfg.manica, pads: cfg.pads, greaves: cfg.greaves, tabard: cfg.chest === 'tabard' ? (cfg.cloth || 0x7a2a1a) : null, emblem: cfg.crest, tabardEmblem: cfg.tabardEmblem, mailSkirt: cfg.mailSkirt, engrave: cfg.engrave, furCollar: cfg.furCollar, rondels: cfg.rondels, badge: cfg.badge, belt: cfg.belt }); root.scale.setScalar(cfg.scale || 1); }
-  if (cfg.cape) { addCape(m, cfg.cape); if (cfg.furCape && m.cape) { const fm = furMat(cfg.cape, 'cape'); for (const sg of m.cape) sg.traverse(o => { if (o.isMesh) { o.material = fm; o.scale.set(1.15, 1.05, 1.15); } }); } }
+  if (cfg.quiverPack) bakeOn(torso, g => { const lea = leatherMat(0x3a2a1e); const q = part(new THREE.CylinderGeometry(.12, .14, .62, 14), lea, g, .05, .38, -.27); q.rotation.z = -.15; for (const y of [.18, .5]) { const b = part(new THREE.TorusGeometry(.13, .012, 5, 16), leatherMat(0x2a1a10), g, .02 + y * .1, y + .02, -.27); b.rotation.set(Math.PI / 2, 0, -.15); } for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const sh = part(new THREE.CylinderGeometry(.006, .006, .28, 4), M(0x6a5032), g, .1 + Math.cos(a) * .06, .78, -.27 + Math.sin(a) * .06); sh.rotation.z = -.15; const f = part(BOX(.05, .07, .004), M(0xe8e4da), g, .11 + Math.cos(a) * .06, .88, -.27 + Math.sin(a) * .06); f.rotation.y = a; } for (const sd of [-1, 1]) { const st = part(BOX(.04, .55, .015), leatherMat(0x2a1a10), g, sd * .12, .3, sd > 0 ? .2 : -.19); st.rotation.z = sd * .45; } });
+  if (cfg.cape) { addCape(m, cfg.cape); if (cfg.bigCape && m.cape) m.cape.forEach((sg, i) => { sg.scale.set(1.06, 1.16, 1.04); }); if (cfg.furCape && m.cape) { const fm = furMat(cfg.cape, 'cape'); for (const sg of m.cape) sg.traverse(o => { if (o.isMesh) { o.material = fm; o.scale.set(1.15, 1.05, 1.15); } }); } }
   return m;
 }
 function applyArmor(m, lvl, varied) {
@@ -2852,19 +2866,19 @@ ARCH.poisoner = { kind: 'human', name: 'Отравитель', hp: 52, dmg: 7, s
 ARCH.arbaros = { kind: 'human', myth: true, name: 'Арбарос', epi: 'Король-рыцарь: отбивает 70% ударов, читает каждый замах и наказывает за ошибки', hp: 950, dmg: 22, speed: 4.3, windup: .36, strike: .13, recover: .3, cool: [.35, .85], combo: .7, scale: 1.1, boss: true, gold: 280, tactician: true, abil: ['dash', 'bash'], look: { weapon: 'longsword', shield: 'royal', helmet: 'armet', crown: true, plate: true, chest: 'skin', skin: 0x26262c, cloth: 0x26262c, metal: 0x9aa0a8, crest: 0x5a1414, cape: 0x5a1414 } };
 
 ARCH.genFalcon = { kind: 'human', boss: true, myth: true, fixedLook: true, name: 'Сир Аэрон Крылатый', epi: 'Генерал Высоких Утёсов: читает каждый замах, отбивает удары и бьёт в ответ', hp: 1350, dmg: 26, speed: 4.5, windup: .38, strike: .13, recover: .3, cool: [.4, .85], combo: .65, scale: 1.12, gold: 320, tactician: true, guard: .5, abil: ['dash', 'bash'], summonKey: 'genFalconGuard',
-  look: { weapon: 'goldsword', shield: 'gFalcon', helmet: 'gWinged', armorType: 'plate', armorMetal: 0xb4b9c2, chest: 'skin', skin: 0xd0a080, cloth: 0x1e3a7a, metal: 0xb4b9c2, crest: 0x1e4aa0, cape: 0xe8ecf2, mailSkirt: true, badge: 'falcon', belt: 0x1e3a8a } };
+  look: { weapon: 'goldsword', shield: 'gFalcon', helmet: 'gWinged', armorType: 'plate', armorMetal: 0xb4b9c2, chest: 'skin', skin: 0xd0a080, cloth: 0x1e3a7a, metal: 0xb4b9c2, crest: 0x1e4aa0, cape: 0xe8ecf2, bigCape: true, mailSkirt: true, badge: 'falcon', belt: 0x1e3a8a, rondels: true } };
 ARCH.genFalconGuard = { kind: 'human', fixedLook: true, name: 'Страж Утёсов', hp: 140, dmg: 16, speed: 4.0, windup: .6, strike: .16, recover: .5, cool: [.9, 1.6], gold: 25, guard: .5,
   look: { weapon: 'spear', shield: 'gFalcon', helmet: 'gWingedLite', armorType: 'plate', armorMetal: 0xa4a9b2, chest: 'skin', cloth: 0x1e3a7a, cape: 0x2a4aa0, mailSkirt: true, belt: 0x1e3a8a } };
 ARCH.genBear = { kind: 'human', boss: true, myth: true, fixedLook: true, name: 'Сир Брандт Медвежья Маска', epi: 'Рыцарь в маске зверя: широкие сметающие удары, зовёт латников на помощь', hp: 1500, dmg: 30, speed: 3.9, windup: .55, strike: .18, recover: .45, cool: [.6, 1.2], combo: .6, scale: 1.18, gold: 320, guard: .55, abil: ['sweep', 'bash', 'summon'], summonKey: 'genBearGuard',
-  look: { weapon: 'longsword', shield: 'gBear', helmet: 'gBear', armorType: 'plate', armorMetal: 0xb0b4bc, engrave: true, chest: 'skin', cloth: 0xd89a2a, metal: 0xb0b4bc, furCollar: 0x9a7a58, rondels: true, mailSkirt: true, cape: 0xd8962a, belt: 0x5a3420 } };
+  look: { weapon: 'longsword', shield: 'gBear', helmet: 'gBear', armorType: 'plate', armorMetal: 0xb0b4bc, engrave: true, chest: 'skin', cloth: 0xd89a2a, metal: 0xb0b4bc, furCollar: 0x9a7a58, rondels: true, mailSkirt: true, cape: 0xd8962a, bigCape: true, belt: 0x5a3420 } };
 ARCH.genBearGuard = { kind: 'human', fixedLook: true, name: 'Латник Медвежьей Маски', hp: 150, dmg: 17, speed: 3.7, windup: .62, strike: .17, recover: .5, cool: [.9, 1.6], gold: 25, guard: .5,
   look: { weapon: 'longsword', shield: 'gBear', helmet: 'hk3', armorType: 'chain', chest: 'tabard', cloth: 0xefe2b8, tabardEmblem: 'bear', crest: 0x2e7a34, greaves: true } };
 ARCH.genBearskin = { kind: 'human', boss: true, myth: true, fixedLook: true, name: 'Гримвальд Медвежья Шкура', epi: 'Тяжёлый воин Севера: топор крушит щиты, на половине здоровья впадает в ярость', hp: 1800, dmg: 36, speed: 3.7, windup: .7, strike: .22, recover: .55, cool: [.7, 1.3], combo: .45, scale: 1.25, gold: 340, abil: ['slam', 'sweep', 'charge', 'summon'], slamR: 4.5, rageHalf: true, summonKey: 'genBearskinGuard',
-  look: { weapon: 'waraxe', helmet: 'gBearHood', armorType: 'plate', armorMetal: 0x8a8e95, chest: 'tabard', cloth: 0x8e1a14, tabardEmblem: 'chained', mailSkirt: true, cape: 0x4a2e1a, furCape: true, beard: 0x2a1a10, skin: 0xc08a60, belt: 0x2a1a10, metal: 0x8a8e95 } };
+  look: { weapon: 'waraxe', helmet: 'gBearHood', armorType: 'plate', armorMetal: 0x8a8e95, chest: 'tabard', cloth: 0x8e1a14, tabardEmblem: 'chained', mailSkirt: true, cape: 0x4a2e1a, furCape: true, bigCape: true, beard: 0x2a1a10, beardStyle: 'full', skin: 0xc08a60, belt: 0x2a1a10, metal: 0x8a8e95 } };
 ARCH.genBearskinGuard = { kind: 'human', fixedLook: true, name: 'Северянин', hp: 150, dmg: 18, speed: 3.8, windup: .62, strike: .18, recover: .5, cool: [.9, 1.5], gold: 25, guard: .45,
   look: { weapon: 'axe', shield: 'gChain', helmet: 'hk13', armorType: 'chain', chest: 'tabard', cloth: 0x8e1a14, tabardEmblem: 'chained', cape: 0x4a2e1a, furCape: true, beard: 0x3a2414 } };
 ARCH.genSerpent = { kind: 'human', boss: true, myth: true, fixedLook: true, name: 'Сир Вейлор Чёрный Змей', epi: 'Рыцарь змеи: длинный клевец бьёт издалека, каждый удар отравлен', hp: 1450, dmg: 28, speed: 4.2, windup: .5, strike: .16, recover: .4, cool: [.5, 1.0], combo: .55, scale: 1.15, gold: 330, abil: ['dash', 'sweep', 'summon'], poisonMelee: true, summonKey: 'genSerpentGuard',
-  look: { weapon: 'polehammer', helmet: 'gSerpent', armorType: 'plate', armorMetal: 0x3a3d43, chest: 'tabard', cloth: 0x1e5a2a, tabardEmblem: 'snake', mailSkirt: true, belt: 0x1e3a1e, metal: 0x3a3d43 } };
+  look: { weapon: 'polehammer', helmet: 'gSerpent', armorType: 'plate', armorMetal: 0x3a3d43, chest: 'tabard', cloth: 0x1e5a2a, tabardEmblem: 'snake', mailSkirt: true, belt: 0x1e3a1e, metal: 0x3a3d43, cape: 0x14301a, bigCape: true, rondels: true } };
 ARCH.genSerpentGuard = { kind: 'human', fixedLook: true, name: 'Змеиный латник', hp: 145, dmg: 17, speed: 3.8, windup: .6, strike: .17, recover: .5, cool: [.9, 1.6], gold: 25, guard: .5,
   look: { weapon: 'longsword', shield: 'gSnake', helmet: 'gSerpentLite', armorType: 'plate', armorMetal: 0x34373c, chest: 'tabard', cloth: 0x1e5a2a, tabardEmblem: 'snake', mailSkirt: true } };
 
@@ -2879,7 +2893,12 @@ ARCH.capLion = CAPTAIN('Капитан Золотого Льва', 460, { weapon
 ARCH.capSun = CAPTAIN('Капитан Пламенного Солнца', 430, { weapon: 'sica', helmet: 'hk2', armorType: 'plate', armorMetal: 0x4a4a4e, chest: 'tabard', cloth: 0xd0661a, tabardEmblem: 'sun', cape: 0x3a2a1a, belt: 0x2a1a10 }, { windup: .4, cool: [.5, 1.0] });
 ARCH.capKraken = CAPTAIN('Капитан Чёрного Спрута', 460, { weapon: 'axe', shield: 'ckraken', helmet: 'hk10', armorType: 'chain', chest: 'tabard', cloth: 0x3a2a1a, tabardEmblem: 'kraken', belt: 0x2a1a10, greaves: true }, { abil: ['bash'] });
 const CAPTAINS = ['capFalcon', 'capWolf', 'capRose', 'capDragon', 'capStag', 'capFish', 'capLion', 'capSun', 'capKraken'];
-const GENERALS = ['genFalcon', 'genBear', 'genBearskin', 'genSerpent'];
+
+ARCH.genCrossbow = { kind: 'human', boss: true, myth: true, fixedLook: true, name: 'Сир Ольдрих Железный Болт', epi: 'Генерал-арбалетчик: тяжёлые болты пробивают щиты, держит дистанцию, его стрелки бьют залпом', hp: 1300, dmg: 34, speed: 3.6, windup: .9, strike: .1, recover: .5, cool: [1.0, 1.6], role: 'archer', gold: 330, scale: 1.12, guard: .3, abil: ['summon'], summonKey: 'genCrossbowGuard', pierce: true,
+  look: { weapon: 'crossbow', helmet: 'gKettle', armorType: 'plate', armorMetal: 0x8a8e95, chest: 'tabard', cloth: 0x5a6a3a, mailSkirt: true, quiverPack: true, belt: 0x3a2414, skin: 0xc8905f } };
+ARCH.genCrossbowGuard = { kind: 'human', fixedLook: true, name: 'Арбалетчик Железного Болта', hp: 110, dmg: 20, speed: 3.2, windup: 1.2, strike: .1, recover: .6, cool: [1.8, 2.8], role: 'archer', gold: 25,
+  look: { weapon: 'crossbow', helmet: 'gKettleLite', armorType: 'chain', chest: 'tabard', cloth: 0x5a6a3a, quiverPack: true, greaves: true } };
+const GENERALS = ['genFalcon', 'genBear', 'genBearskin', 'genSerpent', 'genCrossbow'];
 ARCH.hmConquest = { kind: 'horse', boss: true, myth: true, horseman: true, name: 'Всадник Завоевания', epi: 'Золотой лучник на бронзовом коне: ливень стрел издалека', hp: 1500, dmg: 20, speed: 7.2, windup: .6, strike: .1, recover: .35, cool: [.8, 1.4], role: 'horsearcher', gold: 380, radius: 1.0, height: 3.3, mass: 3.5, summonKey: 'hippotoxotes',
   look: { rider: { bow: true, helmet: 'hConquest', armorType: 'plate', armorMetal: 0xc89a40, engrave: true, chest: 'skin', cape: 0x2a4aa8, skin: 0xc8905f }, horse: { color: 0x8a6a3a, mane: 0x2a1a10, barding: 0xb08a3a, spike: true, caparison: 0x2a4aa8, eyeGlow: 0xffe080 } } };
 ARCH.hmDeath = { kind: 'horse', boss: true, myth: true, horseman: true, name: 'Всадник Смерти', epi: 'Бледный конь-скелет и коса: широкие косящие удары на скаку', hp: 1700, dmg: 34, speed: 7.8, windup: .7, strike: .12, recover: .6, cool: [1.0, 1.8], role: 'cavalry', gold: 400, radius: 1.0, height: 3.3, mass: 3.5,
@@ -3042,7 +3061,7 @@ function buildPlayerModel() {
   scene.add(player.model.root);
   if (player.w && player.w.marks) { const types = player.w.marks.map(mk => [mk.type, mk.mesh.material === bandMat]); player.w.marks = []; for (const [t, b] of types) { addMark(player, t); if (b) bandageMarks(player); } }
   if (player.trail) player.trail.dispose(); if (player.trail2) player.trail2.dispose();
-  player.fists = !!(window.__armReady && !player.cls.look.weapon); player.shieldLost = false; if (PROPS) for (let i = PROPS.length - 1; i >= 0; i--) if (PROPS[i].owner === player) { scene.remove(PROPS[i].obj); PROPS.splice(i, 1); }
+  player.fists = !!(window.__armReady && !player.cls.look.weapon); player.shieldLost = false; player.helmLost = false; player.knock = false; player.spatN = 0; player.injN = 0; player.scratchN = 0; if (player.legless && player.model) { const Lg = player.legless === 'L' ? player.model.LL : player.model.RL; Lg.hp.visible = false; } if (PROPS) for (let i = PROPS.length - 1; i >= 0; i--) if (PROPS[i].owner === player) { scene.remove(PROPS[i].obj); PROPS.splice(i, 1); }
   player.trail = null; player.trail2 = null;
   if (window.__vmReady) buildViewModel();
 }
@@ -3150,6 +3169,10 @@ function lifePose(u, pose, dt, tgtPos, look) {
   pose.torX += br; pose.shRz -= br * .6; pose.shLz += br * .6; pose.bodyY += br * .25; pose.headX -= br * .5;
   if (still > 0) { pose.bodyZ += br2 * .012 * still; pose.elRx += Math.sin(bt * .7) * .06 * still; pose.shRx += Math.sin(bt * .45 + .7) * .05 * still; pose.headY += Math.sin(bt * .23) * .12 * still; }
   if (tgtPos) { const rel = angDiff(u.facing, Math.atan2(tgtPos.x - u.pos.x, tgtPos.z - u.pos.z)); pose.headY = clamp(rel, -.7, .7); }
+  if (tgtPos && look && look.weapon && !THRUST.includes(look.weapon) && look.weapon !== 'crossbow' && !(u.fists) && !look.bow) {
+    const dG = Math.hypot(tgtPos.x - u.pos.x, tgtPos.z - u.pos.z), gw = clamp((4.5 - dG) / 2, 0, 1) * (1 - Math.min(1, u.moveAmt * .6));
+    if (gw > 0) { pose.shRx += (-1.05 - pose.shRx) * gw; pose.elRx += (-1.25 - pose.elRx) * gw; pose.shRz += (.25 - pose.shRz) * gw; pose.torY += .22 * gw; pose.hipLx += -.22 * gw; pose.hipRx += .18 * gw; pose.knLx += .25 * gw; pose.knRx += .3 * gw; pose.bodyY -= .05 * gw; }
+  }
   pose.cape = Math.min(1, u.moveAmt * 1.2); pose.capeTurn = clamp((u.turnRate || 0) * .08, -.4, .4);
   const amt = Math.min(1, u.moveAmt);
   const freeL = look && !look.shield && !look.weapon2 && !look.bow && !(u.model && u.model.twoHanded);
@@ -3888,6 +3911,8 @@ function hit(t, dmg, src, o = {}) {
   if (playerInvolved) { G.hitstop = crit ? .09 : .05; G.shake = Math.max(G.shake, crit ? .35 : .15); if (srcUnit && srcUnit.isPlayer) G.punch = crit ? 1 : .5; }
   if (t.lastBlockT !== G.time) rollWounds(t, kind, o);
   if ((t.a && t.a.kind === 'human' || t.isPlayer) && t.lastBlockT !== G.time) injure(t, wk, kind, srcUnit, zone);
+  if (t.lastBlockT !== G.time && srcUnit && wk && !BLUNT.includes(wk) && kind !== 'arrow' && !srcUnit.fists) bloodyWeapon(srcUnit);
+  if (t.lastBlockT !== G.time && kind !== 'arrow' && t.a && t.a.kind !== 'elephant') spatter(t);
   { const sharp = wk && !BLUNT.includes(wk) && !THRUST.includes(wk) && wk !== 'katana' && !(srcUnit && srcUnit.fists);
     if (sharp && t.hp > 0 && human && ['heavy', 'special'].includes(kind) && !(t.a && t.a.boss)) {
       if (!t.isPlayer && t.hp < t.maxHp * .45 && Math.random() < .22 * wgt) amputate(t, zone === 'legs' ? 'leg' : 'arm', srcUnit);
@@ -4706,6 +4731,7 @@ function animateHuman(u, dt) {
   if (u.legless) { pose.bodyY -= .5; pose.knLx = 1.7; pose.knRx = 1.7; pose.hipLx = -.2; pose.hipRx = .2; pose.torX += .2; if (look.shield && !u.shieldLost) { pose.shLx = -.25; pose.elLx = .1; } else if (!u.fists) { pose.shRx = -.3; pose.elRx = -.15; } }
   if (u.clutch && !u.legless) { pose.shLx = -.9; pose.elLx = -1.9; pose.shLz = -.5; pose.torX += .12; }
   if (u.pullT > 0) { pose.shLx = -1.5; pose.elLx = -1.7; pose.shLz = -.3; pose.torX += .2; pose.headX = .35; }
+  if (look.weapon === 'crossbow' && !u.fists) { pose.shRx = -1.25; pose.elRx = -.45; pose.shLx = -1.2; pose.elLx = -.6; pose.shLz = -.35; pose.torY = .15; }
   if (u.fists) { pose.shRx = -1.15; pose.elRx = -1.95; pose.shLx = -1.05; pose.elLx = -2.0; pose.shRz = .15; pose.shLz = -.15; }
   if (u.shieldLost && !u.fists && !u.model.twoHanded) { pose.shLx = -.25; pose.elLx = -.4; }
   walkPose(pose, u, Math.min(1, u.moveAmt), u.w.leg);
@@ -5100,6 +5126,23 @@ function impale(u, src) {
   if (u.rag) { u.rag.mode = 'knees'; u.rag.t = 0; u.rag.th = 0; u.rag.slide.multiplyScalar(.3); }
   setTimeout(() => { if (g.parent) g.remove(tip); }, 900);
 }
+function bloodyWeapon(u) {
+  const m = u && u.model; if (!m) return;
+  const mats = [m.glow, u.isPlayer && VM && VM.glow].filter(Boolean);
+  u.bloodLv = Math.min(.75, (u.bloodLv || 0) + .18);
+  for (const g of mats) { if (!g.userData.base) g.userData.base = g.color.clone(); g.color.copy(g.userData.base).lerp(_bloodC, u.bloodLv); g.roughness = .35; }
+}
+const _bloodC = new THREE.Color(0x5a0604);
+function spatter(t, hitPos) {
+  for (const o of allUnits()) {
+    if (o === t || !o.alive || !o.model || o.model.kind !== 'human' || (o.spatN || 0) > 12) continue;
+    const d = flatDist(o.pos, t.pos); if (d > 1.7 || Math.random() > (1.7 - d) * .45) continue;
+    const h = strikePoint(o, t.pos, rand(.45, .8), true); if (!h || !h.face) continue;
+    const obj = h.object, nl = h.face.normal.clone(), local = obj.worldToLocal(h.point.clone()).addScaledVector(nl, .004);
+    for (let i = 0; i < 3; i++) stick(obj, new THREE.CircleGeometry(rand(.008, .022), 7), injMats().blood, local.clone().add(new V3(rand(-.05, .05), rand(-.05, .05), 0)), nl);
+    o.spatN = (o.spatN || 0) + 1;
+  }
+}
 function spillGuts(u) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xb04a4a, roughness: .35 }), dark = new THREE.MeshStandardMaterial({ color: 0x6a1010, roughness: .3 }); mat.userData.uid = 'guts';
   for (let i = 0; i < 4; i++) {
@@ -5356,7 +5399,7 @@ function updatePlayer(dt) {
     else if (input.special && G.glory >= 100) startAttack('special');
     else if (input.special) toast('Слава ещё не полна — бей врагов, толпа заметит', 1.2);
     else if (input.dodge && useStamina(C.cheapDodge ? 10 : 22)) {
-      p.state = 'dodge'; p.t = 0; p.iframes = .38; sfx.dodge();
+      p.state = 'dodge'; p.t = 0; p.iframes = .45; sfx.dodge();
       p.dodgeDir.copy(mvLen > .1 ? _mv : new V3(-Math.sin(p.facing), 0, -Math.cos(p.facing)));
       p.facing = Math.atan2(p.dodgeDir.x, p.dodgeDir.z);
       burst(p.pos.clone().setY(.1), 'dust', 6, 2, .5);
@@ -5529,9 +5572,9 @@ function updatePlayer(dt) {
       p.state = 'free'; p.t = 0;
     }
   } else if (p.state === 'dodge') {
-    const k = clamp(p.t / .42, 0, 1);
-    p.pos.addScaledVector(p.dodgeDir, 12.5 * legMul * Math.pow(1 - k, 1.6) * dt);
-    if (p.t >= .42) { p.state = 'free'; p.t = 0; }
+    const k = clamp(p.t / .5, 0, 1);
+    p.pos.addScaledVector(p.dodgeDir, 11 * legMul * Math.sin(Math.PI * Math.min(1, k * 1.15)) * dt + .0 * dt);
+    if (p.t >= .5) { p.state = 'free'; p.t = 0; }
   } else if (p.state === 'stagger') {
     if (p.t >= p.stunT) { p.state = 'free'; p.t = 0; }
   } else if (p.state === 'netted') {
@@ -5585,6 +5628,14 @@ function updatePlayer(dt) {
   const nearE = nearestEnemy(12);
   lifePose(p, pose, dt, nearE ? nearE.pos : null, look);
   applyPose(m, pose, p.pose, dt, p.state === 'attack' ? 40 : 16);
+  if (p.state === 'dodge') {
+    const k = clamp(p.t / .5, 0, 1), e = k * k * (3 - 2 * k), th = TAU * e, pv = .48;
+    m.body.rotation.x = th; m.body.position.set(0, pv - pv * Math.cos(th) - Math.sin(Math.PI * k) * .08, -pv * Math.sin(th));
+    m.LL.hp.rotation.x = m.RL.hp.rotation.x = -1.6 * Math.sin(Math.PI * k); m.LL.kn.rotation.x = m.RL.kn.rotation.x = 2.2 * Math.sin(Math.PI * k);
+    m.torso.rotation.x = .7 * Math.sin(Math.PI * k); m.head.rotation.x = .6 * Math.sin(Math.PI * k);
+    if (!p.rolled) { p.rolled = true; sfx.dodge && sfx.dodge(); }
+    if (Math.random() < .5) burst(p.pos.clone().setY(.1), 'dust', 2, 1.6, .3);
+  } else if (p.rolled) { p.rolled = false; m.body.position.set(0, 0, 0); burst(p.pos.clone().setY(.1), 'dust', 8, 2, .4); }
   if (look.shield && !p.shieldLost) orientShield(m);
   updateFace(p, dt);
 
@@ -5655,7 +5706,9 @@ function buildViewModel() {
   const root = new THREE.Group(); vmScene.add(root);
   const plated = !!(look.plate || look.chest === 'armor' || lvl >= 2);
   const skin = M(look.skin && !look.plate ? look.skin : 0xc8905f), leather = M(0x4a2e1a), leatherD = M(0x2a1a0e), cloth = M(look.cloth || 0x7a2a1a);
+  VM.glow = null;
   const metal = M(look.metal || 0xb8bcc2, { metalness: .45, roughness: .32 }), steel = M(0xb8bcc2, { metalness: .45, roughness: .3 }), wood = M(0x4a301b), glow = bladeSteel();
+  VM.glow = glow; if (player.bloodLv) { glow.userData.base = glow.color.clone(); glow.color.lerp(_bloodC, player.bloodLv); }
   const gloveM = plated ? steel : leather;
   function arm(side) {
     const g = new THREE.Group(); root.add(g);
@@ -5930,8 +5983,8 @@ function waveList(n) {
     return { list: [h].concat(HM_GUARD[h]).concat(round ? HM_GUARD[h] : []), mult: Math.pow(1.15, round) };
   }
   if (G.mode === 'generals') {
-    const i = (n - 1) % 4, round = Math.floor((n - 1) / 4), g = GENERALS[i], guard = ARCH[g].summonKey;
-    if (n === 5 && !G.genDone) { G.genDone = true; setTimeout(() => { toast('Все четыре генерала повержены! Награда — 200 монет', 4); addCoins(200); }, 400); }
+    const NG = GENERALS.length, i = (n - 1) % NG, round = Math.floor((n - 1) / NG), g = GENERALS[i], guard = ARCH[g].summonKey;
+    if (n === NG + 1 && !G.genDone) { G.genDone = true; setTimeout(() => { toast('Все пять генералов повержены! Награда — 200 монет', 4); addCoins(200); }, 400); }
     return { list: [g, guard, guard, guard, guard, guard].concat(round ? [guard, guard] : []), mult: Math.pow(1.15, round) };
   }
   if (G.mode === 'bosses') {
@@ -6158,6 +6211,7 @@ function clearWorld() {
   resetPools();
 }
 function resetGame() {
+  player.bloodLv = 0; player.legless = false; player.speedMul = 1; player.noseBroken = false; player.teethLost = false; clearProps && clearProps();
   clearWorld();
   Object.assign(G, { wave: 0, kills: 0, glory: 0, damageDealt: 0, gold: 0, pila: 2, bandages: 2, armor: 0, mod: null, trapsOn: false, giftMeter: 0, lock: null, spawnQueue: [], mercyUnit: null, mercyTimer: 0, allyMode: 'attack', hitstop: 0, slowmo: 0 });
   G.up = freshUp(); G.buffs = { berserk: 0, riposte: 0, execute: 0, wall: 0, cry: 0 };
