@@ -3459,35 +3459,73 @@ function makeHorse(c) {
     for (const sd of [-1, 1]) { const sk = new THREE.Shape(); sk.moveTo(-.85, 0); sk.lineTo(.85, 0); sk.lineTo(.85, -.55); for (let i = 0; i <= 10; i++) { const x = .85 - i * .17; sk.lineTo(x, -.62 - (i % 2 ? .12 : 0) - Math.sin(i * 1.7) * .04); } sk.lineTo(-.85, -.5); const sg = new THREE.ShapeGeometry(sk, 4); sg.rotateY(Math.PI / 2); const s2 = part(sg, cm, body, sd * .4, .16, 0); s2.rotation.z = sd * .12; }
     const topG = makeLoft([loftLv(-.85, .39, .44, .44), loftLv(.85, .39, .44, .44)], -Math.PI * .55, Math.PI * .55, 18); topG.rotateX(Math.PI / 2); const tm = part(topG, cm, body); tm.rotation.z = 0; tm.rotation.y = Math.PI; tm.position.y = -.02;
   }
-  if (!c.centaur) part(BOX(W * .75, .1, .6), M(0x5a3a22), body, 0, H / 2 + .04, -.05);
+  // muscle masses: withers, shoulders, chest, haunches (blend into the barrel)
+  if (!bone) {
+    part(new THREE.SphereGeometry(.16, 14, 10), coat, body, 0, H * .4, L * .27).scale.set(.95, .6, 1.7);
+    part(new THREE.SphereGeometry(.21, 14, 10), coat, body, 0, -.06, L * .45).scale.set(1.25, 1.35, .75);
+    for (const sd of [-1, 1]) { part(new THREE.SphereGeometry(.22, 16, 12), coat, body, sd * .16, -.02, L * .35).scale.set(.55, 1.3, 1.0); part(new THREE.SphereGeometry(.26, 16, 12), coat, body, sd * .14, .05, -L * .36).scale.set(.6, 1.2, 1.1); }
+    part(new THREE.SphereGeometry(.24, 16, 12), coat, body, 0, .1, -L * .38).scale.set(1.2, .85, .7);
+  }
+  if (!c.centaur) { // saddle: cloth, seat, pommel, cantle, girth, stirrup leathers and irons
+    const lea = leatherMat(c.saddle || 0x4a2c16), clothM = M(c.saddleCloth || 0x7a1a14, { side: THREE.DoubleSide, roughness: .85 }), iron = steelMat(0x6a6e74, .32, 1);
+    const cg = makeLoft([loftLv(-.48, .33, .42, .42), loftLv(-.4, .335, .425, .425), loftLv(.22, .33, .42, .42), loftLv(.3, .325, .415, .415)], Math.PI * .58, Math.PI * 1.42, 20); cg.rotateX(Math.PI / 2); part(cg, clothM, body).scale.set(1, .97, 1);
+    const seat = part(new THREE.SphereGeometry(.19, 16, 8, 0, TAU, 0, Math.PI / 2), lea, body, 0, .395, -.06); seat.scale.set(1.05, .28, 1.5);
+    for (const [z, h, r] of [[.24, .05, .13], [-.33, .075, .14]]) { const a = part(new THREE.TorusGeometry(r, .028, 6, 14, Math.PI), lea, body, 0, .37, z); a.scale.set(1, h / r * 1.6, 1.4); }
+    const gi = part(new THREE.TorusGeometry(.42, .018, 4, 28), lea, body, 0, 0, .12); gi.scale.set(.79, .97, 1);
+    for (const sd of [-1, 1]) { const sl = part(BOX(.028, .46, .01), lea, body, sd * .35, .16, -.04); sl.rotation.z = sd * .08; const sr = part(new THREE.TorusGeometry(.05, .008, 5, 12), iron, body, sd * .37, -.1, -.04); sr.rotation.y = Math.PI / 2; part(BOX(.03, .012, .1), iron, body, sd * .37, -.15, -.04); }
+  }
   let neck = null, headG = null;
   if (!c.centaur) {
-    neck = new THREE.Group(); neck.position.set(0, H * .25, L / 2 - .1); neck.rotation.x = .6; body.add(neck);
-    part(new THREE.CylinderGeometry(.15, .24, .95, 14), coat, neck, 0, .42, 0).scale.set(.85, 1, 1.05);
-    const mn = part(new THREE.CylinderGeometry(.03, .06, .9, 6), mane, neck, 0, .44, -.17); mn.scale.set(1, 1, 2.2);
+    neck = new THREE.Group(); neck.position.set(0, H * .22, L / 2 - .14); neck.rotation.x = .78; body.add(neck);
+    const NL = [loftLv(-.18, .25, .36, .22), loftLv(.1, .21, .3, .2), loftLv(.38, .165, .21, .18), loftLv(.62, .13, .16, .15), loftLv(.85, .11, .15, .11), loftLv(.95, .1, .13, .09)];
+    part(makeLoft(NL, -Math.PI, Math.PI, 20), coat, neck);
+    const crestZ = y => { let a = NL[0], b = NL[NL.length - 1]; for (let k = 0; k < NL.length - 1; k++) if (y >= NL[k].y && y <= NL[k + 1].y) { a = NL[k]; b = NL[k + 1]; } const t = clamp((y - a.y) / ((b.y - a.y) || 1), 0, 1); return lerp(a.bb, b.bb, t); };
+    { const up = new V3(0, 1, 0), dv = new V3(); for (let i = 0; i < 26; i++) { const t = i / 25, y = -.04 + t * .92, z = -crestZ(y) - .005, ln = .22 + Math.sin(i * 1.7) * .035 + (1 - t) * .08, sx = i % 4 === 3 ? -1 : 1; dv.set(.8 * sx, -.42, .3 + Math.sin(i * 2.9) * .12).normalize(); const st = part(new THREE.ConeGeometry(.042, ln, 4), mane, neck, 0, y, z); st.quaternion.setFromUnitVectors(up, dv.clone().negate()); st.position.addScaledVector(dv, ln * .42); st.scale.set(1, 1, .45); } }
     if (c.flameMane) neck.userData.flame = true;
-    headG = new THREE.Group(); headG.position.set(0, .82, 0); headG.rotation.x = 1.05; neck.add(headG);
-    part(new THREE.CylinderGeometry(.1, .15, .66, 12), coat, headG, 0, .3, .02).scale.set(.95, 1, 1.15); part(new THREE.SphereGeometry(.12, 12, 8), muz, headG, 0, .63, .01).scale.set(1, .9, 1.15);
+    headG = new THREE.Group(); headG.position.set(0, .84, .02); headG.rotation.x = .9; headG.scale.setScalar(1.18); neck.add(headG);
+    const HL = [loftLv(-.1, .085, .08, .08), loftLv(0, .108, .19, .1), loftLv(.12, .114, .2, .108), loftLv(.25, .1, .125, .105), loftLv(.42, .082, .088, .09), loftLv(.58, .086, .086, .076), loftLv(.68, .076, .076, .066), loftLv(.74, .045, .045, .036), loftLv(.765, 0, 0, 0)];
+    part(makeLoft(HL, -Math.PI, Math.PI, 22), coat, headG);
+    part(makeLoft([loftLv(.53, .087, .087, .078), loftLv(.58, .089, .089, .079), loftLv(.68, .079, .079, .069), loftLv(.74, .048, .048, .039), loftLv(.768, 0, 0, 0)], -Math.PI, Math.PI, 18), muz, headG);
+    part(BOX(.13, .006, .05), dark, headG, 0, .7, .055).rotation.x = -.3;
     for (const s of [-1, 1]) {
-      part(new THREE.ConeGeometry(.04, .15, 6), coat, headG, s * .08, -.02, -.12).rotation.x = Math.PI - .4;
-      const eye = part(new THREE.SphereGeometry(bone ? .045 : .03, 8, 6), c.eyeGlow ? M(c.eyeGlow, { emissive: c.eyeGlow }) : dark, headG, s * .125, .22, .07); if (bone) eye.scale.set(.6, 1, 1);
-      part(new THREE.SphereGeometry(.02, 6, 4), dark, headG, s * .05, .72, .07);
+      const n = part(new THREE.SphereGeometry(.022, 8, 6), dark, headG, s * .042, .725, -.025); n.scale.set(.7, .6, 1.3);
+      const ear = part(new THREE.ConeGeometry(.036, .17, 8), coat, headG, s * .062, -.04, -.1); ear.rotation.set(-Math.PI / 2 - .45, 0, s * .28); ear.scale.set(1, 1, .55);
+      const eye = part(new THREE.SphereGeometry(bone ? .045 : .021, 10, 8), c.eyeGlow ? M(c.eyeGlow, { emissive: c.eyeGlow }) : M(0x120a06, { roughness: .15 }), headG, s * .108, .2, -.035); if (bone) eye.scale.set(.6, 1, 1);
+      part(new THREE.SphereGeometry(.026, 8, 6), coat, headG, s * .098, .2, -.058).scale.set(.6, 1.2, .5);
+      part(new THREE.SphereGeometry(.06, 10, 8), coat, headG, s * .075, .1, .1).scale.set(.6, 1.1, 1.1);
+    }
+    for (let k = 0; k < 5; k++) { const fl = part(new THREE.ConeGeometry(.02, .16, 4), mane, headG, (k - 2) * .016, .03 + Math.abs(k - 2) * .01, -.115); fl.rotation.x = Math.PI + .5; fl.position.y += .07; fl.scale.set(1, 1, .4); }
+    if (!bone) { // bridle: noseband, cheek pieces, browband, bit rings
+      const br = leatherMat(c.bridle || 0x2a1a0e), bm2 = steelMat(0xb8a070, .3, 1);
+      const nb = part(new THREE.TorusGeometry(.093, .007, 4, 20), br, headG, 0, .47, .005); nb.rotation.x = Math.PI / 2; nb.scale.set(1, 1, .95);
+      for (const s of [-1, 1]) { const cp = part(BOX(.014, .5, .022), br, headG, s * .107, .25, .0); cp.rotation.z = -s * .03; const ring = part(new THREE.TorusGeometry(.022, .005, 5, 12), bm2, headG, s * .088, .62, .045); ring.rotation.y = Math.PI / 2; }
+      const bb2 = part(BOX(.22, .022, .012), br, headG, 0, .01, -.115); bb2.rotation.x = .2;
+      for (let k = -1; k <= 1; k++) part(new THREE.SphereGeometry(.012, 6, 5), bm2, headG, k * .06, .01, -.122);
     }
     if (c.barding) { const ch = part(new THREE.CylinderGeometry(.12, .16, .55, 12, 1, true, -Math.PI * .5, Math.PI), steelMat(c.barding, .3), headG, 0, .3, .03); ch.rotation.y = Math.PI; if (c.spike) { const sp = part(new THREE.ConeGeometry(.03, .22, 6), steelMat(c.barding, .3), headG, 0, .1, .18); sp.rotation.x = -.6; } }
     if (bone) for (let i = 0; i < 5; i++) part(new THREE.ConeGeometry(.012, .05, 4), M(0xece4d0), headG, (i - 2) * .03, .62, .12).rotation.x = Math.PI;
   }
   const legs = [];
   for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-    const up = new THREE.Group(); up.position.set(sx * W * .32, -H * .3, sz * L * .4); body.add(up);
-    part(new THREE.CylinderGeometry(.1, .075, .58, 10), coat, up, 0, -.27, 0).scale.set(1, 1, 1.25);
+    const front = sz > 0, up = new THREE.Group(); up.position.set(sx * W * .32, -H * .3, sz * L * .4); body.add(up);
+    if (front) { part(new THREE.CylinderGeometry(.1, .062, .56, 12), coat, up, 0, -.27, 0).scale.set(1, 1, 1.3); part(new THREE.SphereGeometry(.12, 10, 8), coat, up, 0, -.03, .0).scale.set(.85, 1.4, 1.2); }
+    else { part(new THREE.CylinderGeometry(.13, .065, .56, 12), coat, up, 0, -.26, -.02).scale.set(.9, 1, 1.4); part(new THREE.SphereGeometry(.15, 10, 8), coat, up, 0, -.02, -.02).scale.set(.8, 1.3, 1.3); part(new THREE.SphereGeometry(.05, 8, 6), coat, up, 0, -.53, -.05).scale.set(.8, 1, 1.4); }
     const kn = new THREE.Group(); kn.position.y = -.55; up.add(kn);
-    part(new THREE.SphereGeometry(.07, 8, 6), coat, kn, 0, 0, 0);
-    part(new THREE.CylinderGeometry(.055, .045, .5, 8), coat, kn, 0, -.25, 0); part(new THREE.CylinderGeometry(.07, .085, .1, 10), hoof, kn, 0, -.53, .01);
-    if (c.caparison || bone) part(new THREE.CylinderGeometry(.075, .075, .12, 8), c.caparison ? M(c.caparison) : M(0xece4d0), kn, 0, -.42, 0);
-    legs.push({ up, kn, front: sz > 0 });
+    part(new THREE.SphereGeometry(.064, 10, 8), coat, kn, 0, 0, 0).scale.set(.9, 1, 1.05);
+    part(new THREE.CylinderGeometry(.046, .04, .38, 10), coat, kn, 0, -.19, 0).scale.set(.9, 1, 1.15);
+    const fet = new THREE.Group(); fet.position.y = -.38; kn.add(fet);
+    part(new THREE.SphereGeometry(.05, 10, 8), coat, fet, 0, 0, -.006).scale.set(.95, 1, 1.18);
+    const pa = part(new THREE.CylinderGeometry(.037, .042, .11, 10), c.socks ? M(c.socks) : coat, fet, 0, -.065, .016); pa.rotation.x = -.35;
+    const hf = part(new THREE.CylinderGeometry(.05, .07, .085, 12), hoof, fet, 0, -.155, .035); hf.rotation.x = -.18; hf.scale.set(1, 1, 1.15);
+    if (!bone) for (let k = 0; k < 6; k++) { const ft = part(new THREE.ConeGeometry(.012, .07, 3), mane, fet, Math.sin(k) * .03, -.03, -.04 - (k % 2) * .01); ft.rotation.x = Math.PI - .3; }
+    if (c.caparison || bone) part(new THREE.CylinderGeometry(.06, .06, .12, 8), c.caparison ? M(c.caparison) : M(0xece4d0), kn, 0, -.3, 0);
+    up.userData.kn = kn; up.userData.front = front;
+    legs.push({ up, kn, fet, front });
   }
   const tail = new THREE.Group(); tail.position.set(0, H * .3, -L / 2); body.add(tail);
-  part(new THREE.ConeGeometry(.08, .8, 8), mane, tail, 0, -.38, -.05).rotation.x = Math.PI; tail.rotation.x = .4;
+  part(new THREE.CylinderGeometry(.05, .035, .3, 8), bone ? M(0xece4d0) : coat, tail, 0, -.13, -.02);
+  for (let k = 0; k < 11; k++) { const ln = .7 + Math.sin(k * 2.1) * .12; const st = part(new THREE.ConeGeometry(.055, ln, 5), mane, tail, (k % 4 - 1.5) * .035, -.24 - ln / 2, -.03 + (k % 3 - 1) * .035); st.rotation.set(Math.PI + (k % 3 - 1) * .16, 0, (k % 5 - 2) * .1); st.scale.set(1, 1, .6); }
+  tail.rotation.x = .4;
   return { root, body, neck, headG, legs, tail, coat, baseY, dims: { W, H, L, legLen: leg } };
 }
 function makeMounted(look, tint, centaur) {
@@ -5737,16 +5775,20 @@ function animateElephant(u, dt) {
 function animateHorse(u, dt) {
   const m = u.model, h = m.horse, amt = clamp(u.moveAmt, 0, 2.5), A = Math.min(1, amt);
   const ph = u.walk * .9, st = u.state;
-  const offs = [0, .3, .55, .85];
-  h.legs.forEach((L, i) => { const s = Math.sin(ph + offs[i] * TAU); L.up.rotation.x = s * .62 * A; const c = Math.max(0, Math.cos(ph + offs[i] * TAU)); L.kn.rotation.x = (L.front ? 1 : -1) * c * 1.0 * A; });
-  let by = h.baseY + Math.abs(Math.sin(ph)) * .1 * A, bx = Math.sin(ph * 2) * .04 * A;
+  // gaits by speed: 4-beat walk, diagonal trot, 3-beat canter/gallop (legs: RF, LF, RH, LH)
+  const gW = smst(.9, .5, amt), gG = smst(1.15, 1.6, amt), gT = Math.max(0, 1 - gW - gG);
+  const offs = [0, 1, 2, 3].map(i => [.75, .25, .5, 0][i] * gW + [.5, 0, 0, .5][i] * gT + [.45, .35, .12, 0][i] * gG);
+  const amp = .38 * gW + .5 * gT + .78 * gG;
+  h.legs.forEach((L, i) => { const a = ph + offs[i] * TAU, s = Math.sin(a), c = Math.max(0, Math.cos(a)); L.up.rotation.x = s * amp * A; L.kn.rotation.x = (L.front ? 1 : -1) * c * (.8 + gG * .5) * A + (L.front ? 0 : .12 * A); if (L.fet) L.fet.rotation.x = c * (L.front ? .9 : .7) * A - Math.max(0, -Math.cos(a)) * .15 * A; });
+  let by = h.baseY + (Math.abs(Math.sin(ph)) * (.04 * gW + .1 * gT) + Math.max(0, Math.sin(ph)) * .16 * gG) * A, bx = (Math.sin(ph * 2) * .025 * (gW + gT) + Math.sin(ph + .6) * .1 * gG) * A;
   if (st === 'windup' && u.action === 'kick') { const k = clamp(u.t / u.windDur, 0, 1); bx = -.55 * k; by += .3 * k; h.legs[0].up.rotation.x = h.legs[1].up.rotation.x = -1.2 * k; }
   if (st === 'strike' && u.action === 'kick') bx = .12;
   if (st === 'kneel' || st === 'netted') { by = h.baseY * .55; h.legs.forEach(L => { L.up.rotation.x = L.front ? -1.3 : 1.2; L.kn.rotation.x = L.front ? 2.2 : -2.2; }); }
   if (st === 'stagger') bx = -.2;
   h.body.position.y = lerp(h.body.position.y, by, 1 - Math.exp(-14 * dt));
   h.body.rotation.x = lerp(h.body.rotation.x, bx, 1 - Math.exp(-12 * dt));
-  if (h.neck) h.neck.rotation.x = .6 + Math.sin(ph * 2) * .1 * A + (st === 'charge' ? .25 : 0);
+  if (h.neck) h.neck.rotation.x = .78 + (Math.sin(ph * 2) * .08 * gW + Math.sin(ph * 2) * .03 * gT + Math.sin(ph + 2.2) * .16 * gG) * A + (st === 'charge' ? .25 : 0) + (amt < .1 ? Math.sin(G.time * .7) * .04 : 0);
+  if (h.headG) h.headG.rotation.x = .9 + (amt < .1 ? Math.max(0, Math.sin(G.time * .35)) * .25 : 0) - gG * .15 * A;
   h.tail.rotation.x = .4 + A * .5 + Math.sin(G.time * 3) * .1; h.tail.rotation.z = Math.sin(G.time * 2.3) * .2;
   if (amt > .4 && flatDist(u.pos, camera.position) < 28) { const k = Math.floor(ph / Math.PI * 2); if (k !== u.lastHoof) { u.lastHoof = k; sfx.hoof(u.pos); } }
   const pose = basePose(), look = u.a.look.rider || {};
