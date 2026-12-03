@@ -3321,6 +3321,13 @@ function lists() {
 }
 const allUnits = () => lists().all;
 const hostilesOf = u => u.team === 'ally' ? lists().en : lists().alP;
+// a blow lands if the target's body (not just its centre) lies inside the weapon's reach and swing cone; bodies pressed together always count
+function inStrike(from, facing, t, range, cone) {
+  const d = flatDist(t.pos, from), r = t.radius || .5; if (d > range + r) return false;
+  if (d < r + .35) return Math.abs(angDiff(facing, Math.atan2(t.pos.x - from.x, t.pos.z - from.z))) < Math.max(cone, 1.6);
+  const an = Math.abs(angDiff(facing, Math.atan2(t.pos.x - from.x, t.pos.z - from.z))) - Math.asin(Math.min(1, r / d));
+  return an < cone;
+}
 const aliveEnemies = () => G.units.filter(e => e.alive && e.team === 'enemy');
 const aliveAllies = () => G.units.filter(e => e.alive && e.team === 'ally');
 
@@ -4110,6 +4117,8 @@ function hit(t, dmg, src, o = {}) {
   const front = Math.abs(angDiff(t.facing, toSrc)) < 1.3;
   const hp = t.pos.clone().setY(t.height * .6);
   const playerInvolved = t.isPlayer || (srcUnit && srcUnit.isPlayer);
+  const allyDuel = !playerInvolved && srcUnit && (srcUnit.team === 'ally' || t.team === 'ally') && flatDist(t.pos, player.pos) < 16;
+  const showy = playerInvolved || allyDuel;
   let noStagger = !!o.noStagger;
   const human = t.isPlayer || (t.a && t.a.kind === 'human'), wgt = wWeight(weaponOf(srcUnit));
   let zone = o.zone || null;
@@ -4118,16 +4127,30 @@ function hit(t, dmg, src, o = {}) {
     else { const r = Math.random(), hh = kind === 'heavy' ? .24 : ['bash', 'stomp', 'charge'].includes(kind) ? 0 : .16; zone = r < hh ? 'head' : r < hh + .16 ? 'legs' : r < hh + .32 ? 'arms' : 'torso'; }
   }
   t.lastZone = zone;
+  if (t.isPlayer && srcUnit && srcUnit.team === 'enemy' && (kind === 'light' || kind === 'heavy') && !o.unblockable && G.time - (G.coverT || -9) > 4) {
+    const guard = aliveAllies().find(a => a.a && a.a.kind === 'human' && a.model && a.model.weapon && !a.fists && !(a.a.look && (a.a.look.bow || a.a.look.weapon === 'crossbow')) && !['windup', 'strike', 'stagger', 'kneel', 'netted', 'dazed'].includes(a.state) && flatDist(a.pos, t.pos) < 2.6 && flatDist(a.pos, sp) < 3.2);
+    if (guard && Math.random() < (t.hp < t.maxHp * .35 ? .45 : .2)) {
+      G.coverT = G.time; const cp = guard.pos.clone().lerp(sp, .45).setY(guard.height * .68);
+      guard.facing = Math.atan2(sp.x - guard.pos.x, sp.z - guard.pos.z); guard.parryT = .45; guard.vel.addScaledVector(dirFromTo(guard.pos, sp), 3);
+      sfx.clang(); if (sfx.bell) sfx.bell(); burst(cp, 'spark', 30, 8, 2.5); fxFlash(cp, 1.3, 0xfff2c0); fxStreaks(cp, dirFromTo(sp, guard.pos).setY(.3), 12, 0xffd27a, .7); fxShock(cp, .9, 0xffe8b0);
+      floatText(cp.clone().setY(guard.height + .35), pick(['Прикрыл!', 'Я с тобой, брат!', 'Держись!']), 'crit');
+      if (srcUnit.state === 'strike' && srcUnit.a.kind === 'human') { srcUnit.state = 'recover'; srcUnit.t = -.3; clearGlow(srcUnit); }
+      if (Math.random() < .6) { guard.state = 'windup'; guard.action = 'melee'; guard.t = 0; guard.windDur = .2; guard.hitSet.clear(); guard.comboLeft = 0; guard.target = srcUnit; }
+      G.slowmo = Math.max(G.slowmo, .35); G.hitstop = .06; crowd.excite = 1; sfx.roar && sfx.roar(.9); gainGlory(4);
+      return false;
+    }
+  }
   if (srcUnit && human && (kind === 'light' || kind === 'heavy') && !o.unblockable && G.time - (t.clashT || -9) > 1.2 && G.time - (srcUnit.clashT || -9) > 1.2) {
     const tStrike = t.isPlayer ? (t.state === 'attack' && !!t.atk) : (t.state === 'strike' && t.action === 'melee'), sHuman = srcUnit.isPlayer || (srcUnit.a && srcUnit.a.kind === 'human');
     const sFront = Math.abs(angDiff(srcUnit.facing, Math.atan2(t.pos.x - sp.x, t.pos.z - sp.z))) < 1.0;
-    if (tStrike && sHuman && front && sFront && !t.fists && !srcUnit.fists && Math.random() < (playerInvolved ? .4 : .3)) {
+    if (tStrike && sHuman && front && sFront && !t.fists && !srcUnit.fists && Math.random() < (playerInvolved ? .4 : allyDuel ? .36 : .25)) {
       t.clashT = srcUnit.clashT = G.time;
       const cp = t.pos.clone().lerp(sp, .5).setY(t.height * .72), dv = dirFromTo(t.pos, sp), side = new V3(-dv.z, .35, dv.x);
       sfx.clang(); if (sfx.bell) sfx.bell(); setTimeout(() => sfx.clang(), 70);
       burst(cp, 'spark', 40, 9, 3); fxFlash(cp, 1.6, 0xfff4c8); fxStreaks(cp, side, 14, 0xffd27a, .8); fxStreaks(cp, side.clone().negate(), 14, 0xffd27a, .8); fxShock(cp, 1.1, 0xffe8b0);
       floatText(cp.clone().setY(t.height + .4), 'Клинки скрестились!', 'crit');
       for (const [a2, b2] of [[t, sp], [srcUnit, t.pos]]) { if (a2.vel) a2.vel.addScaledVector(dirFromTo(b2, a2.pos), 4.5 / (a2.mass || 1)); if (a2.isPlayer) { a2.state = 'stagger'; a2.t = 0; a2.stunT = .22; a2.combo = 0; a2.queued = null; } else { a2.state = 'recover'; a2.t = -.3; clearGlow(a2); a2.parryT = .3; } }
+      if (allyDuel) { G.slowmo = Math.max(G.slowmo, flatDist(t.pos, player.pos) < 9 ? .3 : 0); crowd.excite = Math.min(1, crowd.excite + .35); if (Math.random() < .4) applause(.6); }
       if (playerInvolved) { G.slowmo = Math.max(G.slowmo, .55); G.hitstop = .08; G.shake = Math.max(G.shake, .25); gainGlory(6); crowd.excite = Math.min(1, crowd.excite + .5); if (sfx.roar && Math.random() < .5) sfx.roar(.8); }
       return false;
     }
@@ -4220,7 +4243,7 @@ function hit(t, dmg, src, o = {}) {
   const crit = ['heavy', 'special', 'pilum', 'charge'].includes(kind);
   floatText(hp, dmg, t.isPlayer ? 'hurt' : t.team === 'ally' ? 'ally' : (crit ? 'crit' : ''));
   const wk = srcUnit && srcUnit.fists ? 'club' : srcUnit ? (srcUnit.isPlayer ? player.cls.look.weapon : (srcUnit.a.look ? (srcUnit.a.look.weapon || (srcUnit.a.look.rider && srcUnit.a.look.rider.weapon)) : (kind === 'bite' || kind === 'claw' ? kind : null))) : null;
-  if (kind !== 'arrow' && (playerInvolved || Math.random() < .6)) { if (isClad(t) && Math.random() < .65) { playSample('clash', crit ? .7 : .5, rand(1.1, 1.3), t.pos); if (!BLUNT.includes(wk) && Math.random() < .5) scrapeSound(t.pos, crit); } else sfx.impact(kind === 'bite' || kind === 'claw' ? kind : wk, crit, t.pos); }
+  if (kind !== 'arrow' && (showy || Math.random() < .6)) { if (isClad(t) && Math.random() < .65) { playSample('clash', crit ? .7 : .5, rand(1.1, 1.3), t.pos); if (!BLUNT.includes(wk) && Math.random() < .5) scrapeSound(t.pos, crit); } else sfx.impact(kind === 'bite' || kind === 'claw' ? kind : wk, crit, t.pos); }
   if (t.isPlayer) { sfx.hurt(); sfx.pain(t.pos); } else if (t.a.kind === 'human' && Math.random() < .45) sfx.pain(t.pos, t.a.boss);
   burst(hp, 'blood', crit ? 8 : 4, 3);
   { const hd = dirFromTo(sp, t.pos), blunt = ['club', 'tree', 'mace', 'hammer', 'staff'].includes(wk), clad = t.model && (t.model.armored || (t.a && t.a.look && /^hk|full|knight|greathelm|armet|royal|dark/.test(t.a.look.helmet || '')));
@@ -4228,15 +4251,16 @@ function hit(t, dmg, src, o = {}) {
     burstDir(fp, hd, 'blood', crit ? 16 : 9, crit ? 6.5 : 4.8, .45);
     if (clad && kind !== 'arrow' && Math.random() < .75) scratchMark(t, sp);
     if (clad && Math.random() < .7) { burst(fp, 'spark', crit ? 10 : 5, 6); fxFlash(fp, crit ? 1.4 : .9, 0xfff0c8); fxStreaks(fp, hd.clone().negate(), crit ? 9 : 5, 0xffd27a, crit ? .6 : .4); } else { fxFlash(fp, crit ? 1.2 : .7, 0xff6a40); fxMist(fp, hd, 0x8a1008); }
-    if (crit || playerInvolved) fxShock(fp, crit ? 1.3 : .7, crit ? 0xffe6c0 : 0xffd0b0);
-    if (kind !== 'arrow' && kind !== 'bite' && kind !== 'claw' && !blunt && (playerInvolved || Math.random() < .5)) fxSlash(fp, hd, crit ? 0xffe6c8 : 0xffffff, crit);
-    if (crit && (playerInvolved || kind === 'stomp' || kind === 'charge')) fxRing(t.pos, kind === 'stomp' ? 4 : 2.2);
+    if (crit || showy) fxShock(fp, crit ? 1.3 : .7, crit ? 0xffe6c0 : 0xffd0b0);
+    if (kind !== 'arrow' && kind !== 'bite' && kind !== 'claw' && !blunt && (showy || Math.random() < .5)) fxSlash(fp, hd, crit ? 0xffe6c8 : 0xffffff, crit);
+    if (crit && (showy || kind === 'stomp' || kind === 'charge')) fxRing(t.pos, kind === 'stomp' ? 4 : 2.2);
     if (blunt && crit) burst(t.pos.clone().setY(.1), 'dust', 10, 3, 1); }
   splat(t.pos, dirFromTo(sp, t.pos), crit ? .55 : .35);
   if (crit && srcUnit && srcUnit.isPlayer && kind === 'heavy') { G.hitstop = Math.max(G.hitstop, .09); G.slowmo = Math.max(G.slowmo, .14); G.shake = Math.max(G.shake, .22); if (t.vel) t.vel.addScaledVector(dirFromTo(sp, t.pos), 3.2 / (t.mass || 1)); for (let i = 1; i <= 3; i++) setTimeout(() => splat(t.pos.clone().addScaledVector(dirFromTo(sp, t.pos), i * .45), dirFromTo(sp, t.pos), .25), i * 90); }
   if (Math.random() < .3) addPool(t.pos, .22);
   const kb = o.kb !== undefined ? o.kb : ({ heavy: 7 * G.up.heavyMul, special: 9, pilum: 6, charge: 13, stomp: 8, bash: 6, claw: 5, bite: 3 }[kind] || 3);
   t.vel.addScaledVector(dirFromTo(sp, t.pos), kb / t.mass);
+  if (allyDuel && crit && flatDist(t.pos, player.pos) < 10) { G.shake = Math.max(G.shake, .12); G.hitstop = Math.max(G.hitstop, .03); }
   if (playerInvolved) { G.hitstop = crit ? .09 : .05; G.shake = Math.max(G.shake, crit ? .35 : .15); if (srcUnit && srcUnit.isPlayer) G.punch = crit ? 1 : .5; }
   if (t.lastBlockT !== G.time) rollWounds(t, kind, o);
   if ((t.a && t.a.kind === 'human' || t.isPlayer) && t.lastBlockT !== G.time) injure(t, wk, kind, srcUnit, zone);
@@ -4318,6 +4342,11 @@ function die(u, src, exec) {
     floatText(top, exec ? 'Казнь!' : u.a.boss ? 'Повержен!' : 'Habet!', 'crit');
     if (exec || u.a.boss) applause(.75);
     giftChance(exec ? .8 : u.a.boss ? 1 : .18);
+    if (src && src.team === 'ally' && !src.isPlayer && src.alive && src.a && src.a.kind === 'human' && flatDist(src.pos, player.pos) < 18) {
+      crowd.excite = 1; applause(.8); floatText(src.pos.clone().setY(src.height + .5), pick(['Победа!', 'Один готов!', 'Кто следующий?!', 'За Рим!']), 'ally');
+      if (!aliveEnemies().some(e => flatDist(e.pos, src.pos) < 4.5)) { src.state = 'taunt'; src.t = 0; src.tauntT = 1.1; sfx.shout && sfx.shout(src.pos, true); }
+      if (exec || u.a.boss || Math.random() < .25) { G.slowmo = Math.max(G.slowmo, .35); }
+    }
     if (src && aliveEnemies().length === 0 && G.spawnQueue.length === 0 && flatDist(u.pos, player.pos) < 14) { G.slowmo = 1.5; G.execCam = 1.4; G.shake = Math.max(G.shake, .3); applause(.9); floatText(top.clone().setY(u.height + 1.4), 'Последний пал!', 'crit'); }
   } else {
     floatText(top, `${u.label} пал`, 'hurt'); sfx.sad(); crowd.excite = .4;
@@ -4386,7 +4415,10 @@ function updateProjectiles(dt) {
     let hitSomething = false;
     for (const u of allUnits()) {
       if (!u.alive || u.team === p.team || u.state === 'enter' || p.spent) continue;
-      if (flatDist(u.pos, p.pos) < u.radius + (p.type === 'net' ? .6 : .25) && p.pos.y > 0 && p.pos.y < u.height + .2) {
+      // swept test along this frame's flight segment so fast arrows cannot pass through a body between frames
+      const sx = p.vel.x * dt, sz = p.vel.z * dt, sl = sx * sx + sz * sz, k0 = sl > 1e-8 ? clamp(((u.pos.x - (p.pos.x - sx)) * sx + (u.pos.z - (p.pos.z - sz)) * sz) / sl, 0, 1) : 1;
+      const cx = p.pos.x - sx * (1 - k0), cz = p.pos.z - sz * (1 - k0), cy = p.pos.y - p.vel.y * dt * (1 - k0);
+      if (Math.hypot(u.pos.x - cx, u.pos.z - cz) < u.radius + (p.type === 'net' ? .6 : .25) && cy > 0 && cy < u.height + .2) {
         const src = { pos: p.pos.clone().addScaledVector(p.vel, -.05), team: p.team, isPlayer: p.owner === player, a: {} };
         if (p.owner && p.owner.alive) { src.pos = p.owner.pos; Object.assign(src, { team: p.owner.team, isPlayer: !!p.owner.isPlayer }); }
         const ownerRef = p.owner && p.owner.alive ? p.owner : { pos: src.pos, team: p.team, isPlayer: p.owner === player, a: {}, vel: new V3(), mass: 1, state: '' };
@@ -4791,7 +4823,7 @@ function updateUnit(u, dt) {
       }
       break;
     }
-    case 'taunt': break;
+    case 'taunt': if (u.tauntT !== undefined) { u.tauntT -= dt; if (u.tauntT <= 0) { u.tauntT = undefined; u.state = 'move'; u.t = 0; } } break;
     case 'windup': {
       const turn = u.action === 'charge' ? 2.5 : u.action === 'bow' ? 8 : 4;
       if (tgt) u.facing += clamp(angDiff(u.facing, faceT), -turn * dt, turn * dt);
@@ -4810,6 +4842,9 @@ function updateUnit(u, dt) {
       if (u.action === 'ride' && tgt) { steer(u, toT, 3, dt, md); move = a.speed * .55; }
       if (u.t >= u.windDur) {
         u.state = 'strike'; u.t = 0; u.hitSet.clear(); u.feinted = false;
+        if (u.action === 'melee' && a.kind === 'human' && G.time - (u.cryT || -9) > 6 && flatDist(u.pos, player.pos) < 14 && Math.random() < (u.team === 'ally' ? .22 : .1)) {
+          u.cryT = G.time; sfx.shout && sfx.shout(u.pos, !!a.boss); floatText(u.pos.clone().setY(u.height + .35), pick(u.team === 'ally' ? ['За Рим!', 'Вперёд!', 'Ха!', 'Умри!', 'Слава!'] : ['Сдохни!', 'Ко мне!', 'Ха!', 'Получай!']), u.team === 'ally' ? 'ally' : 'hurt');
+        }
         u.lungeDir.set(Math.sin(u.facing), 0, Math.cos(u.facing));
         if (u.action === 'melee') sfx.swing(u.a.look && u.a.look.weapon, !!u.a.boss);
         if (u.action === 'bow' && tgt) { sfx.twang(u.pos); spawnProjectile('arrow', u.pos.clone().setY(a.kind === 'horse' ? 2.6 : 1.5).addScaledVector(u.lungeDir, .5), tgt.pos.clone().setY(tgt.height * .55), u.team, u, u.dmg); }
@@ -4836,17 +4871,16 @@ function updateUnit(u, dt) {
         if (!u.hitSet.has('done') && u.t >= a.strike * .7) {
           u.hitSet.add('done');
           for (const h of hostilesOf(u)) {
-            const d = flatDist(h.pos, u.pos), an = Math.abs(angDiff(u.facing, Math.atan2(h.pos.x - u.pos.x, h.pos.z - u.pos.z)));
-            if (d < u.reach + .25 + h.radius && an < .95 && a.poisonMelee) poison(h, 1, u);
-            if (d < u.reach + .25 + h.radius && an < .95) hit(h, u.dmg * (1 - .18 * u.w.arm) * (u.fists ? (u.model.shield && !u.shieldLost ? .8 : .5) : .85 + .15 * wWeight(weaponOf(u))), u, { kind: (u.key === 'champion' || u.guardBreak) && !u.fists ? 'heavy' : u.fists && u.model.shield && !u.shieldLost ? 'bash' : 'light', bleed: u.key === 'dimachaerus' ? .3 : 0, guardBreak: u.guardBreak });
+            const inR = inStrike(u.pos, u.facing, h, u.reach + .15, THRUST.includes(weaponOf(u)) ? .55 : .85);
+            if (inR && a.poisonMelee) poison(h, 1, u);
+            if (inR) hit(h, u.dmg * (1 - .18 * u.w.arm) * (u.fists ? (u.model.shield && !u.shieldLost ? .8 : .5) : .85 + .15 * wWeight(weaponOf(u))), u, { kind: (u.key === 'champion' || u.guardBreak) && !u.fists ? 'heavy' : u.fists && u.model.shield && !u.shieldLost ? 'bash' : 'light', bleed: u.key === 'dimachaerus' ? .3 : 0, guardBreak: u.guardBreak });
           }
         }
       } else if (act === 'swipe') {
         if (!u.hitSet.has('done') && u.t >= a.strike * .35) {
           u.hitSet.add('done'); sfx.whoosh(true);
           for (const h of hostilesOf(u)) {
-            const d = flatDist(h.pos, u.pos), an = Math.abs(angDiff(u.facing, Math.atan2(h.pos.x - u.pos.x, h.pos.z - u.pos.z)));
-            if (d < u.reach + h.radius && an < 1.4) hit(h, u.dmg, u, { kind: 'claw' });
+            if (inStrike(u.pos, u.facing, h, u.reach, 1.3)) hit(h, u.dmg, u, { kind: 'claw' });
           }
         }
       } else if (act === 'stomp') {
@@ -5674,7 +5708,7 @@ function swapWeapon() {
 }
 function playerStrikeCheck(kind) {
   const C = player.cls, reachBonus = Math.max(0, (player.model.reach - 1.95) * .85), thrust = THRUST.includes(C.look.weapon);
-  const range = player.fists ? 1.6 : (kind === 'heavy' ? 2.5 : 2.15) + reachBonus, cone = C.cleave ? 1.6 : thrust ? .75 : kind === 'heavy' ? 1.25 : 1.05;
+  const wr = player.model.reach || 1.95, range = player.fists ? 1.45 : Math.max(1.55, (kind === 'heavy' ? 2.45 : 2.1) + (wr - 1.95) * .85), cone = C.cleave ? 1.5 : thrust ? .6 : kind === 'heavy' ? 1.15 : .95;
   let any = false;
   if (C.look.weapon === 'katana' && player.tipHist) {
     const [a, b] = player.tipHist, base = player.baseHist;
@@ -5684,8 +5718,7 @@ function playerStrikeCheck(kind) {
   }
   for (const e of G.units) {
     if (!e.alive || e.team !== 'enemy' || player.hitSet.has(e)) continue;
-    const d = flatDist(e.pos, player.pos), an = Math.atan2(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
-    if (d < range + e.radius && Math.abs(angDiff(player.facing, an)) < cone) {
+    if (inStrike(player.pos, player.facing, e, range, cone)) {
       player.hitSet.add(e); any = true;
       const base = kind === 'heavy' ? C.heavy * G.up.heavyMul : C.light * (1 + Math.min(player.combo, 3) * .12);
       const dmg = base * G.up.dmg * (1 - .18 * player.w.arm) * rand(.9, 1.1) * (G.buffs.berserk > 0 ? 1.4 : 1) * (G.buffs.execute > 0 ? 3 : 1) * bannerMul(player) * (player.gear ? player.gear.dmg : 1) * (player.fists ? (player.cls.look.shield && !player.shieldLost ? .7 : .45) : 1);
@@ -7442,7 +7475,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__arena = { cutOff, sever, cutCap, bandageMarks, addMark, bandWrap, faceAtlas, initRag, animateRagHuman, walkPose, applyPose, basePose, CURVE, applyCurve, applyMap, setMap: k => { MAP = k; applyMap(); }, HORSEMEN, makeMounted, CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
+window.__arena = { inStrike, playerStrikeCheck, cutOff, sever, cutCap, bandageMarks, addMark, bandWrap, faceAtlas, initRag, animateRagHuman, walkPose, applyPose, basePose, CURVE, applyCurve, applyMap, setMap: k => { MAP = k; applyMap(); }, HORSEMEN, makeMounted, CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
   jumpToWave(n) { G.wave = n - 1; for (const u of G.units) if (u.team === 'enemy') { u.alive = false; u.removed = true; scene.remove(u.model.root); u.tag && u.tag.remove(); } G.units = G.units.filter(u => !u.removed); startWave(); } };
 })();
 </script>
