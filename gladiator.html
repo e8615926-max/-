@@ -1041,9 +1041,9 @@ const BOX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n);
 const SKINS = [0xf1c9a5, 0xe8bd96, 0xd6a27a, 0xc68a5e, 0xb67c55, 0x9a6440, 0x8d5a3a, 0x6e4428, 0x5a3820];
 const HAIRS = [0x141010, 0x2a1a10, 0x3e2614, 0x5a3a1e, 0x7a4a24, 0x9a5a2a, 0xc8a060, 0xd8c08a, 0x8a8a8a, 0xb0b0b0, 0x8a2a14];
-const THRUST = ['spear', 'trident', 'lance', 'rapier'];
+const THRUST = ['spear', 'trident', 'lance', 'rapier', 'iklwa'];
 const BLUNT = ['club', 'tree', 'mace', 'hammer', 'staff', 'polehammer'];
-const TWOH = ['falx', 'labrys', 'tree', 'greatsword', 'halberd', 'hammer', 'exaxe', 'staff', 'waraxe', 'polehammer', 'scythe', 'flamesword'];
+const TWOH = ['falx', 'labrys', 'tree', 'greatsword', 'halberd', 'hammer', 'exaxe', 'staff', 'waraxe', 'polehammer', 'scythe', 'flamesword', 'naginata'];
 
 /* ---- detailed blades: extruded with bevelled edges (diamond cross-section) ---- */
 function bladeGeo(len, w, th, tipL, o = {}) {
@@ -1087,7 +1087,7 @@ function buildWeapon(kind, metal, wood, glowMat) {
   const ring = (r, t, z, mat) => part(new THREE.TorusGeometry(r, t, 4, 10), mat, g, 0, 0, z);
   const wrap = (z0, z1, r, mat) => { part(CYL(r, r, z1 - z0, 8), mat, g, 0, 0, (z0 + z1) / 2).rotation.x = X; for (let z = z0 + .02; z < z1 - .01; z += .03) ring(r, .006, z, mat === leatherM ? M(0x241408) : leatherM); };
   const quillon = (len, r, z, mat, droop = 0) => { for (const sd of [-1, 1]) { const q = part(new THREE.CylinderGeometry(r * .7, r, len, 6), mat, g, sd * len / 2, 0, z + droop * .5); q.rotation.z = Math.PI / 2; q.rotation.y = -sd * droop * 2; part(new THREE.SphereGeometry(r * 1.25, 6, 5), mat, g, sd * len, 0, z + droop); } part(BOX(r * 2.6, r * 2.4, r * 3.2), mat, g, 0, 0, z); };
-  const DETAILED = ['falx', 'khopesh', 'spear', 'scythe', 'scales', 'flamesword', 'sword', 'longsword', 'greatsword', 'darksword', 'katana', 'rapier', 'sica', 'dagger', 'axe', 'mace', 'goldsword', 'waraxe', 'polehammer'];
+  const DETAILED = ['dao', 'shamshir', 'kopis', 'naginata', 'iklwa', 'macuahuitl', 'falx', 'khopesh', 'spear', 'scythe', 'scales', 'flamesword', 'sword', 'longsword', 'greatsword', 'darksword', 'katana', 'rapier', 'sica', 'dagger', 'axe', 'mace', 'goldsword', 'waraxe', 'polehammer'];
   if (DETAILED.includes(kind)) {
     // forged look: scratched steel with studio reflections, like the catalog helmets
     const bladeM = glowMat.onBeforeCompile && glowMat.userData.steel ? glowMat : glowMat;
@@ -1178,6 +1178,45 @@ function buildWeapon(kind, metal, wood, glowMat) {
       const kb = curvedBladeGeo(.46, .13, .02, .56, { edgeDown: true }); kb.rotateZ(-X); part(kb, glowMat, g, 0, 0, .33);
       grip(-.09, .1, .02); latheZ([[0, 0], [.03, -.01], [.026, -.03], [0, -.04]], bz, -.1, 12); const gd = part(BOX(.06, .03, .03), bz, g, 0, 0, .115);
       ud.reach = 1.95; ud.base.position.z = .25; ud.tip.position.set(0, .45, .72);
+    } else if (kind === 'dao') { // chinese saber: curved blade widening to the tip, disc guard, ring pommel, red tassel
+      const db = curvedBladeGeo(.82, .078, .02, .14); db.rotateZ(X); part(db, glowMat, g, 0, 0, .14);
+      const dg = part(CYL(.05, .05, .014, 20), brs, g, 0, 0, .128); dg.rotation.x = X; dg.scale.set(1.3, 1, 1);
+      part(new THREE.TorusGeometry(.05, .005, 5, 20), stl, g, 0, 0, .128).scale.set(1.3, 1, 1);
+      grip(-.12, .115, .019); latheZ([[.024, 0], [.024, .02], [0, .02]], brs, -.135, 12);
+      part(new THREE.TorusGeometry(.028, .007, 6, 16), brs, g, 0, 0, -.17).rotation.y = X;
+      const ts = part(new THREE.ConeGeometry(.03, .16, 8), M(0xb01a14, { roughness: .9 }), g, 0, 0, -.27); ts.rotation.x = -X;
+      ud.reach = 2.05; ud.base.position.z = .15; ud.tip.position.set(0, .1, .96);
+    } else if (kind === 'shamshir') { // persian shamshir: deep curve, slim blade, cross guard, pistol-grip pommel
+      const sb = curvedBladeGeo(.86, .056, .018, .34); sb.rotateZ(X); part(sb, glowMat, g, 0, 0, .14);
+      crossGuard(.075, .01, .12, goldM, -.015, 'ball');
+      grip(-.1, .105, .018, false); for (const z of [-.06, .03]) part(new THREE.TorusGeometry(.02, .004, 5, 12), goldM, g, 0, 0, z);
+      const pm = part(new THREE.SphereGeometry(.026, 10, 8), goldM, g, 0, .012, -.115); pm.scale.set(.8, 1.4, 1);
+      ud.reach = 2.1; ud.base.position.z = .15; ud.tip.position.set(0, .25, .9);
+    } else if (kind === 'kopis') { // greek kopis: forward-curved heavy blade, bird-head hook pommel
+      const kb = curvedBladeGeo(.6, .095, .022, -.14); kb.rotateZ(X); part(kb, glowMat, g, 0, 0, .13);
+      part(BOX(.1, .028, .02), brs, g, 0, 0, .12);
+      grip(-.08, .11, .02, false);
+      const hk = part(new THREE.TorusGeometry(.04, .012, 6, 14, Math.PI * 1.2), brs, g, 0, .03, -.1); hk.rotation.y = X;
+      ud.reach = 1.95; ud.base.position.z = .14; ud.tip.position.set(0, -.11, .72);
+    } else if (kind === 'naginata') { // japanese glaive: long lacquered shaft, small tsuba, curved blade
+      latheZ([[0, 0], [.024, 0], [.025, 1.0], [.024, 1.9], [0, 1.9]], M(0x2a1410, { roughness: .45 }), -.55, 10);
+      for (const z of [-.5, .2, .6]) latheZ([[.029, 0], [.029, .04], [0, .04]], brs, z, 10);
+      const ts = part(CYL(.05, .05, .012, 16), stlD, g, 0, 0, 1.36); ts.rotation.x = X; latheZ([[.03, 0], [.03, .06], [0, .06]], brs, 1.36, 10);
+      const nb = curvedBladeGeo(.62, .062, .02, .2); nb.rotateZ(X); part(nb, glowMat, g, 0, 0, 1.42);
+      ud.reach = 2.9; ud.base.position.z = 1.1; ud.tip.position.set(0, .15, 2.02);
+    } else if (kind === 'iklwa') { // zulu stabbing spear: short shaft, very long leaf blade, sinew binding
+      latheZ([[0, 0], [.022, 0], [.024, .6], [.022, 1.05], [0, 1.05]], wood, -.32, 10);
+      helix(.6, .73, .026, 6, M(0x8a6a48), .005);
+      part(bladeGeo(.48, .08, .02, .14, { leaf: .22, taper: .55 }), glowMat, g, 0, 0, .74); fuller(.78, 1.1, .008, .02);
+      ud.reach = 2.15; ud.thrust = true; ud.base.position.z = .6; ud.tip.position.z = 1.22;
+    } else if (kind === 'macuahuitl') { // aztec obsidian club: flat wooden paddle studded with black glass blades
+      const wd = M(0x6a4428, { roughness: .8 }), obs = M(0x0c0c12, { metalness: .3, roughness: .08 });
+      const pd = new THREE.Shape(); pd.moveTo(-.035, 0); pd.lineTo(-.06, .12); pd.lineTo(-.065, .62); pd.quadraticCurveTo(0, .72, .065, .62); pd.lineTo(.06, .12); pd.lineTo(.035, 0); pd.lineTo(-.035, 0);
+      const pg = new THREE.ExtrudeGeometry(pd, { depth: .024, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 1 }); pg.translate(0, 0, -.012); pg.rotateX(X); part(pg, wd, g, 0, 0, .1);
+      for (const sd of [-1, 1]) for (let i = 0; i < 8; i++) { const z = .26 + i * .064; const b = part(new THREE.OctahedronGeometry(.032, 0), obs, g, sd * .08, 0, z); b.scale.set(1.5, .35, .9); }
+      part(BOX(.02, .03, .48), glowMat, g, 0, 0, .46).scale.set(.5, .3, 1);
+      grip(-.14, .1, .022, false); for (let i = 0; i < 3; i++) part(new THREE.TorusGeometry(.024, .004, 5, 12), M(0xd8a020), g, 0, 0, -.1 + i * .08);
+      ud.reach = 2.05; ud.base.position.z = .3; ud.tip.position.z = .8;
     } else if (kind === 'sica') { // thracian curved blade with brass guard and wire grip
       const sb = curvedBladeGeo(.66, .07, .02, -.2); sb.rotateZ(X); part(sb, glowMat, g, 0, 0, .14);
       crossGuard(.07, .012, .12, brs, 0, 'ball');
@@ -1408,6 +1447,24 @@ function buildShield(kind, paint, metal) {
     P(new THREE.SphereGeometry(.018, 6, 4), goldM, 0, 0, .118);
     rivetRing(.1, 8, .04); rivetRing(r - .035, 18, .012);
     backGrip(.22);
+  } else if (kind === 'zulu') { // isihlangu: tall oval cowhide shield, laced centre stripes, stick with fur tuft
+    const tx = genCanvas(128, 256, (x, w, h) => { x.fillStyle = '#ece4d4'; x.fillRect(0, 0, w, h); const cs = ['#1a1410', '#5a3a22', '#1a1410']; for (let k = 0; k < 9; k++) { x.fillStyle = cs[k % 3]; x.beginPath(); const cx = Math.random() * w, cy = Math.random() * h; x.moveTo(cx, cy); for (let a = 0; a < TAU; a += .5) { const r = 14 + Math.random() * 22; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 1.3); } x.fill(); } }, 'cowhide');
+    const hide = new THREE.MeshStandardMaterial({ map: tx, roughness: .9, side: THREE.DoubleSide }); hide.userData.uid = 'cowhide';
+    const sh = new THREE.Shape(); sh.absellipse(0, 0, .3, .62, 0, TAU, false); const geo = new THREE.ExtrudeGeometry(sh, { depth: .012, bevelEnabled: true, bevelThickness: .006, bevelSize: .008, bevelSegments: 1, curveSegments: 28 });
+    { const pa = geo.attributes.position; for (let i = 0; i < pa.count; i++) { const x0 = pa.getX(i); pa.setZ(i, pa.getZ(i) - x0 * x0 * .6); } geo.computeVertexNormals(); }
+    { const uv = geo.attributes.uv, pa = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pa.getX(i) / .6 + .5, pa.getY(i) / 1.24 + .5); }
+    P(geo, hide, 0, 0, -.01);
+    const lace = M(0x1a1410); for (let k = 0; k < 9; k++) { P(BOX(.05, .045, .012), k % 2 ? lace : M(0xece4d4), -.03, -.44 + k * .11, .02); P(BOX(.05, .045, .012), k % 2 ? M(0xece4d4) : lace, .03, -.44 + k * .11, .02); }
+    P(CYL(.012, .012, 1.5, 6), woodB, 0, .05, -.03); P(new THREE.ConeGeometry(.03, .14, 6), M(0x1a1410), 0, .86, -.03).rotation.x = Math.PI;
+    backGrip(.16);
+  } else if (kind === 'chimalli') { // aztec chimalli: round feather-mosaic disc with step-fret, feather fringe
+    const tx = genCanvas(256, 256, (x, w, h) => { const c = w / 2; const rings = ['#1a8a4a', '#d8a020', '#2a6ac8', '#c8201a', '#f0e8d0']; for (let i = 0; i < 5; i++) { x.fillStyle = rings[i]; x.beginPath(); x.arc(c, c, c * (1 - i * .19), 0, TAU); x.fill(); } x.strokeStyle = '#1a1410'; x.lineWidth = 6; x.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, r1 = c * .62, r2 = c * .74; x.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); x.lineTo(c + Math.cos(a + .1) * r2, c + Math.sin(a + .1) * r2); x.lineTo(c + Math.cos(a + .2) * r1, c + Math.sin(a + .2) * r1); } x.closePath(); x.stroke(); for (let k = 0; k < 1800; k++) { x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 1; const px = Math.random() * w, py = Math.random() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 3, py + 5); x.stroke(); } }, 'chimalli');
+    const fm = new THREE.MeshStandardMaterial({ map: tx, roughness: .85 }); fm.userData.uid = 'chimalli';
+    const r = .37, dg = new THREE.CircleGeometry(r, 36); P(dg, fm, 0, 0, .012);
+    P(CYL(r, r, .025, 36), woodB, 0, 0, -.004).rotation.x = X;
+    P(new THREE.TorusGeometry(r, .016, 5, 36), M(0xd8a020, { metalness: .4, roughness: .3 }));
+    const fc = [M(0x1a8a4a), M(0x2a6ac8), M(0xd8a020)]; for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + (k - 4) * .17; const q = P(new THREE.ConeGeometry(.026, .26, 6), fc[k % 3], Math.cos(a) * (r + .08), Math.sin(a) * (r + .08), 0); q.scale.set(.4, 1, 1); q.rotation.z = a - Math.PI / 2; }
+    backGrip(.2);
   } else if (kind === 'hoplon') {
     P(dishGeo(.48, .1), DS(metal), 0, 0, -.02);
     P(dishGeo(.4, .085), DS(paint), 0, 0, .0);
@@ -2124,7 +2181,8 @@ function dressArmor(m, type, o = {}) {
     if (plate || seg) bakeOn(Lg.hp, g => { for (let k = 0; k < 2; k++) { const L = [lv(-.02 - k * .07, .102, .122, .08), lv(.05 - k * .07, .098, .116, .08)]; shell(g, L, steel, -.95, .95, 14); rim(g, L, -.02 - k * .07, -1.2, 1.2, steel2, .005); } });
   }
   // ---- generals' trappings: fur collar, shoulder rondels, chest badge, belt ----
-  if (o.furCollar || o.rondels || o.badge || o.belt) bakeOn(T, g => {
+  if (o.furCollar || o.rondels || o.badge || o.belt || o.usekh) bakeOn(T, g => {
+    if (o.usekh) { const ut = genCanvas(16, 128, (x, w, h) => { const cs = ['#d8b048', '#1f6a8a', '#d8b048', '#b02a1a', '#d8b048', '#2a3a8a', '#d8b048', '#1f8a5a']; for (let i = 0; i < 16; i++) { x.fillStyle = cs[i % cs.length]; x.fillRect(0, i * h / 16, w, h / 16); } }, 'usekh'); const um = new THREE.MeshStandardMaterial({ map: ut, roughness: .4, metalness: .35, side: THREE.DoubleSide }); um.userData.uid = 'usekh'; part(new THREE.LatheGeometry([[.33, .53], [.3, .58], [.25, .63], [.19, .67], [.135, .685]].map(p => new THREE.Vector2(p[0], p[1])), 28), um, g); }
     const brassG = steelMat(0xc8a050, .28, 1.1);
     if (o.furCollar) { const fm = furMat(o.furCollar, 'collar'); part(new THREE.LatheGeometry([[.13, .5], [.22, .53], [.27, .58], [.25, .65], [.17, .69], [.12, .68]].map(p => new THREE.Vector2(p[0], p[1])), 22), fm, g); }
     if (o.rondels) for (const sd of [-1, 1]) { const r = part(new THREE.CylinderGeometry(.075, .075, .02, 18), brassG, g, sd * .17, .46, .175); r.rotation.x = Math.PI / 2; part(new THREE.SphereGeometry(.03, 10, 8), brassG, g, sd * .17, .46, .19); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; part(new THREE.ConeGeometry(.012, .035, 4), brassG, g, sd * .17 + Math.cos(a) * .085, .46 + Math.sin(a) * .085, .18).rotation.z = a - Math.PI / 2; } }
@@ -2503,7 +2561,7 @@ function updateFace(u, dt) {
   setFaceFrame(fm, e * 3 + g);
 }
 // ---- Roman arena helmets rebuilt as smooth shells with real see-through openings ----
-const ROMAN_H = ['full', 'fish', 'champion', 'achilles', 'spartacus', 'thraex', 'provocator', 'hoplomachus', 'eques', 'galea', 'montefort', 'attic', 'spangen', 'phrygian'];
+const ROMAN_H = ['full', 'fish', 'champion', 'achilles', 'spartacus', 'thraex', 'provocator', 'hoplomachus', 'eques', 'galea', 'montefort', 'attic', 'spangen', 'phrygian', 'kabuto', 'gjermund', 'chichak', 'nemes', 'jaguar', 'zhou'];
 function romanHelmet(H, head, crestM, metalC) {
   const hg = new THREE.Group(), P = (geo, mat, x = 0, y = 0, z = 0) => part(geo, mat, hg, x, y, z), CUT = helmCutter();
   const st = steelMat(metalC || 0xb08a4a, .26, 1.15), st2 = steelMat(new THREE.Color(metalC || 0xb08a4a).multiplyScalar(.75).getHex(), .3), crest = crestM || M(0x8a2a1a), hole = M(0x050506);
@@ -2609,6 +2667,69 @@ function romanHelmet(H, head, crestM, metalC) {
       P(new THREE.SphereGeometry(.026, 10, 8), st2, 0, .535, .225);
       const br = []; for (let i = 0; i <= 14; i++) br.push(loftSurf(L, -1.4 + i / 14 * 2.8, .3, .01).p); tube(br, .011);
       for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) rivet(C, sd * (1.02 + (k % 3) * .17), .07 + Math.floor(k / 3) * .06, .011);
+    }
+  } else if (H === 'kabuto' || H === 'gjermund' || H === 'chichak' || H === 'nemes' || H === 'jaguar' || H === 'zhou') {
+    const tube = (pts, r, mat = st2, closed = false) => P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(12, pts.length * 4), r, 6, closed), mat);
+    const ring = (S, y, off, r, mat) => { const p = []; for (let i = 0; i <= 28; i++) p.push(loftSurf(S, -Math.PI + i / 28 * TAU, y, off).p); return tube(p, r, mat, true); };
+    const goldH = steelMat(0xd0a850, .24, 1.2), ironH = steelMat(0x8a8e94, .32, 1.1);
+    const lames = (n, y0, h, mat, lace, a0 = 1.05, flare = .03) => { for (let k = 0; k < n; k++) { const yt = y0 - k * h * .82, yb = yt - h, sp = .215 + k * flare; const S = [loftLv(yb, sp + flare, sp + .01, sp + flare * 1.2, 2), loftLv(yt, sp, sp - .01, sp + .005, 2)]; const sm = P(makeLoft(S, a0, TAU - a0, 26), mat); if (lace) { const p = []; for (let i = 0; i <= 16; i++) p.push(loftSurf(S, a0 + i / 16 * (TAU - 2 * a0), yb + .01, .004).p); tube(p, .006, lace); } } };
+    if (H === 'kabuto') { // samurai: black lacquered ridged bowl, flaring laced neck lames, turned-back wings, golden horns
+      const lq = steelMat(0x1d1b1e, .22, 1.15), red = M(0xa8201a, { roughness: .7 });
+      const L = [loftLv(.26, .214, .232, .23, 2, .02), ...skullLv(.3, .5, .216, .232, .232, { peak: .25 })]; shell(L, lq);
+      for (let k = 0; k < 16; k++) { const t = -Math.PI + k / 16 * TAU, b = []; for (let i = 0; i <= 8; i++) b.push(loftSurf(L, t, .27 + i / 8 * .21, .004).p); tube(b, .005, lq); }
+      P(new THREE.TorusGeometry(.03, .008, 6, 14), goldH, 0, .5, 0).rotation.x = Math.PI / 2;
+      shell([loftLv(.24, .22, .29, .23, 2.2, .01), loftLv(.275, .216, .24, .231, 2.2, .02)], lq, -1.1, 1.1, 20);
+      lames(4, .27, .07, lq, red, 1.15, .035);
+      for (const sd of [-1, 1]) { const fk = P(BOX(.012, .1, .12), lq); fk.position.copy(loftSurf(L, sd * 1.15, .27, .045).p); fk.rotation.set(0, sd * .55, sd * .25); P(new THREE.SphereGeometry(.014, 8, 6), goldH).position.copy(loftSurf(L, sd * 1.05, .275, .052).p); }
+      for (const sd of [-1, 1]) { const p = [new V3(sd * .03, .33, .245), new V3(sd * .09, .42, .26), new V3(sd * .15, .56, .24), new V3(sd * .17, .68, .2)]; const hg2 = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 20, .016, 6, false); const pa = hg2.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, p[0].z + (pa.getZ(i) - p[0].z) * .9); hg2.computeVertexNormals(); P(hg2, goldH).scale.set(1, 1, .5); }
+      P(new THREE.SphereGeometry(.028, 10, 8), goldH, 0, .33, .245).scale.set(1, 1, .5);
+    } else if (H === 'gjermund') { // viking: rounded iron dome, ridge, spectacle guard around the eyes, mail curtain
+      const L = [loftLv(.27, .208, .224, .226, 2, .02), loftLv(.31, .21, .227, .23, 2.1, .025), ...skullLv(.34, .55, .21, .226, .229, { peak: .55 })]; shell(L, ironH);
+      const rb = []; for (let i = 0; i <= 12; i++) { const t = i / 12; rb.push(loftSurf(L, t < .5 ? 0 : Math.PI, .29 + Math.sin(t * Math.PI) * .26, .008).p); } tube(rb, .014, ironH);
+      ring(L, .29, .007, .015, ironH); ring(L, .34, .006, .009, ironH);
+      const F = [loftLv(.15, .19, .222, .2, 2.1, .03), loftLv(.31, .21, .232, .23, 2.1, .03)];
+      for (const sd of [-1, 1]) { const p = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; p.push(loftSurf(F, sd * .31 + Math.cos(a) * .27, .226 + Math.sin(a) * .058, .008).p); } tube(p, .017, ironH, true).scale.set(1, 1, .9); }
+      const nb = []; for (let i = 0; i <= 6; i++) nb.push(loftSurf(F, 0, .3 - i / 6 * .13, .016).p); tube(nb, .016, ironH);
+      const A = [loftLv(-.1, .25, .215, .27, 2), loftLv(.08, .228, .212, .248, 2), loftLv(.28, .213, .222, .232, 2)];
+      { const mm = mailMat().clone(); mm.userData = { uid: 'mailGj' }; part(makeLoft(A, 1.0, TAU - 1.0, 30), mm, hg); }
+    } else if (H === 'chichak') { // persian/ottoman: tall fluted onion dome, gilt bands, sliding nasal, visor, ear flaps, mail
+      const L = [loftLv(.27, .208, .224, .226, 2, .02), loftLv(.31, .212, .228, .23, 2.1, .02), ...skullLv(.34, .68, .214, .23, .232, { peak: 1.4 })]; shell(L, ironH);
+      for (let k = 0; k < 12; k++) { const t = -Math.PI + k / 12 * TAU, b = []; for (let i = 0; i <= 10; i++) b.push(loftSurf(L, t, .34 + i / 10 * .3, .004).p); tube(b, .004, goldH); }
+      ring(L, .29, .008, .016, goldH); ring(L, .36, .006, .008, goldH);
+      P(new THREE.ConeGeometry(.012, .12, 8), goldH, 0, .73, 0); P(new THREE.SphereGeometry(.022, 10, 8), goldH, 0, .68, 0);
+      shell([loftLv(.255, .214, .275, .229, 2.2, .01), loftLv(.285, .212, .236, .229, 2.2, .02)], ironH, -.9, .9, 18);
+      const ns = P(BOX(.014, .26, .01), goldH, 0, .25, .262); ns.rotation.x = -.08; for (const y of [.12, .38]) P(new THREE.SphereGeometry(.022, 8, 6), goldH, 0, y, .262 + (y < .2 ? .01 : -.01)).scale.set(1, 1.3, .4);
+      const C = [loftLv(.05, .2, .21, .21, 2), loftLv(.29, .212, .226, .229, 2)]; shell(C, ironH, 1.05, 1.75, 10); shell(C, ironH, -1.75, -1.05, 10);
+      const A = [loftLv(-.12, .26, .22, .28, 2), loftLv(.08, .23, .214, .25, 2), loftLv(.28, .213, .222, .232, 2)];
+      { const mm = mailMat().clone(); mm.userData = { uid: 'mailCh' }; part(makeLoft(A, 1.8, TAU - 1.8, 26), mm, hg); }
+    } else if (H === 'nemes') { // egyptian: blue-and-gold striped headcloth, side wings, lappets, golden cobra
+      const tx = genCanvas(64, 256, (x, w, h) => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#1f3f8a' : '#d8b048'; x.fillRect(0, i * h / 16, w, h / 16); } }, 'nemesStripe');
+      const cm = new THREE.MeshStandardMaterial({ map: tx, roughness: .7, metalness: .1, side: THREE.DoubleSide }); cm.userData.uid = 'nemes';
+      const L = [loftLv(-.18, .3, .24, .26, 2), loftLv(.0, .27, .225, .25, 2), loftLv(.2, .23, .22, .235, 2), loftLv(.27, .216, .228, .23, 2, .02), ...skullLv(.31, .47, .218, .232, .236, { peak: .2 })];
+      P(makeLoft(L, -Math.PI, Math.PI, 40), cm);
+      const hole = []; // face opening is left by removing the front of the lower bands
+      const Pp = hg.children[hg.children.length - 1].geometry.attributes.position; for (let i = 0; i < Pp.count; i++) { const x = Pp.getX(i), y = Pp.getY(i), z = Pp.getZ(i); if (z > .12 && Math.abs(x) < .17 && y < .27) Pp.setZ(i, Math.min(z, .02 + (y < .0 ? .1 : 0)) ); }
+      hg.children[hg.children.length - 1].geometry.computeVertexNormals();
+      ring(L, .27, .006, .012, goldH);
+      for (const sd of [-1, 1]) { const lp = P(BOX(.11, .4, .03), cm, sd * .19, -.06, .12); lp.rotation.set(-.12, 0, sd * .05); P(BOX(.115, .02, .035), goldH, sd * .19, -.26, .095); }
+      const co = [new V3(0, .27, .245), new V3(0, .33, .25), new V3(0, .38, .23), new V3(0, .35, .27)]; tube(co, .012, goldH); P(new THREE.SphereGeometry(.024, 8, 6), goldH, 0, .35, .275).scale.set(1.3, .8, .5);
+      P(new THREE.ConeGeometry(.06, .22, 8), cm, 0, -.08, -.26).rotation.x = -.3;
+    } else if (H === 'jaguar') { // aztec jaguar knight: spotted pelt over the head, upper jaw with fangs over the brow, feathers
+      const ft = furTexture({ color: 0xc8902e, belly: 0xe8c890, spots: 0x1a1008 }, 'jagHelm');
+      const fm = new THREE.MeshStandardMaterial({ map: ft, roughness: .85 }); fm.userData.uid = 'jagHelm';
+      const L = [loftLv(.2, .22, .23, .245, 2), loftLv(.27, .222, .236, .238, 2, .02), ...skullLv(.31, .52, .224, .24, .242, { peak: .3 })]; shell(L, fm, 1.1, TAU - 1.1); shell(L.slice(1), fm);
+      const mz = P(new THREE.SphereGeometry(.13, 16, 12), fm, 0, .36, .22); mz.scale.set(1, .55, 1.05);
+      P(new THREE.SphereGeometry(.035, 10, 8), M(0x2a1a14), 0, .38, .35).scale.set(1.3, .8, .8);
+      const tooth = M(0xf0e8d0, { roughness: .4 }); for (const sd of [-1, 1]) { const f = P(new THREE.ConeGeometry(.016, .09, 6), tooth, sd * .07, .27, .29); f.rotation.x = Math.PI + .2; for (let k = 0; k < 3; k++) P(new THREE.ConeGeometry(.007, .025, 5), tooth, sd * (.02 + k * .017), .29, .31).rotation.x = Math.PI; }
+      for (const sd of [-1, 1]) { P(new THREE.SphereGeometry(.05, 10, 8), fm, sd * .16, .5, .02).scale.set(1, 1, .5); P(new THREE.SphereGeometry(.022, 8, 6), M(0xd8a020, { emissive: 0x402800 }), sd * .065, .42, .3); }
+      const fe = [M(0x1a8a4a), M(0x2a6ac8), M(0xd8a020)]; for (let k = 0; k < 7; k++) { const a = (k - 3) * .22; const q = P(new THREE.ConeGeometry(.03, .4, 6), fe[k % 3], Math.sin(a) * .15, .62, -.12 - Math.cos(a) * .04); q.scale.set(.35, 1, 1); q.rotation.set(-.4, 0, -a); }
+    } else { // zhou: chinese bowl with tall spike and red horsehair tassel, quilted flaps
+      const L = [loftLv(.27, .21, .226, .228, 2, .02), ...skullLv(.31, .52, .213, .228, .23, { peak: .5 })]; shell(L, ironH);
+      for (let k = 0; k < 8; k++) { const t = -Math.PI + k / 8 * TAU, b = []; for (let i = 0; i <= 8; i++) b.push(loftSurf(L, t, .28 + i / 8 * .22, .005).p); tube(b, .008, goldH); }
+      ring(L, .285, .007, .015, goldH);
+      P(new THREE.CylinderGeometry(.012, .03, .2, 10), goldH, 0, .6, 0); P(new THREE.SphereGeometry(.03, 10, 8), goldH, 0, .55, 0);
+      const red = M(0xc01a14, { roughness: .9 }); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; const q = P(new THREE.ConeGeometry(.02, .22, 5), red, Math.cos(a) * .03, .58, Math.sin(a) * .03); q.rotation.set(Math.sin(a) * .5 + Math.PI, 0, -Math.cos(a) * .5); q.position.y = .6; }
+      const quilt = M(0x6a1a18, { roughness: .9 }); lames(3, .27, .085, quilt, goldH, 1.0, .03);
     }
   }
   CUT.finalize();
@@ -2919,7 +3040,7 @@ function makeHumanoid(cfg) {
   if (cfg.sashimono) { const pole = part(CYL(.015, .015, 1.0, 5), M(0x3a2a1a), torso, 0, .8, -.2); const fl = part(BOX(.02, .5, .3), M(cfg.sashimono, { side: THREE.DoubleSide }), torso, 0, 1.0, -.36); part(new THREE.CircleGeometry(.08, 12), M(0xf0ead8, { side: THREE.DoubleSide }), torso, .015, 1.0, -.36).rotation.y = Math.PI / 2; }
   root.scale.setScalar(cfg.scale || 1);
   const m = { TL, skinMat: skin, helmet, face: head.userData.face, root, body, hips, torso, torsoBox, beltBox, head, R, L, LL, RL, skirt, weapon, weapon2, shield, netBundle, glow, kind: 'human', reach: weapon ? weapon.userData.reach : 1.6, twoHanded: TWOH.includes(cfg.weapon) || (cfg.weapon === 'club' && (cfg.scale || 1) > 2) };
-  if (AT) { root.scale.setScalar(1); dressArmor(m, AT, { metal: cfg.armorMetal || (AT === 'scale' || AT === 'limbs' ? cfg.metal : undefined), manica: cfg.manica, pads: cfg.pads, greaves: cfg.greaves, tabard: cfg.chest === 'tabard' ? (cfg.cloth || 0x7a2a1a) : null, emblem: cfg.crest, tabardEmblem: cfg.tabardEmblem, mailSkirt: cfg.mailSkirt, engrave: cfg.engrave, furCollar: cfg.furCollar, rondels: cfg.rondels, badge: cfg.badge, belt: cfg.belt }); root.scale.setScalar(cfg.scale || 1); }
+  if (AT) { root.scale.setScalar(1); dressArmor(m, AT, { metal: cfg.armorMetal || (AT === 'scale' || AT === 'limbs' ? cfg.metal : undefined), manica: cfg.manica, pads: cfg.pads, greaves: cfg.greaves, tabard: cfg.chest === 'tabard' ? (cfg.cloth || 0x7a2a1a) : null, emblem: cfg.crest, tabardEmblem: cfg.tabardEmblem, mailSkirt: cfg.mailSkirt, engrave: cfg.engrave, furCollar: cfg.furCollar, usekh: cfg.usekh, rondels: cfg.rondels, badge: cfg.badge, belt: cfg.belt }); root.scale.setScalar(cfg.scale || 1); }
   if (cfg.cardio) bakeOn(torso, g => { // cardiophylax: small bronze chest plate on straps
     const bz = steelMat(cfg.metal || 0xb8904a, .26, 1.15), CL = TL.map(l => loftLv(l.y, l.ax + .03, l.bf + .062, l.bb + .03, l.n));
     const pr = [.31, .36, .41, .46, .5].map(y => { const l = loftAt(CL, y); return loftLv(y, l.ax, l.bf, l.bb, 1.6); });
@@ -4126,7 +4247,7 @@ function createUnit(key, team, opts = {}) {
   let lookV = a.look;
   if (team === 'enemy' && a.kind === 'human' && !a.boss && !a.myth && !a.fixedLook && !opts.keepLook && a.look) {
     lookV = Object.assign({}, a.look);
-    const HB = { tiro: ['band', 'hk13', 'hk7', 'eques', 'montefort', 'montefort'], rebel: ['band', 'thraex', 'hk13', 'spangen', 'phrygian'], murmillo: ['fish', 'hk12', 'fish', 'galea'], dimachaerus: ['full', 'provocator', 'hk16', 'hk5', 'hoplomachus', 'attic', 'phrygian'], sagittarius: ['band', 'hk13', 'hk8', 'spangen', 'montefort'], poisoner: ['hood'] };
+    const HB = { tiro: ['band', 'hk13', 'hk7', 'eques', 'montefort', 'montefort'], rebel: ['band', 'thraex', 'hk13', 'spangen', 'phrygian', 'gjermund', 'jaguar'], murmillo: ['fish', 'hk12', 'fish', 'galea'], dimachaerus: ['full', 'provocator', 'hk16', 'hk5', 'hoplomachus', 'attic', 'phrygian', 'kabuto', 'chichak'], sagittarius: ['band', 'hk13', 'hk8', 'spangen', 'montefort', 'zhou', 'nemes'], poisoner: ['hood'] };
     const pool = HB[key] || (key.startsWith('h_') ? [a.look.helmet, a.look.helmet, 'hk3', 'hk5', 'hk10', 'hk14', 'hk16', 'hk1'] : null);
     if (pool && Math.random() < .7) lookV.helmet = pick(pool);
     if (Math.random() < .75) lookV.skin = pick(SKINS);
@@ -5626,7 +5747,7 @@ function woundSpurts(obj, n = 4) {
   for (let i = 0; i < n; i++) setTimeout(() => { if (!obj.parent) return; const wp = new V3(), wq = new THREE.Quaternion(); obj.getWorldPosition(wp); obj.getWorldQuaternion(wq); const back = new V3(0, 0, -1).applyQuaternion(wq); burstDir(wp.clone().addScaledVector(back, .02), back.clone().negate().setY(.3), 'blood', 5 - i, 2.5, .35); if (i === 0) addPool(new V3(wp.x, 0, wp.z), .18); }, 90 + i * 260);
 }
 /* =================== Weight, zones, knockdowns, amputation, blindness =================== */
-const WEIGHT = { falx: 1.35, khopesh: 1.05, dagger: .6, rapier: .7, sica: .85, sword: .9, katana: 1, goldsword: 1.1, longsword: 1.1, staff: 1, spear: 1.1, trident: 1.15, axe: 1.2, mace: 1.25, club: 1.3, darksword: 1.3, lance: 1.4, halberd: 1.55, greatsword: 1.6, labrys: 1.6, exaxe: 1.6, polehammer: 1.6, waraxe: 1.7, hammer: 1.8, tree: 2.2, crossbow: .9, bow: .6 };
+const WEIGHT = { dao: .95, shamshir: .92, kopis: 1.1, naginata: 1.4, iklwa: .85, macuahuitl: 1.25, falx: 1.35, khopesh: 1.05, dagger: .6, rapier: .7, sica: .85, sword: .9, katana: 1, goldsword: 1.1, longsword: 1.1, staff: 1, spear: 1.1, trident: 1.15, axe: 1.2, mace: 1.25, club: 1.3, darksword: 1.3, lance: 1.4, halberd: 1.55, greatsword: 1.6, labrys: 1.6, exaxe: 1.6, polehammer: 1.6, waraxe: 1.7, hammer: 1.8, tree: 2.2, crossbow: .9, bow: .6 };
 const wWeight = w => WEIGHT[w] || (w ? 1 : .55);
 const SWINGS = ['light', 'diagDR', 'light2', 'diagUR', 'horizR', 'overhead', 'diagDL', 'horizL', 'diagUL', 'backhand'];
 const ZONE_MUL = { head: 1.45, torso: 1, arms: .75, legs: .8 };
@@ -7425,6 +7546,12 @@ const ARMORY = {
     { id: 'attic', name: 'Аттический шлем', desc: 'Козырёк над бровями, чеканные нащёчники, гребень и белые перья.', price: 250, armor: .1, bonus: 'glory' },
     { id: 'spangen', name: 'Спангенхельм', desc: 'Клёпаные полосы сходятся в острие, наносник и кольчужная бармица.', price: 280, armor: .12, bonus: 'hp' },
     { id: 'phrygian', name: 'Фригийский шлем', desc: 'Высокий колпак загибается вперёд, нащёчники с чеканкой.', price: 230, armor: .1, bonus: 'parry' },
+    { id: 'kabuto', name: 'Кабуто (Япония)', desc: 'Чёрный лакированный купол с рёбрами, шнурованный назатыльник-сикоро и золотые рога кувагата.', price: 360, armor: .12, bonus: 'parry' },
+    { id: 'gjermund', name: 'Шлем викинга', desc: 'Железный купол с гребнем, очки-полумаска вокруг глаз и кольчужная бармица.', price: 240, armor: .11, bonus: 'hp' },
+    { id: 'chichak', name: 'Чичак (Персия)', desc: 'Высокий рифлёный купол с позолотой, скользящий наносник и бармица.', price: 330, armor: .12, bonus: 'stam' },
+    { id: 'nemes', name: 'Немес фараона (Египет)', desc: 'Полосатый сине-золотой платок, лопасти на плечи и золотая кобра-урей.', price: 260, armor: .05, bonus: 'glory' },
+    { id: 'jaguar', name: 'Шлем воина-ягуара (ацтеки)', desc: 'Голова ягуара с клыками над лицом и перья кетсаля.', price: 290, armor: .07, bonus: 'glory' },
+    { id: 'zhou', name: 'Китайский шлем', desc: 'Купол с золотыми рёбрами, шпиль с красной кистью и стёганые назатыльники.', price: 270, armor: .1, bonus: 'stam' },
   ],
   armors: [
     { id: 'a_leather', name: 'Кожаный панцирь', desc: 'Лёгкая варёная кожа, ремни и пряжки.', price: 80, armor: .05, speed: 1, look: { armorType: 'leather', chest: 'strap', pteruges: true } },
@@ -7452,6 +7579,12 @@ const ARMORY = {
     { id: 'a_retiar', name: 'Снаряжение ретиария', desc: 'Галерус на левом плече и маника — лёгкость и скорость.', price: 90, armor: .04, speed: 1.03, look: { armorType: 'limbs', chest: 'skin', manica: true, galerus: true, cloth: 0x2f4f6f } },
     { id: 'a_hoplo', name: 'Снаряжение гопломаха', desc: 'Стёганые обмотки, поножи, маника и бронзовый нагрудник.', price: 210, armor: .09, speed: .99, look: { armorType: 'limbs', chest: 'skin', manica: true, greaves: true, fasciae: 0xd8c8a0, cardio: true, cloth: 0x8c1f14 } },
     { id: 'a_roman', name: 'Наряд гладиатора', desc: 'Кожаная перевязь, маника на руку и бронзовые поножи — классика арены.', price: 70, armor: .05, speed: 1, look: { armorType: 'limbs', chest: 'strap', manica: true, greaves: true, cloth: 0x8c1f14 } },
+    { id: 'a_viking', name: 'Доспех викинга', desc: 'Кольчуга, меховой ворот, пояс и синий плащ.', price: 230, armor: .11, speed: .98, look: { armorType: 'chain', chest: 'chain', furCollar: 0x6a5a48, cape: 0x34465a, belt: 0x3a2414 } },
+    { id: 'a_persian', name: 'Клибанарий (Персия)', desc: 'Стальная чешуя с головы до ног, поножи и пурпурный плащ.', price: 360, armor: .16, speed: .95, look: { armorType: 'scale', armorMetal: 0xb8bcc2, chest: 'armor', pads: true, greaves: true, cape: 0x5a1a6a, cloth: 0x3a2a6a } },
+    { id: 'a_lamellar', name: 'Ламеллярный доспех (Китай)', desc: 'Тёмные пластинки на красной основе, наплечники и красный плащ.', price: 320, armor: .14, speed: .96, look: { armorType: 'scale', armorMetal: 0x3a3434, chest: 'armor', pads: true, cloth: 0xa01a14, cape: 0xa01a14 } },
+    { id: 'a_egypt', name: 'Доспех фараона (Египет)', desc: 'Широкое ожерелье-усех, белая схенти, золотые наручи и поножи.', price: 180, armor: .07, speed: 1.02, look: { armorType: 'limbs', chest: 'skin', usekh: true, manica: true, greaves: true, cloth: 0xf0ead8, metal: 0xd0a850 } },
+    { id: 'a_aztec', name: 'Наряд воина-ягуара', desc: 'Стёганый хлопковый ичкауипилли и плащ из шкуры ягуара.', price: 140, armor: .07, speed: 1.02, look: { armorType: 'leather', chest: 'strap', pteruges: true, cloth: 0xe8dcc0, cape: 0xc8902e } },
+    { id: 'a_zulu', name: 'Наряд зулуса', desc: 'Меховые повязки и набедренник — максимум скорости.', price: 60, armor: .03, speed: 1.05, look: { armorType: 'limbs', chest: 'skin', furCollar: 0x2a2018, cloth: 0x5a3a22 } },
   ],
   weapons: [
     { id: 'w_gladius', w: 'sword', name: 'Гладиус', desc: 'Короткий римский меч. Быстрый и надёжный.', price: 40, dmg: 1, atk: 1.05 },
@@ -7479,6 +7612,12 @@ const ARMORY = {
     { id: 'w_goldsword', w: 'goldsword', name: 'Меч Сокола', desc: 'Позолоченная гарда и навершие рыцаря-сокола.', price: 480, dmg: 1.3, atk: 1.02 },
     { id: 'w_flamesword', w: 'flamesword', name: 'Пылающий клинок', desc: 'Меч, объятый огнём. Двуручный.', price: 620, dmg: 1.55, atk: .9 },
     { id: 'w_dark', w: 'darksword', name: 'Тёмный клинок', desc: 'Воронёный меч с фиолетовым отблеском.', price: 420, dmg: 1.32, atk: .96 },
+    { id: 'w_dao', w: 'dao', name: 'Дао (Китай)', desc: 'Сабля с расширенным к концу клинком и красной кистью.', price: 200, dmg: 1.12, atk: 1.08 },
+    { id: 'w_shamshir', w: 'shamshir', name: 'Шамшир (Персия)', desc: 'Глубоко изогнутый клинок — режущие удары на скаку.', price: 240, dmg: 1.1, atk: 1.15 },
+    { id: 'w_kopis', w: 'kopis', name: 'Копис (Греция)', desc: 'Тяжёлый клинок, загнутый вперёд, рубит как топор.', price: 170, dmg: 1.2, atk: .98 },
+    { id: 'w_naginata', w: 'naginata', name: 'Нагината (Япония)', desc: 'Длинное древко с изогнутым клинком — широкие взмахи. Без щита.', price: 340, dmg: 1.3, atk: .92 },
+    { id: 'w_iklwa', w: 'iklwa', name: 'Иклва (зулусы)', desc: 'Короткое копьё с длинным листовым наконечником для колющих ударов.', price: 110, dmg: 1.08, atk: 1.15 },
+    { id: 'w_macuahuitl', w: 'macuahuitl', name: 'Макуауитль (ацтеки)', desc: 'Деревянная палица с лезвиями из обсидиана — рвёт плоть.', price: 190, dmg: 1.22, atk: .96 },
   ],
   shields: [
     { id: 's_parmula', s: 'parmula', name: 'Пармула', desc: 'Маленький круглый щит, почти не мешает.', price: 60, block: .4 },
@@ -7490,6 +7629,8 @@ const ARMORY = {
     { id: 's_bear', s: 'gBear', name: 'Медвежий щит', desc: 'Тяжёлое дерево и медвежья голова на гербе.', price: 300, block: .08 },
     { id: 's_chain', s: 'gChain', name: 'Щит Цепей', desc: 'Тёмная сталь и разорванные цепи.', price: 320, block: .07 },
     { id: 's_snake', s: 'gSnake', name: 'Щит Змея', desc: 'Зелёный щит с гербом чёрного змея.', price: 330, block: .07 },
+    { id: 's_zulu', s: 'zulu', name: 'Щит зулуса', desc: 'Высокий овальный щит из коровьей шкуры.', price: 120, block: .16 },
+    { id: 's_chimalli', s: 'chimalli', name: 'Чимали (ацтеки)', desc: 'Круглый щит с перьевой мозаикой и бахромой.', price: 150, block: .22 },
     { id: 's_royal', s: 'royal', name: 'Королевский щит', desc: 'Серебро и золото, герб с короной. Держит всё.', price: 420, block: 0 },
   ],
 };
