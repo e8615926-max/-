@@ -3511,7 +3511,7 @@ function pick(opts) {
 }
 
 // Пиксельные примитивы: «пиксель» = 2×2 точки
-const APP_VER = 'v118';
+const APP_VER = 'v119';
 let AV_HQ = false;   // рисуем аватарку: точные фигуры без привязки к сетке 2×2 (иначе глаза выходили разного размера)
 function prect(c, x, y, w, h, col) {
   if (AV_HQ) { c.fillStyle = col; c.fillRect(x, y, w, h); return; }
@@ -16682,7 +16682,7 @@ function drawStoreTab() {
   ctx.translate(0, DEALS_SHIFT); if (v1 > DEALS_SHIFT + 90) { drawDealsTab(); if (v1 > DEALS_SHIFT + COSM_BANNER.y - 10) drawCosmBanner(); if (NY.on && v1 > DEALS_SHIFT + COSM_BANNER.y + COSM_BANNER.h) nyStoreDraw(); }
   ctx.restore(); STORE_VIEW[0] = -1e9; STORE_VIEW[1] = 1e9;
   if (storeMax() > 0) {   // полоска прокрутки справа
-    const th = (H - STORE_TOP) * (H - STORE_TOP) / (STORE_H - STORE_TOP), ty = STORE_TOP + (H - STORE_TOP - th) * storeScroll / storeMax();
+    const th = (H - STORE_TOP) * (H - STORE_TOP) / (STORE_H + nyStoreH() - STORE_TOP), ty = STORE_TOP + (H - STORE_TOP - th) * storeScroll / storeMax();
     ctx.globalAlpha = 0.5; ctx.fillStyle = '#ffffff'; ctx.fillRect(W - 5, ty, 3, th); ctx.globalAlpha = 1;
   }
   if (storeScroll < 20) {   // подсказка «листай вниз» со стрелками
@@ -24381,9 +24381,9 @@ const NY_BOX = [
 const nyCosPool = () => [...AVATARS.filter(a => a.ev && !avsOwned.includes(a.id)).map(a => ({ k: 'av', id: a.id })), ...PROF_BGS.filter(b => b.ev && !META.bgs.includes(b.id)).map(b => ({ k: 'bg', id: b.id })),
   ...Object.keys(FRAME_STYLES).filter(id => FRAME_STYLES[id].ev && !META.frames.includes(id)).map(id => ({ k: 'fr', id })), ...AVF.filter(f => f.ev && !avfsOwned.includes(f.id)).map(f => ({ k: 'avf', id: f.id }))];
 function nyBoxOpen() {
-  const d = nyData(); if (!(d.bx > 0)) return; d.bx--; nySave(d);
+  if (!(nyData().bx > 0) || (moUi && moUi.querySelector('.pop.nybx'))) return;   // бокс списывается только при раскрытии
   let lv = 0, done = false;
-  const pop = moEl('div', 'pop'); pop.appendChild(moEl('div', 'rays'));
+  const pop = moEl('div', 'pop nybx'); pop.appendChild(moEl('div', 'rays'));
   const t = moTxt('div', 'ol', tr('ТАПАЙ ПО ПОДАРКУ!', 'TAP THE GIFT!')); t.style.cssText = 'font-size:22px;color:#ffd23a;letter-spacing:2px;position:relative;text-align:center';
   const box = moEl('div'); box.style.cssText = 'position:relative;width:150px;height:124px;border:5px solid #2a1408;border-radius:14px;cursor:pointer;transition:transform .08s;display:flex;align-items:center;justify-content:center;margin-top:30px';
   const ribV = moEl('div'); ribV.style.cssText = 'position:absolute;left:50%;top:0;bottom:0;width:22px;margin-left:-11px;background:#ffd23a;border-left:3px solid #2a1408;border-right:3px solid #2a1408';
@@ -24404,6 +24404,7 @@ function nyBoxOpen() {
     try { noise(0.08, 0.04, 8000); } catch (x) {}
     if (Math.random() < NY_BOX[lv].up) { lv++; paint(); spark(16); try { tone(660 + lv * 200, 1100 + lv * 260, 0.18, 'square', 0.05); [1568, 2093].forEach((f, i) => tone(f, f, 0.3, 'sine', 0.04, 0.1 + i * 0.08)); } catch (x) {}
       pxiSet(t, lv === 3 ? tr('ВОЛШЕБНЫЙ!!!', 'MAGIC!!!') : tr('ЛУЧШЕ! ЕЩЁ ТАП?', 'BETTER! TAP AGAIN?')); if (lv === 3) { vib([40, 30, 40, 30, 120]); try { sfx.achieve(); } catch (x) {} } return; }
+    { const d = nyData(); if (!(d.bx > 0)) { pop.remove(); return; } d.bx--; nySave(d); }
     done = true; const rw = NY_BOX[lv].rw(); lid.style.transform = 'translateY(-40px) rotate(-16deg)'; q.style.display = 'none'; spark(26);
     try { noise(0.15, 0.1, 1200); [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f, 0.22, 'sine', 0.05, i * 0.06)); } catch (x) {}
     setTimeout(() => { pop.remove(); nyGive(rw, tr(NY_BOX[lv].nm[0], NY_BOX[lv].nm[1]) + ' ' + tr('БОКС', 'BOX') + '!'); }, 420);
@@ -24973,15 +24974,15 @@ const NY_TB_RW = {
 };
 // открыть бокс: три тапа — он раскачивается сильнее, потом раскрывается
 function nyTbOpen(v) {
-  const d = nyData(), tb = nyTbGet(d); if (!(tb[v] > 0)) return; tb[v]--; nySave(d);
+  if (!(nyTbGet(nyData())[v] > 0) || (moUi && moUi.querySelector('.pop.nytb'))) return;   // бокс списывается только при раскрытии: закрыл окно раньше — бокс остался
   if (!moUi || moUi.style.display !== 'flex') moOpen(tr('НОВОГОДНИЕ БОКСЫ', 'HOLIDAY BOXES'), bd => nyTbRow(bd, true));
   const B = NY_TB[v]; let taps = 0, done = false;
-  const pop = moEl('div', 'pop'); pop.appendChild(moEl('div', 'rays'));
+  const pop = moEl('div', 'pop nytb'); pop.appendChild(moEl('div', 'rays'));
   const tt = moTxt('div', 'ol', nyTbName(v)); tt.style.cssText = 'font-size:24px;color:' + B.lt + ';letter-spacing:2px;position:relative;text-align:center;padding:0 10px';
   const cv2 = nyTbCnv(v, 170); cv2.style.cssText += ';position:relative;cursor:pointer;transition:transform .09s;filter:drop-shadow(0 0 18px ' + B.col + ') drop-shadow(0 6px 0 #0008)';
   const hint = moTxt('div', 'ol', tr('ТАПНИ 3 РАЗА!', 'TAP 3 TIMES!')); hint.style.cssText = 'position:relative;font-size:17px;color:#ffd23a';
   const g = cv2.getContext('2d'), t0 = performance.now();
-  (function loop() { if (!cv2.isConnected && done) return; g.clearRect(0, 0, 24, 24); nyTbArt(g, v, (performance.now() - t0) / 1000 * (1 + taps * 0.8)); requestAnimationFrame(loop); })();
+  const loop = () => { if (!cv2.isConnected) return; g.clearRect(0, 0, 24, 24); nyTbArt(g, v, (performance.now() - t0) / 1000 * (1 + taps * 0.8)); requestAnimationFrame(loop); };
   const spark = n => { for (let i = 0; i < n; i++) { const s = moEl('i'), a = Math.random() * 6.28, rr = 70 + Math.random() * 80; s.style.cssText = 'position:absolute;left:50%;top:50%;width:8px;height:8px;background:' + (i % 2 ? '#ffffff' : B.lt) + ';border:2px solid #1a0c06;transition:transform .6s ease-out,opacity .6s;pointer-events:none'; pop.appendChild(s);
     requestAnimationFrame(() => { s.style.transform = `translate(${Math.cos(a) * rr}px,${Math.sin(a) * rr}px) rotate(200deg)`; s.style.opacity = '0'; }); setTimeout(() => s.remove(), 700); } };
   cv2.onclick = e => {
@@ -24989,12 +24990,13 @@ function nyTbOpen(v) {
     cv2.style.transform = 'scale(.86) rotate(' + (taps % 2 ? -10 : 10) + 'deg)'; setTimeout(() => { cv2.style.transform = 'scale(' + (1 + taps * 0.07) + ')'; }, 90); vib(20); spark(8 + taps * 4);
     try { tone(500 + taps * 220, 800 + taps * 260, 0.14, 'square', 0.05); noise(0.06, 0.04, 6000); } catch (x) {}
     if (taps < 3) { hint.textContent = taps === 1 ? tr('ЕЩЁ!', 'MORE!') : tr('ПОСЛЕДНИЙ!', 'LAST ONE!'); return; }
+    { const d = nyData(), tb = nyTbGet(d); if (!(tb[v] > 0)) { pop.remove(); return; } tb[v]--; nySave(d); }
     done = true; hint.textContent = ''; spark(30);
     try { noise(0.15, 0.1, 1200); [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f, 0.22, 'sine', 0.05, i * 0.06)); vib([40, 20, 80]); } catch (x) {}
     const rw = (NY_TB_RW[v] || NY_TB_RW.santa)();
     setTimeout(() => { pop.remove(); nyGive(rw, nyTbName(v) + '!'); }, 420);
   };
-  pop.append(tt, cv2, hint); moUi.appendChild(pop); try { sfx.click(); } catch (x) {}
+  pop.append(tt, cv2, hint); moUi.appendChild(pop); requestAnimationFrame(loop); try { sfx.click(); } catch (x) {}
 }
 // ряд боксов в окне ивента (и отдельное окно из магазина)
 function nyTbRow(bd, solo) {
@@ -25180,6 +25182,8 @@ const NYRG = { l: [], last: 0, cam: 0, drop: 0 };
   drawMenuMsg = function () { if (late) return dmm.apply(this, arguments); };
   const bf0 = badgeFlush; badgeFlush = function () { bf0.apply(this, arguments); if (state === 'menu' && !modal && !chest) { late = true; try { drawMenuMsg(); } finally { late = false; } } };   // после значков «!»
 }
+// зимний фон раунда готовим заранее, в паузах (раньше первый кадр раунда подтормаживал на ~30 мс)
+if (NY.on) setTimeout(() => idleWarm('nyTiles', () => { for (const ph of [0, 1]) if (!nyTiles[ph] || nyTiles[ph].__gen !== GFX_GEN) nyTiles[ph] = nyTileMake(ph); }), 2500);
 try { UIC.clear(); } catch (e) {}
 
 })();
