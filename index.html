@@ -187,32 +187,20 @@
   @media (prefers-reduced-motion: reduce) {
     #intro .shake, #intro .shake.big { animation: none; }
   }
-  /* Новый год: гирлянда сверху, подарки и сугроб снизу, снег вместо пыли */
-  #intro .nyl, #intro .nyb { display: none; }
-  #intro.ny .nyl { display: block; position: fixed; left: 0; right: 0; top: 0; height: 70px; z-index: 3; pointer-events: none; }
-  #intro.ny .nyb { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: 120px; z-index: 3; pointer-events: none; }
-  #intro.ny .nyl svg, #intro.ny .nyb svg { width: 100%; height: 100%; display: block; }
-  #intro .nyl .bl { animation: nyBlink 1.2s steps(2) infinite; }
-  #intro .nyl .bl.b2 { animation-delay: .4s; } #intro .nyl .bl.b3 { animation-delay: .8s; }
-  @keyframes nyBlink { 0% { opacity: 1; } 100% { opacity: .25; } }
-  #intro .nyb .gf { animation: nyBob 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
-  #intro .nyb .gf.g2 { animation-delay: .6s; } #intro .nyb .gf.g3 { animation-delay: 1.2s; }
-  @keyframes nyBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  /* Новый год: гирлянда сверху и зимняя сцена снизу — готовые пиксельные картинки; мигание — только прозрачность второго слоя (дёшево) */
+  #intro .nyc { display: none; }
+  #intro.ny .nyc { display: block; position: fixed; left: 0; width: 100%; z-index: 3; pointer-events: none; image-rendering: pixelated; }
+  #intro.ny .nyt { top: 0; } #intro.ny .nyb2 { bottom: 0; }
+  #intro.ny .snd { bottom: 150px; z-index: 4; text-shadow: 0 0 6px #000, 0 2px 0 #000; }
+  #intro.ny .nyk { animation: nyBlink 1.1s steps(1) infinite; will-change: opacity; }
+  @keyframes nyBlink { 0% { opacity: 0; } 50% { opacity: 1; } }
   #intro.ny .stage { background: radial-gradient(ellipse at 50% 45%, #0c1830 0%, #000 72%); }
 
 </style>
 <div id="intro">
 <div class="stage play" id="stage">
   <canvas id="fx"></canvas>
-  <div class="nyl"><svg viewBox="0 0 400 70" preserveAspectRatio="none"><path d="M-10 6 Q 25 34 55 6 Q 85 34 115 6 Q 145 34 175 6 Q 205 34 235 6 Q 265 34 295 6 Q 325 34 355 6 Q 385 34 415 6" fill="none" stroke="#1e3a1e" stroke-width="2.5"/><g class="bl b1"><circle cx="10" cy="26.9" r="9" fill="#ff3a4a" opacity=".35"/><rect x="8" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="10" cy="25.9" rx="4.5" ry="6" fill="#ff3a4a" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="8.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b2"><circle cx="40" cy="26.9" r="9" fill="#ffd23a" opacity=".35"/><rect x="38" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="40" cy="25.9" rx="4.5" ry="6" fill="#ffd23a" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="38.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b3"><circle cx="70" cy="26.9" r="9" fill="#3ab0ff" opacity=".35"/><rect x="68" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="70" cy="25.9" rx="4.5" ry="6" fill="#3ab0ff" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="68.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b1"><circle cx="100" cy="26.9" r="9" fill="#3ae05a" opacity=".35"/><rect x="98" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="100" cy="25.9" rx="4.5" ry="6" fill="#3ae05a" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="98.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b2"><circle cx="130" cy="26.9" r="9" fill="#ff7ad8" opacity=".35"/><rect x="128" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="130" cy="25.9" rx="4.5" ry="6" fill="#ff7ad8" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="128.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b3"><circle cx="160" cy="26.9" r="9" fill="#ff3a4a" opacity=".35"/><rect x="158" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="160" cy="25.9" rx="4.5" ry="6" fill="#ff3a4a" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="158.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b1"><circle cx="190" cy="26.9" r="9" fill="#ffd23a" opacity=".35"/><rect x="188" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="190" cy="25.9" rx="4.5" ry="6" fill="#ffd23a" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="188.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b2"><circle cx="220" cy="26.9" r="9" fill="#3ab0ff" opacity=".35"/><rect x="218" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="220" cy="25.9" rx="4.5" ry="6" fill="#3ab0ff" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="218.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b3"><circle cx="250" cy="26.9" r="9" fill="#3ae05a" opacity=".35"/><rect x="248" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="250" cy="25.9" rx="4.5" ry="6" fill="#3ae05a" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="248.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b1"><circle cx="280" cy="26.9" r="9" fill="#ff7ad8" opacity=".35"/><rect x="278" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="280" cy="25.9" rx="4.5" ry="6" fill="#ff7ad8" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="278.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b2"><circle cx="310" cy="26.9" r="9" fill="#ff3a4a" opacity=".35"/><rect x="308" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="310" cy="25.9" rx="4.5" ry="6" fill="#ff3a4a" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="308.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b3"><circle cx="340" cy="26.9" r="9" fill="#ffd23a" opacity=".35"/><rect x="338" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="340" cy="25.9" rx="4.5" ry="6" fill="#ffd23a" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="338.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g><g class="bl b1"><circle cx="370" cy="26.9" r="9" fill="#3ab0ff" opacity=".35"/><rect x="368" y="16.9" width="4" height="4" fill="#3a4a3a"/><ellipse cx="370" cy="25.9" rx="4.5" ry="6" fill="#3ab0ff" stroke="#1a1010" stroke-width="1.5"/><ellipse cx="368.5" cy="23.9" rx="1.2" ry="2" fill="#fff" opacity=".8"/></g></svg></div>
-  <div class="nyb"><svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax meet">
-<path d="M0 92 Q 60 70 120 88 T 240 86 T 400 84 L400 120 L0 120 Z" fill="#e8f4ff"/><path d="M0 92 Q 60 70 120 88 T 240 86 T 400 84" fill="none" stroke="#a8d0f0" stroke-width="3"/>
-<g class="gf"><rect x="40" y="56" width="44" height="36" rx="3" fill="#e8263a" stroke="#1a0808" stroke-width="3"/><rect x="58" y="56" width="8" height="36" fill="#ffd23a"/><rect x="36" y="48" width="52" height="12" rx="2" fill="#ff4a5a" stroke="#1a0808" stroke-width="3"/><rect x="58" y="48" width="8" height="12" fill="#ffd23a"/><ellipse cx="54" cy="42" rx="9" ry="6" fill="#ffd23a" stroke="#1a0808" stroke-width="2.5"/><ellipse cx="70" cy="42" rx="9" ry="6" fill="#ffd23a" stroke="#1a0808" stroke-width="2.5"/></g>
-<g class="gf g2"><rect x="96" y="68" width="32" height="26" rx="3" fill="#2a9a4a" stroke="#1a0808" stroke-width="3"/><rect x="108" y="68" width="7" height="26" fill="#ffffff"/><rect x="93" y="62" width="38" height="9" rx="2" fill="#3ac05a" stroke="#1a0808" stroke-width="3"/><circle cx="111" cy="58" r="5" fill="#fff" stroke="#1a0808" stroke-width="2.5"/></g>
-<g class="gf g3"><rect x="282" y="62" width="40" height="32" rx="3" fill="#3a7ae8" stroke="#1a0808" stroke-width="3"/><rect x="298" y="62" width="8" height="32" fill="#ff5a8a"/><rect x="278" y="54" width="48" height="11" rx="2" fill="#5a9aff" stroke="#1a0808" stroke-width="3"/><ellipse cx="295" cy="49" rx="8" ry="5" fill="#ff5a8a" stroke="#1a0808" stroke-width="2.5"/><ellipse cx="309" cy="49" rx="8" ry="5" fill="#ff5a8a" stroke="#1a0808" stroke-width="2.5"/></g>
-<g class="gf g2"><rect x="332" y="74" width="28" height="22" rx="3" fill="#c84aff" stroke="#1a0808" stroke-width="3"/><rect x="343" y="74" width="6" height="22" fill="#ffd23a"/><circle cx="346" cy="70" r="4.5" fill="#ffd23a" stroke="#1a0808" stroke-width="2.5"/></g>
-<path d="M180 96 L196 40 L212 96 Z" fill="#1a8a3a" stroke="#0a2a10" stroke-width="3"/><path d="M184 72 L196 30 L208 72 Z" fill="#2aa84a" stroke="#0a2a10" stroke-width="3"/><path d="M196 18 l3 7 7 0 -6 4 2 7 -6 -4 -6 4 2 -7 -6 -4 7 0 z" fill="#ffd23a" stroke="#1a0808" stroke-width="1.5"/><circle cx="190" cy="62" r="3" fill="#ff3a4a"/><circle cx="203" cy="78" r="3" fill="#ffd23a"/><circle cx="198" cy="50" r="2.5" fill="#3ab0ff"/><rect x="192" y="96" width="8" height="8" fill="#6a3a1a"/>
-</svg></div>
+  <canvas class="nyc nyt" id="nyT0"></canvas><canvas class="nyc nyt nyk" id="nyT1"></canvas><canvas class="nyc nyb2" id="nyB0"></canvas><canvas class="nyc nyb2 nyk" id="nyB1"></canvas>
   <div class="flash f1"></div>
   <div class="flash f2"></div>
 
@@ -303,6 +291,76 @@
   const NYI = (() => { const d = new Date(), m = d.getMonth(); let f = 0; try { f = +(localStorage.getItem('wk3_nyForce') || 0); } catch (e) {} return f === 1 || (f !== 2 && (m === 11 || (m === 0 && d.getDate() <= 15))); })();
   if (NYI) document.getElementById('intro').classList.add('ny');
   if (location.hash === '#nointro') { window.__introOn = false; document.getElementById('intro').remove(); return; }   // для автотестов
+  /* ===== Новый год: пиксельная гирлянда и зимняя сцена (рисуются один раз; мигание — второй слой) ===== */
+  if (NYI) (() => {
+    const PW = Math.max(120, Math.min(420, Math.round(innerWidth / 2.6))), OLc = '#1a0c06';
+    const mk = (id, h) => { const c = document.getElementById(id); c.width = PW; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return g; };
+    const R = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    const E = (g, x, y, rx, ry, col) => { g.fillStyle = col; for (let yy = -Math.floor(ry); yy <= Math.floor(ry); yy++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry)))); g.fillRect(Math.round(x) - w, Math.round(y) + yy, w * 2 + 1, 1); } };
+    const tri = (g, cx, yb, w, h, col) => { g.fillStyle = col; for (let i = 0; i < h; i++) { const ww = Math.round(w * (i + 1) / h); g.fillRect(Math.round(cx) - ww, Math.round(yb - h + i), ww * 2 + 1, 1); } };
+    const COLS = ['#ff3a4a', '#ffd23a', '#3ab0ff', '#3ae05a', '#ff7ad8'], DIM = ['#5a1a24', '#5a4a14', '#143a5a', '#144a20', '#5a2a4a'];
+    const bulb = (g, x, y, i, on, glow) => { if (on && glow) { g.globalAlpha = 0.28; E(g, x, y + 1, 3, 3, COLS[i % 5]); g.globalAlpha = 1; } R(g, x - 1, y - 2, 2, 1, '#3a4a3a'); E(g, x, y + 1, 1.6, 2, OLc); R(g, x - 1, y, 2, 2, on ? COLS[i % 5] : DIM[i % 5]); if (on) R(g, x - 1, y, 1, 1, '#ffffff'); };
+    // --- верх: еловая ветка с бантами и гирлянда дугами ---
+    const TH = 24, top = [mk('nyT0', TH), mk('nyT1', TH)], seg = PW / Math.max(3, Math.round(PW / 40));
+    const sag = x => 5 + Math.sin(((x % seg) / seg) * Math.PI) * 9;
+    { const g = top[0];
+      for (let x = 0; x < PW; x++) { const y = Math.round(sag(x)); R(g, x, y, 1, 1, '#1e3a1e'); }   // провод
+      for (let x = -2; x < PW + 2; x += 3) { const k = (x * 7) % 5; R(g, x, 0, 4, 4 + (k % 3), OLc); R(g, x, 0, 3, 3 + (k % 2), k % 2 ? '#1a7a3a' : '#22964a'); if (k === 1) R(g, x + 1, 1, 1, 1, '#7ae08a'); if (k === 3) R(g, x, 2 + (k % 2), 2, 1, '#ffffff'); }   // хвоя
+      for (let x = seg; x < PW; x += seg) { const bx = Math.round(x); R(g, bx - 4, 1, 9, 5, OLc); R(g, bx - 3, 2, 3, 3, '#e8263a'); R(g, bx + 1, 2, 3, 3, '#e8263a'); R(g, bx - 1, 2, 3, 3, '#ff5a5a'); R(g, bx - 2, 5, 2, 4, '#c8121e'); R(g, bx + 1, 5, 2, 4, '#c8121e'); }   // банты
+    }
+    let bi = 0; for (let x = seg / 4; x < PW; x += seg / 4) { const y = Math.round(sag(x)) + 2, i = bi++; bulb(top[0], x, y, i, i % 2 === 0, true); bulb(top[1], x, y, i, i % 2 === 1, true); }
+    // --- низ: сугробы, домик с окнами и гирляндой, ёлки с игрушками, снеговик, подарки ---
+    const BH = 72, bot = [mk('nyB0', BH), mk('nyB1', BH)], g = bot[0], lights = [];
+    const hill = (yb, amp, ph, col) => { g.fillStyle = col; for (let x = 0; x < PW; x++) { const y = Math.round(yb - Math.sin(x * 0.045 + ph) * amp - Math.sin(x * 0.11 + ph * 2) * amp * 0.3); g.fillRect(x, y, 1, BH - y); } };
+    hill(46, 4, 1.2, '#7aa8d8'); hill(50, 3, 2.4, '#a8c8ec');
+    const fir = (cx, yb, s, deco) => {   // ель: ярусы с тенью, снег на лапах, игрушки и огоньки
+      R(g, cx - 1 * s, yb - 3 * s, 3 * s, 4 * s, OLc); R(g, cx - 0.5 * s, yb - 3 * s, 2 * s, 4 * s, '#6a3a1a');
+      const tiers = 4;
+      for (let i = 0; i < tiers; i++) { const w = (11 - i * 2.2) * s, h = (9 - i * 0.6) * s, y = yb - 2 * s - i * 6.5 * s;
+        tri(g, cx, y + 1, w + 1, h + 1, OLc); tri(g, cx, y, w, h, i % 2 ? '#1a8a3a' : '#147a32'); tri(g, cx - w * 0.35, y, w * 0.3, h * 0.6, '#0e5a24');
+        R(g, cx - w + 1, y - 2, w * 1.2, 2, '#ffffff'); R(g, cx + w * 0.3, y - 1, w * 0.5, 1, '#d8ecff'); }
+      const tipY = yb - 2 * s - (tiers - 1) * 6.5 * s - (9 - (tiers - 1) * 0.6) * s;
+      if (deco) {
+        for (let i = 0; i < 4; i++) { const y = yb - 4 * s - i * 6.5 * s, w = (9 - i * 2.2) * s;   // мишура по диагонали
+          for (let k = 0; k <= w * 1.6; k++) { const x = cx - w * 0.8 + k, yy = y - k * 0.35; R(g, x, yy, 1, 1, k % 2 ? '#ffd23a' : '#fff6b0'); } }
+        const balls = [[-6, -5, '#e8263a'], [5, -8, '#3ab0ff'], [-2, -12, '#ffd23a'], [6, -16, '#ff7ad8'], [-5, -18, '#3ae05a'], [1, -22, '#e8263a'], [-1, -6, '#c86aff']];
+        for (const [dx, dy, col] of balls) { const x = cx + dx * s * 0.9, y = yb + dy * s; E(g, x, y, 1.6 * s, 1.6 * s, OLc); E(g, x, y, 1.1 * s, 1.1 * s, col); R(g, x - 0.6 * s, y - 0.6 * s, 1, 1, '#ffffff'); }
+        for (let i = 0; i < 9; i++) { const k = i / 9, y = yb - 5 * s - k * 22 * s, w = (9 - k * 7) * s; lights.push([cx + Math.sin(i * 2.3) * w * 0.8, y, i]); }
+        const sy = tipY - 1;   // звезда
+        g.fillStyle = OLc; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = (i % 2 ? 2.4 : 5.4) * s / 1.4; g.lineTo(cx + 0.5 + Math.cos(a) * (q + 1), sy + Math.sin(a) * (q + 1)); } g.fill();
+        g.fillStyle = '#ffd23a'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = (i % 2 ? 2.4 : 5.4) * s / 1.4; g.lineTo(cx + 0.5 + Math.cos(a) * q, sy + Math.sin(a) * q); } g.fill(); R(g, cx - 1, sy - 2, 1, 1, '#fff6b0');
+      } else { R(g, cx - 1, tipY - 1, 2, 2, '#ffffff'); }
+    };
+    const house = (x, yb) => {   // домик: брёвна, снег на крыше, тёплые окна, венок, дым из трубы
+      const w = 34, h = 18;
+      R(g, x + 22, yb - h - 16, 6, 10, OLc); R(g, x + 23, yb - h - 15, 4, 9, '#8a3a2a'); R(g, x + 22, yb - h - 17, 6, 2, '#ffffff');
+      g.globalAlpha = 0.55; E(g, x + 26, yb - h - 21, 2.5, 2, '#dfe8f4'); E(g, x + 29, yb - h - 26, 3.2, 2.5, '#dfe8f4'); E(g, x + 33, yb - h - 32, 4, 3, '#dfe8f4'); g.globalAlpha = 1;
+      R(g, x - 1, yb - h - 1, w + 2, h + 2, OLc); R(g, x, yb - h, w, h, '#a8693a');
+      for (let i = 0; i < h; i += 3) { R(g, x, yb - h + i, w, 1, '#7a4a24'); R(g, x, yb - h + i + 1, w, 1, '#c88a52'); }
+      tri(g, x + w / 2, yb - h + 1, w / 2 + 5, 14, OLc); tri(g, x + w / 2, yb - h, w / 2 + 3, 12, '#8a2a1a');
+      tri(g, x + w / 2, yb - h - 3, w / 2 + 2, 10, '#ffffff'); R(g, x - 3, yb - h - 1, w + 6, 2, '#ffffff'); R(g, x - 2, yb - h + 1, w + 4, 1, '#d8ecff');
+      for (const k of [2, 9, 16, 24, 31]) R(g, x + k, yb - h + 1, 1, 2 + (k % 3), '#bfe8ff');   // сосульки
+      for (const wx of [x + 4, x + w - 12]) { R(g, wx - 1, yb - h + 5, 10, 9, OLc); R(g, wx, yb - h + 6, 8, 7, '#ffd23a'); R(g, wx + 1, yb - h + 7, 3, 2, '#fff6b0'); R(g, wx + 3, yb - h + 6, 1, 7, '#c86a1a'); R(g, wx, yb - h + 9, 8, 1, '#c86a1a'); R(g, wx - 1, yb - h + 13, 10, 2, '#ffffff'); }
+      R(g, x + 13, yb - 11, 8, 11, OLc); R(g, x + 14, yb - 10, 6, 10, '#5a2a14'); R(g, x + 18, yb - 5, 1, 1, '#ffd23a');
+      E(g, x + 17, yb - 13, 3, 3, OLc); E(g, x + 17, yb - 13, 2.2, 2.2, '#1a8a3a'); R(g, x + 16, yb - 11, 2, 2, '#e8263a');
+      g.globalAlpha = 0.25; E(g, x + 8, yb + 2, 8, 2, '#ffd23a'); E(g, x + w - 8, yb + 2, 8, 2, '#ffd23a'); g.globalAlpha = 1;   // свет из окон на снегу
+      for (let i = 0; i <= 8; i++) { const lx = x - 2 + i * (w + 4) / 8, ly = yb - h - 1 - (i <= 4 ? i : 8 - i) * 2.6 - 1; lights.push([lx, ly + 1, i + 3]); }   // гирлянда по краю крыши
+    };
+    const snowman = (x, yb) => { E(g, x, yb - 5, 6, 5, OLc); E(g, x, yb - 5, 5, 4, '#ffffff'); E(g, x, yb - 13, 4.6, 4, OLc); E(g, x, yb - 13, 3.6, 3, '#ffffff'); E(g, x, yb - 19, 3.4, 3, OLc); E(g, x, yb - 19, 2.6, 2.2, '#ffffff');
+      R(g, x - 3, yb - 24, 7, 2, OLc); R(g, x - 2, yb - 28, 5, 4, OLc); R(g, x - 1, yb - 27, 3, 2, '#3a3a5a'); R(g, x - 2, yb - 20, 1, 1, OLc); R(g, x + 1, yb - 20, 1, 1, OLc); R(g, x + 1, yb - 18, 3, 1, '#ff8a1e');
+      R(g, x - 4, yb - 16, 8, 2, '#e8263a'); R(g, x + 2, yb - 16, 2, 5, '#e8263a'); R(g, x, yb - 13, 1, 1, OLc); R(g, x, yb - 10, 1, 1, OLc); R(g, x - 9, yb - 15, 5, 1, '#6a3a1a'); R(g, x + 5, yb - 16, 4, 1, '#6a3a1a'); };
+    const gift = (x, yb, w, h, col, rib) => { R(g, x - 1, yb - h - 1, w + 2, h + 2, OLc); R(g, x, yb - h, w, h, col); R(g, x + (w >> 1) - 1, yb - h, 2, h, rib); R(g, x - 1, yb - h - 3, w + 2, 3, OLc); R(g, x, yb - h - 2, w, 1, col); R(g, x + (w >> 1) - 3, yb - h - 5, 2, 2, rib); R(g, x + (w >> 1) + 1, yb - h - 5, 2, 2, rib); };
+    // задний ряд заснеженных ёлок
+    for (let x = 6; x < PW; x += 23) fir(x + ((x * 13) % 7), 46, 0.7, false);
+    hill(56, 2.5, 0.4, '#d8ecff'); hill(60, 2, 3.1, '#ffffff');
+    house(Math.round(PW * 0.07), 58);
+    fir(Math.round(PW * 0.82), 64, 1.45, true);
+    if (PW > 150) fir(Math.round(PW * 0.6), 62, 1.05, true);
+    snowman(Math.round(PW * 0.43), 63);
+    gift(Math.round(PW * 0.82) - 18, 66, 8, 6, '#e8263a', '#ffd23a'); gift(Math.round(PW * 0.82) + 9, 66, 7, 5, '#3a7ae8', '#ffffff'); gift(Math.round(PW * 0.82) - 6, 67, 5, 4, '#2aa84a', '#ff5a5a');
+    R(g, 0, BH - 4, PW, 4, '#ffffff'); for (let x = 0; x < PW; x += 2) if ((x * 37) % 11 < 3) R(g, x, BH - 6 - ((x * 7) % 3), 1, 1, '#bfe8ff');   // искорки на снегу
+    lights.forEach(([x, y, i], k) => { bulb(bot[0], x, y, i, k % 2 === 0, true); bulb(bot[1], x, y, i, k % 2 === 1, true); });
+  })();
   /* ================= Particles ================= */
   const cv = document.getElementById('fx');
   const g2 = cv.getContext('2d');
@@ -340,7 +398,7 @@
   function frame() {
     g2.clearRect(0, 0, W, H);
     g2.globalCompositeOperation = 'lighter';
-    if (dustCount < (NYI ? 110 : 70) && Math.random() < (NYI ? .8 : .4)) spawnDust(false);
+    if (dustCount < (NYI ? 80 : 70) && Math.random() < (NYI ? .6 : .4)) spawnDust(false);
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
       p.life++;
@@ -1685,6 +1743,8 @@ const NY_SKINS = [
   { id: 'snegurochka', noMuzzle: true, r: 3, gift: true, ev: 'ny', nm: ['СНЕГУРОЧКА', 'SNOW MAIDEN'], body: '#3a9ae8', head: '#ffe0c8', dark: '#1a5aa8', light: '#bfe8ff', ear: '#ffe0c8', ol: '#0a1a3a', ears: 'none', noScarf: true, hair: '#f4dc8a', parts: ['nyBraid', 'nyKokoshnik', 'nyCoatTrim', 'nySnowflakes'], trail: { kind: 'snow', cols: ['#ffffff', '#bfe8ff', '#7ad8ff'] } },
   { id: 'dedmoroz', noMuzzle: true, r: 3, gift: true, ev: 'ny', nm: ['ДЕД МОРОЗ', 'GRANDFATHER FROST'], body: '#d8261a', head: '#ffd8b8', dark: '#8a0a0a', light: '#ff7a6a', ear: '#ffd8b8', ol: '#2a0404', ears: 'none', noScarf: true, beard: '#ffffff', parts: ['nyCoatTrim', 'nyDMBeard', 'nyDMHat', 'nyDMStaff'], trail: { kind: 'snow', cols: ['#ffffff', '#bfe8ff', '#ffd23a'] } },
   { id: 'nutcracker', noMuzzle: true, r: 3, gift: true, ev: 'ny', nm: ['ЩЕЛКУНЧИК', 'NUTCRACKER'], body: '#c8261a', head: '#ffd8b8', dark: '#7a0a0a', light: '#ff6a5a', ear: '#ffd8b8', ol: '#1a0404', ears: 'none', noScarf: true, parts: ['nyShako', 'nyNutJaw', 'nyEpaulets', 'nyBelt'], trail: { kind: 'star', cols: ['#ffd23a', '#ffffff'] } },
+  { id: 'robosanta', noMuzzle: true, noEyes: true, r: 3, gift: true, ev: 'ny', nm: ['РОБО-САНТА', 'ROBO SANTA'], body: '#b8c4d8', head: '#d8e2f0', dark: '#5a6a88', light: '#ffffff', ear: '#b8c4d8', ol: '#141a2a', ears: 'none', noScarf: true, parts: ['nyRoboJet', 'nyRoboChest', 'nyRoboFace', 'nyRoboHat'], trail: { kind: 'spark', cols: ['#7af0ff', '#ffffff', '#ff3a4a'] } },
+  { id: 'xmasthief', noMuzzle: true, r: 3, gift: true, ev: 'ny', nm: ['ПОХИТИТЕЛЬ РОЖДЕСТВА', 'CHRISTMAS THIEF'], body: '#6a3aa8', head: '#7a4ab8', dark: '#3a1a6a', light: '#b08ae8', ear: '#6a3aa8', ol: '#12061f', ears: 'side', eye: '#ffe23a', noScarf: true, parts: ['nyThiefSack', 'nyThiefMask', 'nyThiefCap', 'nyThiefGrin', 'nyThiefLights'], trail: { kind: 'star', cols: ['#ffe23a', '#b08ae8', '#3ae05a'] } },
   { id: 'nygiftbox', noMuzzle: true, r: 3, gift: true, ev: 'ny', nm: ['ПОДАРОЧЕК', 'GIFT BOX'], body: '#e83a6a', dark: '#a01a40', light: '#ff9ab8', ear: '#e83a6a', ol: '#3a0414', ears: 'none', noScarf: true, parts: ['nyGiftBody', 'nyGiftBow'], trail: { kind: 'star', cols: ['#ffd23a', '#ff5a8a', '#ffffff'] } },
 ];
 SKINS.push(...NY_SKINS);
@@ -3441,7 +3501,7 @@ function pick(opts) {
 }
 
 // Пиксельные примитивы: «пиксель» = 2×2 точки
-const APP_VER = 'v116';
+const APP_VER = 'v117';
 let AV_HQ = false;   // рисуем аватарку: точные фигуры без привязки к сетке 2×2 (иначе глаза выходили разного размера)
 function prect(c, x, y, w, h, col) {
   if (AV_HQ) { c.fillStyle = col; c.fillRect(x, y, w, h); return; }
@@ -4690,7 +4750,7 @@ function drawAcc(c, sk, t, Hd, ex1, ex2, ey) {
 // детали особых героев: шляпы, шлемы, крылья, панцири, щупальца…
 const FIRE_C = ['#fff27a', '#ffb21a', '#ff5a1a', '#c01a0a'];
 const WING_CACHE = new Map();   // готовые крылья мифических фениксов по углу взмаха   // цвета огня: от ядра к краю
-const BACK_PARTS = new Set(['nyBraid', 'pkBackpack', 'eldarBoard', 'wingsOwl', 'wingsAngel', 'wingsBat', 'wingsFairy', 'wingsButterfly', 'wingsFire', 'shell', 'spikes', 'windKey', 'jetpack', 'mermaidHair',
+const BACK_PARTS = new Set(['nyBraid', 'nyThiefSack', 'nyRoboJet', 'pkBackpack', 'eldarBoard', 'wingsOwl', 'wingsAngel', 'wingsBat', 'wingsFairy', 'wingsButterfly', 'wingsFire', 'shell', 'spikes', 'windKey', 'jetpack', 'mermaidHair',
   'katanaBack', 'roundShield', 'heroCapeLong', 'frostAura', 'tailFeathers', 'shoulderCannon', 'speedLines', 'smokeWisps', 'lionMane', 'tailTuft',
   'accretionBack', 'wingsBee', 'jackalEars', 'smokeTail', 'skullFireBack',
   'quiver', 'gladShield', 'helmWheel', 'nineTails', 'waterAura', 'braids', 'mailBag', 'longScarf', 'sunHalo', 'starMane', 'backpack', 'darkAura', 'goldWings', 'lootSack', 'cottonPuffs', 'surfboard', 'branchArm', 'warBanner', 'protonPack', 'boltTail', 'greenCloak', 'dualKatana',
@@ -7089,7 +7149,7 @@ let trUi = null, trPick = null, trInv = null, trTimer = 0;
 const trBg = 'position:fixed;inset:0;z-index:101;background:radial-gradient(circle at 15% 8%,#4a1aaa 0,transparent 45%),radial-gradient(circle at 85% 92%,#a02a8a 0,transparent 50%),linear-gradient(160deg,#1a0a40,#08142e);color:#fff;font:700 14px sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;box-sizing:border-box;overflow:auto;';
 const trBtn = bg => 'font:inherit;padding:10px 14px;border:3px solid #2a1408;border-radius:10px;background:' + bg + ';color:#fff;text-shadow:0 2px #2a1408;cursor:pointer;';
 // ---------- Свои пиксельные значки вместо смайликов из интернета (в окнах — цветные картинки 9×9) ----------
-const PXI = {"✓": ["..............", "...........oo.", "..........ollo", ".........olggo", "........olggo.", ".oo....olggo..", "ollo..olggo...", "oglgoolggo....", ".oggglggo.....", "..ogggggo.....", "...oGGGo......", "....oGo.......", ".....o........", ".............."], "✕": ["..............", ".oo........oo.", "oRRo......oRRo", "orRRo....oRrro", ".orrRo..oRrro.", "..orrrooRrro..", "...orrrrrro...", "...orrrrrro...", "..orrrDDrrro..", ".orrrDooDrrro.", "orrrDo..oDrrro", "oDDDo....oDDDo", ".ooo......ooo.", ".............."], "★": ["......oo......", ".....ohyo.....", ".....ohyo.....", "....ohyyyo....", "ooooohyyyyoooo", "ohhhyyyyyyyyYo", ".ohyyyyyyyyYo.", "..oyyyyyyyYo..", "...oyyyyyyYo..", "...oyyyYYyYo..", "..oyyYoooYYYo.", "..oyYo...oYYo.", ".oYYo.....oYo.", ".ooo.......oo."], "☆": ["......oo......", ".....oswo.....", ".....oswo.....", "....oswkko....", "ooooosKKKkoooo", "osssskK..Kkkko", ".oskKK....KKo.", "..osK......Ko.", "...osK....Ko..", "...osKKKKkKo..", "..oskKoooKkko.", "..okKo...oKko.", ".okKo.....oKo.", ".ooo.......oo."], "●": ["..............", ".....oooo.....", "...oollggoo...", "..olwlggggo...", "..olwgggggGo..", ".olggggggggGo.", ".oggggggggGGo.", ".oggggggggGGo.", ".ogggggggGGGo.", "..oggggGGGGo..", "..ooGGGGGGo...", "....oooooo....", "..............", ".............."], "🔒": ["....oooooo....", "...okkkkkko...", "..oko....oKo..", "..oko....oKo..", "..oko....oKo..", ".oooooooooooo.", ".ohhyyyyyyyYo.", ".ohyyyooyyyYo.", ".oyyyoooyyyYo.", ".oyyyyooyyyYo.", ".oyyyyooyyyYo.", ".oYyyyyyyyYYo.", ".oYYYYYYYYYYo.", ".oooooooooooo."], "🏆": ["..oooooooooo..", "ooohhyyyyyYooo", "oyohyyyyyyYoyo", "oyohyyyyyyYoyo", ".oyohyyyyYoyo.", "..ooyyyyyYoo..", "....oyyyYo....", ".....oyYo.....", ".....oyYo.....", "....ooyYoo....", "...onnnnnno...", "...onyyyYno...", "..onnnnnnnno..", "..oooooooooo.."], "💎": ["..............", "...oooooooo...", "..ocwccbbbBo..", ".ocwwcbbbbBBo.", "occccbbbbBBBBo", "oooooooooooooo", ".obcbbbbbbBBo.", "..obcbbbbbBo..", "...obcbbbBo...", "....obcbBo....", ".....obBo.....", "......oo......", "..............", ".............."], "👑": ["..............", ".o....oo....o.", "ooo..oyyo..ooo", "oyo..oyyo..oyo", "oyyooyyyyooyyo", "oyyyyyyyyyyyyo", "ohyyyRyyRyyyYo", "ohyyRRyyRRyyYo", "oyyyyyyyyyyyYo", "oYYYYYYYYYYYYo", "oyyyyyyyyyyyYo", "oooooooooooooo", "..............", ".............."], "🎁": ["...oo....oo...", "..ofro..orfo..", "...orro.orro..", "....ooroo.....", "oooooorroooooo", "oRRRRRyyRRRRro", "orrrrryyrrrrDo", "oooooooooooooo", ".oRrrryyrrrDo.", ".orrrryyrrrDo.", ".orrrryyrrrDo.", ".orrrryyrrrDo.", ".oDDDDYYDDDDo.", ".oooooooooooo."], "🚀": ["......oo......", ".....owso.....", "....owssko....", "....owssko....", "...owsbbsko...", "...owbccbko...", "...owbbbbko...", "...owssssko...", "..oowssssKoo..", ".orrowssskorro", ".orroowskoorro", ".ooo.ofyfo.ooo", ".....ofyfo....", "......ofo....."], "👋": ["....oo.oo.....", "...ohyohyoo...", "...ohyohyohyo.", ".oooyyoyyohyo.", "ohyoyyoyyoyyo.", "ohyoyyoyyoyyo.", "ohyoyyyyyyyyo.", "ohyyyyyyyyyYo.", "oyyyyyyyyyyYo.", ".oyyyyyyyyYo..", ".oyyyyyyyYYo..", "..oYyyyyYYo...", "...oYYYYYo....", "....ooooo....."], "☁": ["..............", "..............", ".....oooo.....", "....owwwwo....", "..oowwwwwwoo..", ".owwwwwwwwwwo.", "owwwwwwwwwwwko", "owwwwwwwwwwkko", "okkwwwwwwwkkKo", ".oKkkkkkkkKKo.", "..oooooooooo..", "..............", "..............", ".............."], "⏳": [".oooooooooooo.", ".onnnnnnnnnno.", "..ocwwwwwwko..", "..ocyyyyyyko..", "...ocyyyyko...", "....ocyyko....", ".....ocko.....", ".....ocko.....", "....ocwwko....", "...ocwwyyko...", "..ocwyyyyyko..", "..ocyyyyyyko..", ".onnnnnnnnnno.", ".oooooooooooo."], "✉": ["..............", "..............", "oooooooooooooo", "owwoooooooowwo", "owwwoRRRRowwko", "okwwwoRRowwkko", "okkwwwoowwkkko", "okkkwwwwwkkkko", "okkoowwwwookko", "okoowwwwwwooko", "oowwwwwwwwwwoo", "oKKKKKKKKKKKKo", "oooooooooooooo", ".............."], "✎": ["..........ooo.", ".........oRRRo", "........oDRRRo", ".......oskDDo.", "......ohyskYo.", ".....ohyyYoo..", "....ohyyYo....", "...ohyyYo.....", "..ohyyYo......", ".onhyYo.......", ".onnYo........", "oKnno.........", "oKoo..........", "oo............"], "🧲": ["..............", "..............", ".ooooo..ooooo.", ".oswso..oswso.", ".okkko..okkko.", ".orrDo..orrDo.", ".orrDo..orrDo.", ".orrDoooorrDo.", ".oRrrrrrrrrDo.", "..orrrrrrrDo..", "..ooDDDDDDoo..", "...oooooooo...", "..............", ".............."], "✔": ["..............", "...........oo.", "..........ollo", ".........olggo", "........olggo.", ".oo....olggo..", "ollo..olggo...", "oglgoolggo....", ".oggglggo.....", "..ogggggo.....", "...oGGGo......", "....oGo.......", ".....o........", ".............."]}, PXI_PAL = {"o": "#2a1408", "w": "#ffffff", "y": "#ffd23a", "Y": "#d8960a", "h": "#fff6b0", "g": "#3ce06a", "G": "#14a03a", "l": "#b8ffb0", "r": "#e8261a", "R": "#ff7a6a", "D": "#9a0a0a", "b": "#3ab0ff", "B": "#1a6ad0", "c": "#cff6ff", "f": "#ff8a1e", "k": "#c8c8dc", "K": "#8a8aa8", "s": "#eef2ff", "p": "#a64aff", "P": "#6a1ac0", "n": "#8a5030"};
+const PXI = {"✓": ["..............", "...........oo.", "..........ollo", ".........olggo", "........olggo.", ".oo....olggo..", "ollo..olggo...", "oglgoolggo....", ".oggglggo.....", "..ogggggo.....", "...oGGGo......", "....oGo.......", ".....o........", ".............."], "✕": ["..............", ".oo........oo.", "oRRo......oRRo", "orRRo....oRrro", ".orrRo..oRrro.", "..orrrooRrro..", "...orrrrrro...", "...orrrrrro...", "..orrrDDrrro..", ".orrrDooDrrro.", "orrrDo..oDrrro", "oDDDo....oDDDo", ".ooo......ooo.", ".............."], "★": ["......oo......", ".....ohyo.....", ".....ohyo.....", "....ohyyyo....", "ooooohyyyyoooo", "ohhhyyyyyyyyYo", ".ohyyyyyyyyYo.", "..oyyyyyyyYo..", "...oyyyyyyYo..", "...oyyyYYyYo..", "..oyyYoooYYYo.", "..oyYo...oYYo.", ".oYYo.....oYo.", ".ooo.......oo."], "☆": ["......oo......", ".....oswo.....", ".....oswo.....", "....oswkko....", "ooooosKKKkoooo", "osssskK..Kkkko", ".oskKK....KKo.", "..osK......Ko.", "...osK....Ko..", "...osKKKKkKo..", "..oskKoooKkko.", "..okKo...oKko.", ".okKo.....oKo.", ".ooo.......oo."], "●": ["..............", ".....oooo.....", "...oollggoo...", "..olwlggggo...", "..olwgggggGo..", ".olggggggggGo.", ".oggggggggGGo.", ".oggggggggGGo.", ".ogggggggGGGo.", "..oggggGGGGo..", "..ooGGGGGGo...", "....oooooo....", "..............", ".............."], "🔒": ["....oooooo....", "...okkkkkko...", "..oko....oKo..", "..oko....oKo..", "..oko....oKo..", ".oooooooooooo.", ".ohhyyyyyyyYo.", ".ohyyyooyyyYo.", ".oyyyoooyyyYo.", ".oyyyyooyyyYo.", ".oyyyyooyyyYo.", ".oYyyyyyyyYYo.", ".oYYYYYYYYYYo.", ".oooooooooooo."], "🏆": ["..oooooooooo..", "ooohhyyyyyYooo", "oyohyyyyyyYoyo", "oyohyyyyyyYoyo", ".oyohyyyyYoyo.", "..ooyyyyyYoo..", "....oyyyYo....", ".....oyYo.....", ".....oyYo.....", "....ooyYoo....", "...onnnnnno...", "...onyyyYno...", "..onnnnnnnno..", "..oooooooooo.."], "💎": ["..............", "...oooooooo...", "..ocwccbbbBo..", ".ocwwcbbbbBBo.", "occccbbbbBBBBo", "oooooooooooooo", ".obcbbbbbbBBo.", "..obcbbbbbBo..", "...obcbbbBo...", "....obcbBo....", ".....obBo.....", "......oo......", "..............", ".............."], "👑": ["..............", ".o....oo....o.", "ooo..oyyo..ooo", "oyo..oyyo..oyo", "oyyooyyyyooyyo", "oyyyyyyyyyyyyo", "ohyyyRyyRyyyYo", "ohyyRRyyRRyyYo", "oyyyyyyyyyyyYo", "oYYYYYYYYYYYYo", "oyyyyyyyyyyyYo", "oooooooooooooo", "..............", ".............."], "🎁": ["...oo....oo...", "..ofro..orfo..", "...orro.orro..", "....ooroo.....", "oooooorroooooo", "oRRRRRyyRRRRro", "orrrrryyrrrrDo", "oooooooooooooo", ".oRrrryyrrrDo.", ".orrrryyrrrDo.", ".orrrryyrrrDo.", ".orrrryyrrrDo.", ".oDDDDYYDDDDo.", ".oooooooooooo."], "🚀": ["......oo......", ".....owso.....", "....owssko....", "....owssko....", "...owsbbsko...", "...owbccbko...", "...owbbbbko...", "...owssssko...", "..oowssssKoo..", ".orrowssskorro", ".orroowskoorro", ".ooo.ofyfo.ooo", ".....ofyfo....", "......ofo....."], "👋": ["....oo.oo.....", "...ohyohyoo...", "...ohyohyohyo.", ".oooyyoyyohyo.", "ohyoyyoyyoyyo.", "ohyoyyoyyoyyo.", "ohyoyyyyyyyyo.", "ohyyyyyyyyyYo.", "oyyyyyyyyyyYo.", ".oyyyyyyyyYo..", ".oyyyyyyyYYo..", "..oYyyyyYYo...", "...oYYYYYo....", "....ooooo....."], "☁": ["..............", "..............", ".....oooo.....", "....owwwwo....", "..oowwwwwwoo..", ".owwwwwwwwwwo.", "owwwwwwwwwwwko", "owwwwwwwwwwkko", "okkwwwwwwwkkKo", ".oKkkkkkkkKKo.", "..oooooooooo..", "..............", "..............", ".............."], "⏳": [".oooooooooooo.", ".onnnnnnnnnno.", "..ocwwwwwwko..", "..ocyyyyyyko..", "...ocyyyyko...", "....ocyyko....", ".....ocko.....", ".....ocko.....", "....ocwwko....", "...ocwwyyko...", "..ocwyyyyyko..", "..ocyyyyyyko..", ".onnnnnnnnnno.", ".oooooooooooo."], "✉": ["..............", "..............", "oooooooooooooo", "owwoooooooowwo", "owwwoRRRRowwko", "okwwwoRRowwkko", "okkwwwoowwkkko", "okkkwwwwwkkkko", "okkoowwwwookko", "okoowwwwwwooko", "oowwwwwwwwwwoo", "oKKKKKKKKKKKKo", "oooooooooooooo", ".............."], "✎": ["..........ooo.", ".........oRRRo", "........oDRRRo", ".......oskDDo.", "......ohyskYo.", ".....ohyyYoo..", "....ohyyYo....", "...ohyyYo.....", "..ohyyYo......", ".onhyYo.......", ".onnYo........", "oKnno.........", "oKoo..........", "oo............"], "🧲": ["..............", "..............", ".ooooo..ooooo.", ".oswso..oswso.", ".okkko..okkko.", ".orrDo..orrDo.", ".orrDo..orrDo.", ".orrDoooorrDo.", ".oRrrrrrrrrDo.", "..orrrrrrrDo..", "..ooDDDDDDoo..", "...oooooooo...", "..............", ".............."], "✔": ["..............", "...........oo.", "..........ollo", ".........olggo", "........olggo.", ".oo....olggo..", "ollo..olggo...", "oglgoolggo....", ".oggglggo.....", "..ogggggo.....", "...oGGGo......", "....oGo.......", ".....o........", ".............."], "🎄": ["......yy......", ".....oyho.....", "......oo......", ".....olgo.....", "....olgggo....", "...oglrgggo...", "....oggggo....", "...olgggggo...", "..ogggyggbGo..", "...oggggggo...", "..olgrggggGo..", ".olggggggygGo.", "ooooooonnooooo", "......onno...."], "❄": ["......oo......", ".....obbo.....", "..oo.ocbo.oo..", ".ocboocsoobco.", "..ocbocsocbo..", ".ooocsssscooo.", "obcsssbbsssbco", "obcsssbbsssbco", ".ooocsssscooo.", "..obcocsocbo..", ".obcoocsoocbo.", "..oo.ocbo.oo..", ".....obbo.....", "......oo......"], "✦": ["......oo......", "......oyo.....", ".....ohyo.....", ".....ohyo.....", "....ohhyyo....", ".oooohhyyYooo.", "ohhhhhhyyyyyYo", ".oYYYyyyyYYYo.", "...oooyyYooo..", ".....oyYo.....", ".....oyYo.....", "......oYo.....", "......oo......", ".............."], "🛷": ["..............", ".....oooooo...", "....oRRrrrDo..", "...oRrrrrrDo..", "..orrrrrrrDo..", "..oDrrrrrDDo..", "..ooooooooooo.", "...on....on...", "o..on....on..o", "oyooooooooooyo", ".oyyyyyyyyyYo.", "..oooooooooo..", "..............", ".............."], "🎀": ["..............", ".oo........oo.", "oRRo......oRro", "oRrro....orrDo", "oRrrro..orrrDo", "oRrrrroorrrrDo", "oRrrrrRRrrrrDo", "oRrrrroorrrrDo", "oRrrro..orrrDo", ".oorro..orroo.", "...oro..oro...", "...oDo..oDo...", "....o....o....", ".............."], "🎉": [".........o.y..", "....r...oyo...", "..o..b...o..g.", ".ooo....p.....", ".ohyo.o....r..", ".ohyyobo.y....", ".ohyyyo.o...b.", "oohyyyYo......", "ohyRyyYYo..g..", "ohyyyRyYYo....", "oYyyyyyYYYo...", "oYYyyrYYYYYo..", ".ooooooooooo..", ".............."], "🔔": ["......oo......", ".....oyyo.....", "....ohyyYo....", "...ohhyyyYo...", "...ohyyyyYo...", "...ohyyyyYo...", "..ohhyyyyyYo..", "..ohyyyyyyYo..", ".ohhyyyyyyyYo.", "oohyyyyyyyyYoo", "oYYYYYYYYYYYYo", ".oooooyyoooo..", ".....oYYo.....", "......oo......"], "🐷": ["..............", "..oo......oo..", ".oRRo....oRRo.", ".oRRRooooRRRo.", ".oRRRRRRRRRRo.", "oRRoRRRRRRoRRo", "oRRoRRRRRRoRRo", "oRRRRoooRRRRRo", "oRRRoDoDoRRRRo", "oRRRoooooRRRRo", ".oRRRRRRRRRRo.", "..oRRRRRRRRo..", "...oo....oo...", ".............."], "🔊": ["..............", ".......oo.....", "......oko..o..", ".....okko...o.", ".ooooKkko.o..o", ".okkkKkko..o.o", ".okkkKkko..o.o", ".okkkKkko..o.o", ".ooooKkko.o..o", ".....okko...o.", "......oko..o..", ".......oo.....", "..............", ".............."], "⚡": ["........ooo...", ".......ohyo...", "......ohyo....", ".....ohyo.....", "....ohyyoooo..", "...ohyyyyyyo..", "..oooooyyyo...", "......oyyo....", ".....oyyo.....", "....oyYo......", "...oyYo.......", "...oYo........", "...oo.........", ".............."], "⚔": ["oo..........oo", "okko......okko", ".okko....okko.", "..okko..okko..", "...okkookko...", "....okkkko....", ".....okko.....", "....okkkko....", "...oonooonoo..", "..onnooo.onno.", ".onno....onno.", "oyno......onyo", "oyo........oyo", ".o..........o."], "🌐": ["....oooooo....", "...obbbbbbo...", "..obgbbbbgbo..", ".obgggbbgggbo.", ".obggbbbbggbo.", "obbgbbbbbbgbbo", "obbbbbggbbbbbo", "obbbbggggbbbbo", "obgbbbgggbbbBo", ".obggbbgbbbBo.", ".obgggbbbbBBo.", "..obbgbbbBBo..", "...oBBBBBBo...", "....oooooo...."], "➤": ["..............", "...oo.........", "...ohoo.......", "...ohhyoo.....", "...ohyyyyoo...", "....ohyyyyyoo.", "....ohyyyyyyYo", "....ohyyyyyoo.", "...ohyyyyoo...", "...ohyyoo.....", "...oYoo.......", "...oo.........", "..............", ".............."], "☺": ["....oooooo....", "..ooyyyyyyoo..", ".oyhyyyyyyyyo.", ".ohyyoyyyoyyo.", "ohyyyoyyyoyyYo", "ohyyyoyyyoyyYo", "oyyyyyyyyyyyYo", "oyRyyyyyyyyRYo", "oyyoyyyyyyoyYo", "oyyyoooooooyYo", ".oyyyyRRRyyYo.", ".oYyyyyyyyYYo.", "..ooYYYYYYoo..", "....oooooo...."], "🔥": ["......o.......", ".....oro......", ".....orro..o..", "....orfrro.oo.", "..o.orffrrorro", ".oroorfyfrrrro", ".orrrfyyffrrro", "orrfffyyyffrro", "orffyyhhyyffro", "orfyyhhhhyyfro", "orfyhhhhhhyfro", ".orfyhhhhyyfo.", "..oorffffroo..", "....oooooo...."], "⭐": ["......oo......", ".....ohyo.....", ".....ohyo.....", "....ohyyyo....", "ooooohyyyyoooo", "ohhhyyyyyyyyYo", ".ohyyyyyyyyYo.", "..oyyyyyyyYo..", "...oyyyyyyYo..", "...oyyyYYyYo..", "..oyyYoooYYYo.", "..oyYo...oYYo.", ".oYYo.....oYo.", ".ooo.......oo."], "✨": ["......oo......", "......oyo.....", ".....ohyo.....", ".....ohyo.....", "....ohhyyo....", ".oooohhyyYooo.", "ohhhhhhyyyyyYo", ".oYYYyyyyYYYo.", "...oooyyYooo..", ".....oyYo.....", ".....oyYo.....", "......oYo.....", "......oo......", ".............."]}, PXI_PAL = {"o": "#2a1408", "w": "#ffffff", "y": "#ffd23a", "Y": "#d8960a", "h": "#fff6b0", "g": "#3ce06a", "G": "#14a03a", "l": "#b8ffb0", "r": "#e8261a", "R": "#ff7a6a", "D": "#9a0a0a", "b": "#3ab0ff", "B": "#1a6ad0", "c": "#cff6ff", "f": "#ff8a1e", "k": "#c8c8dc", "K": "#8a8aa8", "s": "#eef2ff", "p": "#a64aff", "P": "#6a1ac0", "n": "#8a5030"};
 const PXI_RE = new RegExp('[' + Object.keys(PXI).join('') + ']\\uFE0F?', 'gu');
 const pxiURL = ch => pxiURL.c[ch] || (pxiURL.c[ch] = (() => { const c = document.createElement('canvas'); c.width = c.height = PXI[ch].length; const g = c.getContext('2d');
   PXI[ch].forEach((row, y) => [...row].forEach((p, x) => { if (p !== '.') { g.fillStyle = PXI_PAL[p]; g.fillRect(x, y, 1, 1); } })); return c.toDataURL(); })());
@@ -7807,7 +7867,7 @@ function emoPick(k) {
       return t;
     };
     mine.forEach(e => box.appendChild(tile(e, true)));
-    if (lock.length) { const sep = document.createElement('div'); sep.className = 'eps'; sep.textContent = '🔒'; box.appendChild(sep); lock.forEach(e => box.appendChild(tile(e, false))); }
+    if (lock.length) { const sep = document.createElement('div'); sep.className = 'eps'; pxiSet(sep, '🔒'); box.appendChild(sep); lock.forEach(e => box.appendChild(tile(e, false))); }
   };
   render(); document.body.appendChild(ov); EMOPICK = ov;
 }
@@ -14477,7 +14537,7 @@ function openRoundBtns() {   // окно настройки: схема экра
     const pv = document.createElement('canvas'); pv.width = 180; pv.height = 300; pv.style.cssText = 'display:block;margin:10px auto;width:150px;height:250px;border:3px solid #2a1408;border-radius:12px;background:linear-gradient(#5ab0ff,#3a8a3a)';
     { const g = pv.getContext('2d'), L = RBTN.side === 'l', K = 300 / H, up = [0, 70, 140][RBTN.up], pwx = L ? 26 : 154, emx = L ? 154 : 26, by = (H - 196 - up + 26) * K;   // как в раунде, в масштабе схемы
       g.fillStyle = '#8a5a2a'; g.fillRect(60, 40, 10, 220); g.fillRect(112, 20, 10, 240); g.fillStyle = '#5a3a1a'; g.fillRect(0, 270, 180, 30);
-      g.beginPath(); g.arc(pwx, by, 18, 0, 7); g.fillStyle = '#2a1408'; g.fill(); g.beginPath(); g.arc(pwx, by, 15, 0, 7); g.fillStyle = '#ffd23a'; g.fill(); g.fillStyle = '#2a1408'; g.font = '900 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⚡', pwx, by + 1);
+      g.beginPath(); g.arc(pwx, by, 18, 0, 7); g.fillStyle = '#2a1408'; g.fill(); g.beginPath(); g.arc(pwx, by, 15, 0, 7); g.fillStyle = '#ffd23a'; g.fill(); { const im = new Image(); im.onload = () => { g.imageSmoothingEnabled = false; g.drawImage(im, pwx - 10, by - 10, 20, 20); }; im.src = pxiURL('⚡'); }
       const ey = (H - 118 - up + 19) * K; g.fillStyle = '#2a1408'; g.fillRect(emx - 18, ey - 13, 36, 26); g.fillStyle = '#ffffff'; g.fillRect(emx - 16, ey - 11, 32, 22); g.fillStyle = '#3a2a5a'; for (let k = 0; k < 3; k++) g.fillRect(emx - 10 + k * 8, ey - 2, 4, 4); }
     c.appendChild(pv);
     const row = (label, opts, cur, set) => { c.appendChild(moTxt('div', 'ol', label)); const r = moEl('div', 'row'); r.style.cssText = 'gap:6px;margin:6px 0 10px';
@@ -23717,7 +23777,7 @@ setInterval(() => { if (!document.hidden) pushSync(false); }, 5 * 60000);
     const o = document.getElementById('pushpop'); if (o) o.remove();
     const u = document.createElement('div'); u.id = 'pushpop';
     u.style.cssText = 'position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:142;width:min(360px,94vw);padding:8px 12px;border:3px solid #1a0a04;border-radius:14px;background:linear-gradient(#ffcf5a,#f09000);box-shadow:0 4px 0 #1a0a04,0 6px 18px #0008;font:900 12px Montserrat,sans-serif;text-transform:uppercase;color:#2a1408;transition:opacity .3s';
-    const a = document.createElement('div'); a.textContent = '🔔 ' + title; const b = document.createElement('div'); b.textContent = body; b.style.cssText = 'font-size:10px;margin-top:2px;opacity:.85';
+    const a = document.createElement('div'); pxiSet(a, '🔔 ' + title); const b = document.createElement('div'); b.textContent = body; b.style.cssText = 'font-size:10px;margin-top:2px;opacity:.85';
     u.append(a, b); document.body.appendChild(u); try { tone(880, 1320, 0.12, 'triangle', 0.04); } catch (e) {}
     setTimeout(() => { u.style.opacity = '0'; setTimeout(() => u.remove(), 320); }, 3500);
   };
@@ -24363,9 +24423,9 @@ function nyHeadCnv() {   // живая шапка: зимняя ночь, Дед
       ctx.fillStyle = '#bff0ff'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2 + t, q = i % 2 ? 1.8 : 4.8; ctx.lineTo(x - 20 + Math.cos(a) * q, y + bob + Math.sin(a) * q); } ctx.fill();
       E(x + 26, y + 40, 12, 10, O); E(x + 26, y + 40, 10.5, 8.5, '#a8693a'); P(x + 22, y + 28, 8, 5, O); P(x + 23, y + 29, 6, 3, '#ffd23a');   // мешок
       nyGiftDraw(x + 26, y + 26 + Math.sin(t * 3) * 2, t, 0.45, 3);
-      if (Math.sin(t * 1.3) > 0.55) { P(x + 14, y - 26, 44, 13, O); P(x + 15, y - 25, 42, 11, '#ffffff'); P(x + 16, y - 14, 5, 4, O); P(x + 17, y - 14, 3, 2, '#ffffff'); }
+      if (Math.sin(t * 1.3) > 0.55) { P(x + 22, y - 36, 48, 14, O); P(x + 23, y - 35, 46, 12, '#ffffff'); P(x + 20, y - 24, 6, 5, O); P(x + 21, y - 24, 4, 3, '#ffffff'); }
     });
-    if (Math.sin(t * 1.3) > 0.55) { g.fillStyle = '#c8121e'; g.font = 'bold 8px monospace'; g.textAlign = 'center'; g.fillText(lang === 'ru' ? 'ХО-ХО-ХО!' : 'HO-HO-HO!', 98, 48); }
+    if (Math.sin(t * 1.3) > 0.55) { g.fillStyle = '#c8121e'; g.font = 'bold 8px monospace'; g.textAlign = 'center'; g.fillText(lang === 'ru' ? 'ХО-ХО-ХО!' : 'HO-HO-HO!', 108, 38); }
   };
   paint(0); moAnim.push({ c, paint });
   return c;
@@ -24439,6 +24499,362 @@ body.ny #mo .btn.off::before{opacity:.55}
 #mo[data-th=ny] .rk.nyStep.glow{background:linear-gradient(90deg,#c88a00,#ffb02a)}`;
   document.head.appendChild(st);
 }
+
+
+// ================= v117: новогодние доработки — слои меню, свои значки, фон раундов, награды, новые герои, оптимизация =================
+// ---- новые герои: Робо-Санта и Похититель Рождества ----
+{ const dp1 = drawParts;
+  drawParts = function (c, sk, t, pose, blink, back, Hd, B, A1, ex1, ex2, ey) {
+    dp1.apply(this, arguments);
+    if (sk.id !== 'robosanta' && sk.id !== 'xmasthief') return;
+    const r = Math.round, ol = sk.ol, hx = r(Hd.x), hy = r(Hd.y), bx = r(B.x), by = r(B.y);
+    const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(r(x), r(y), w, h); };
+    const E = (x, y, rx, ry, col) => sell(c, x, y, rx, ry, col);
+    const O = (x, y, rx, ry, col) => { E(x, y, rx + 1, ry + 1, ol); E(x, y, rx, ry, col); };
+    const clipBody = fn => { c.save(); c.beginPath(); c.ellipse(B.x, B.y, B.rx, B.ry, 0, 0, Math.PI * 2); c.clip(); fn(); c.restore(); };
+    const tri = (x0, y0, x1, y1, x2, y2, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x2, y2); c.closePath(); c.fill(); };
+    for (const part of sk.parts) {
+      const isBack = part === 'nyThiefSack' || part === 'nyRoboJet';
+      if (isBack !== back) continue;
+      switch (part) {
+        case 'nyRoboJet': {   // реактивный ранец за спиной с огнём
+          R(bx - 14, by - 8, 7, 13, ol); R(bx - 13, by - 7, 5, 11, '#8a96b0'); R(bx - 13, by - 7, 2, 11, '#d8e2f0'); R(bx - 13, by - 3, 5, 1, '#e8263a');
+          const f = 3 + ((t * 20) | 0) % 3; R(bx - 13, by + 5, 5, 2, ol); c.globalAlpha = 0.9; R(bx - 12, by + 6, 3, f, '#ffd23a'); R(bx - 12, by + 6, 3, Math.max(1, f - 2), '#ffffff'); c.globalAlpha = 0.5; R(bx - 13, by + 6 + f, 5, 2, '#ff8a1e'); c.globalAlpha = 1; break;
+        }
+        case 'nyRoboChest': clipBody(() => {   // красный корпус-шуба, панель с огоньками, белая опушка, заклёпки
+          R(bx - 9, by - 9, 18, 18, '#d8261a'); R(bx - 9, by - 9, 3, 18, '#ff6a5a'); R(bx - 9, by + 5, 18, 3, '#ffffff'); R(bx - 9, by + 5, 18, 1, '#d8e4f0');
+          R(bx - 4, by - 5, 9, 8, ol); R(bx - 3, by - 4, 7, 6, '#1a2a4a');
+          for (let i = 0; i < 3; i++) R(bx - 2 + i * 2, by - 3, 1, 1, Math.sin(t * 6 + i * 2) > 0 ? ['#3ae05a', '#ffd23a', '#7af0ff'][i] : '#2a3a5a');
+          R(bx - 2, by, 5, 1, Math.sin(t * 3) > 0 ? '#7af0ff' : '#3a8aa8');
+          for (const [x, y] of [[-7, -6], [6, -6], [-7, 2], [6, 2]]) R(bx + x, by + y, 1, 1, '#c8d4e8'); }); break;
+        case 'nyRoboFace': {   // визор с бегущими глазами-диодами, решётка-борода, болты
+          R(hx - 10, hy - 1, 3, 4, ol); R(hx - 9, hy, 1, 2, '#ffd23a'); R(hx + 8, hy - 1, 3, 4, ol); R(hx + 9, hy, 1, 2, '#ffd23a');
+          R(hx - 3, hy - 3, 12, 6, ol); R(hx - 2, hy - 2, 10, 4, '#0a1a2a');
+          const sc = ((t * 1.5) % 2) < 0.15;   // иногда — «сканирование»
+          if (blink) { R(ex1 - 1, ey + 1, 3, 1, '#7af0ff'); R(ex2 - 1, ey + 1, 3, 1, '#7af0ff'); }
+          else if (sc) { R(hx - 2, hy - 1, 10, 1, '#ff3a4a'); }
+          else { c.globalAlpha = 0.45; R(ex1 - 2, ey - 1, 5, 4, '#7af0ff'); R(ex2 - 2, ey - 1, 5, 4, '#7af0ff'); c.globalAlpha = 1; R(ex1 - 1, ey, 3, 2, '#7af0ff'); R(ex2 - 1, ey, 3, 2, '#7af0ff'); R(ex1 - 1, ey, 1, 1, '#ffffff'); R(ex2 - 1, ey, 1, 1, '#ffffff'); }
+          R(hx + 1, hy + 4, 8, 5, ol); R(hx + 2, hy + 5, 6, 3, '#e8eef8'); for (let i = 0; i < 3; i++) R(hx + 3 + i * 2, hy + 5, 1, 3, '#a8b4c8');
+          break;
+        }
+        case 'nyRoboHat': {   // колпак Санты с антенной и мигающим шариком
+          const sw = Math.sin(t * 3) * 1.2;
+          tri(hx - 9, hy - 6, hx + 8, hy - 6, hx - 7 + sw, hy - 17, ol); tri(hx - 7, hy - 7, hx + 6, hy - 7, hx - 6 + sw, hy - 15, '#d8261a'); R(hx - 4, hy - 12, 2, 3, '#ff7a6a');
+          R(hx - 10, hy - 8, 20, 4, ol); R(hx - 9, hy - 7, 18, 2, '#ffffff'); R(hx - 9, hy - 6, 18, 1, '#d8e4f0');
+          R(hx - 7 + sw, hy - 21, 1, 5, ol); const on = Math.sin(t * 6) > 0; O(hx - 7 + sw, hy - 22, 1.6, 1.6, on ? '#ff3a4a' : '#7a1a20'); if (on) { c.globalAlpha = 0.35; E(hx - 7 + sw, hy - 22, 4, 4, '#ff3a4a'); c.globalAlpha = 1; } break;
+        }
+        case 'nyThiefSack': {   // мешок с украденными подарками за спиной
+          O(bx - 9, by - 3, 8, 9, '#8a6a4a'); E(bx - 11, by - 2, 3, 5, '#a8865a'); R(bx - 12, by + 3, 4, 3, '#6a4a2a'); R(bx - 11, by + 4, 2, 1, '#a8865a');
+          for (const [dx, dy, col, rib] of [[-12, -13, '#e8263a', '#ffd23a'], [-6, -14, '#3a7ae8', '#ffffff'], [-9, -18, '#2aa84a', '#ff5a8a']]) { R(bx + dx - 1, by + dy - 1, 7, 7, ol); R(bx + dx, by + dy, 5, 5, col); R(bx + dx + 2, by + dy, 1, 5, rib); }
+          R(bx - 6, by - 9, 6, 2, ol); R(bx - 5, by - 8, 4, 1, '#c8a050'); break;
+        }
+        case 'nyThiefMask': {   // чёрная маска-повязка с прорезями и хвостиками сзади
+          R(hx - 8, hy - 4, 17, 5, ol); R(hx - 11, hy - 3, 4, 2, ol); R(hx - 13, hy - 2 + Math.round(Math.sin(t * 5)), 3, 2, ol);
+          const eye = sk.eye || '#ffe23a';
+          if (blink) { R(ex1 - 1, ey + 1, 3, 1, eye); R(ex2 - 1, ey + 1, 3, 1, eye); }
+          else { c.globalAlpha = 0.35; R(ex1 - 2, ey - 1, 5, 4, eye); R(ex2 - 2, ey - 1, 5, 4, eye); c.globalAlpha = 1; R(ex1 - 1, ey, 3, 3, eye); R(ex2 - 1, ey, 3, 3, eye); R(ex1 + 1, ey + 1, 1, 2, ol); R(ex2 + 1, ey + 1, 1, 2, ol); }
+          R(ex1 - 2, ey - 2, 3, 1, ol); R(ex2, ey - 3, 3, 1, ol);   // хитрые брови
+          break;
+        }
+        case 'nyThiefCap': {   // полосатая шапка-бини с помпоном
+          E(hx, hy - 7, 9, 5, ol); E(hx, hy - 7, 8, 4, '#2a2a3a'); for (let i = -7; i <= 7; i += 4) R(hx + i, hy - 11, 2, 7, '#e8e8f0');
+          R(hx - 9, hy - 6, 18, 3, ol); R(hx - 8, hy - 5, 16, 1, '#3a3a4a'); O(hx - 1, hy - 13, 2.4, 2.4, '#e8e8f0'); R(hx - 2, hy - 14, 1, 1, '#ffffff'); break;
+        }
+        case 'nyThiefGrin': {   // ухмылка до ушей
+          R(hx, hy + 4, 8, 1, ol); R(hx - 1, hy + 3, 1, 1, ol); R(hx + 8, hy + 2, 1, 2, ol); R(hx + 2, hy + 5, 5, 2, ol); R(hx + 3, hy + 5, 1, 1, '#ffffff'); R(hx + 5, hy + 5, 1, 1, '#ffffff');
+          R(hx + 4, hy + 1, 2, 1, '#2a1048'); break;
+        }
+        case 'nyThiefLights': {   // украденная гирлянда на шее
+          for (let i = 0; i < 6; i++) { const x = bx - 7 + i * 3, y = by - 6 + Math.abs(i - 2.5) * 0.8; R(x, y, 3, 1, '#1e3a1e'); const on = Math.sin(t * 5 + i * 1.6) > -0.2; R(x + 1, y + 1, 2, 2, ol); R(x + 1, y + 1, 1, 2, on ? ['#ff3a4a', '#ffd23a', '#3ab0ff', '#3ae05a'][i % 4] : '#3a2a4a'); }
+          break;
+        }
+      }
+    }
+  };
+}
+// ---- дорога подарков: 36 шагов, два новых героя, в конце — Похититель Рождества ----
+NY_ROAD.length = 0;
+NY_ROAD.push(
+  [3, { k: 'coins', n: 100 }], [8, { k: 'box', n: 1 }], [15, { k: 'av', id: 'nysnowman' }], [25, { k: 'gems', n: 5 }], [35, { k: 'skin', id: 'nyhamster' }],
+  [50, { k: 'box', n: 1 }], [65, { k: 'bg', id: 'nynight' }], [80, { k: 'coins', n: 300 }], [100, { k: 'fr', id: 'nygarland' }], [120, { k: 'skin', id: 'nyelf' }],
+  [145, { k: 'box', n: 2 }], [170, { k: 'av', id: 'nytree' }], [200, { k: 'gems', n: 10 }], [230, { k: 'avf', id: 'nygarland' }], [260, { k: 'skin', id: 'nyreindeer' }],
+  [300, { k: 'power', n: 3 }], [340, { k: 'bg', id: 'nytree' }], [380, { k: 'box', n: 2 }], [430, { k: 'av', id: 'nysanta' }], [480, { k: 'skin', id: 'snegurochka' }],
+  [540, { k: 'fr', id: 'nycandy' }], [600, { k: 'gems', n: 20 }], [670, { k: 'skin', id: 'robosanta' }], [740, { k: 'avf', id: 'nysnow' }], [820, { k: 'box', n: 3 }],
+  [900, { k: 'bg', id: 'nyaurora' }], [980, { k: 'title', id: 'nyhero' }], [1060, { k: 'skin', id: 'nyyolka' }], [1150, { k: 'box', n: 3 }], [1250, { k: 'av', id: 'nygift' }],
+  [1350, { k: 'coins', n: 1500 }], [1450, { k: 'skin', id: 'dedmoroz' }], [1600, { k: 'fr', id: 'nyfrost' }], [1750, { k: 'box', n: 5 }], [1900, { k: 'gems', n: 50 }],
+  [2100, { k: 'skin', id: 'xmasthief' }]
+);
+// выдать награду без окна (для «забрать всё»); вернёт то, что реально выдано
+function nyApply(rw) {
+  if (nyHas(rw)) rw = { k: 'gems', n: rw.k === 'skin' ? 40 : 15 };
+  const d = nyData();
+  if (rw.k === 'coins') bank += rw.n; else if (rw.k === 'gems') gems += rw.n;
+  else if (rw.k === 'power') { const P = POWERS[Math.floor(Math.random() * POWERS.length)]; pw[P.id] = (pw[P.id] || 0) + rw.n; savePw(); }
+  else if (rw.k === 'gifts') { d.tot += rw.n; nySave(d); }
+  else if (rw.k === 'box') { d.bx += rw.n; nySave(d); }
+  else if (rw.k === 'av') { avsOwned.push(rw.id); store.set('avs', avsOwned); }
+  else if (rw.k === 'bg') META.bgs.push(rw.id);
+  else if (rw.k === 'fr') META.frames.push(rw.id);
+  else if (rw.k === 'avf') { avfsOwned.push(rw.id); store.set('avfs', avfsOwned); }
+  else if (rw.k === 'title') META.titles.push(rw.id);
+  return rw;
+}
+const nyClaimable = () => { const d = nyData(); let n = 0; for (let i = d.cl; i < NY_ROAD.length && d.tot >= NY_ROAD[i][0]; i++) n++; return n; };
+function nyClaimAll() {   // забрать подряд всё, что открыто, до ближайшего героя (герой выдаётся отдельно — со своим показом)
+  const v = nyData(), got = [];
+  while (v.cl < NY_ROAD.length && v.tot >= NY_ROAD[v.cl][0]) { const rw = NY_ROAD[v.cl][1]; if (rw.k === 'skin' && !nyHas(rw)) { if (!got.length) { v.cl++; nySave(v); nyGive(rw); return; } break; } v.cl++; nySave(v); got.push(nyApply(rw)); }
+  if (!got.length) { sfx.no(); return; }
+  saveMoney(); metaSave(); try { boardPush(); } catch (e) {}
+  const box = moEl('div'); box.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:250px';
+  got.slice(0, 8).forEach(rw => { const w = moEl('div'); w.style.cssText = 'width:56px;height:56px;display:flex;align-items:center;justify-content:center;border:3px solid #2a1408;border-radius:10px;background:#1a3a8a'; w.appendChild(nyRwNode(rw, 44)); box.appendChild(w); });
+  rewardShow(tr('НАГРАДЫ ПОЛУЧЕНЫ!', 'REWARDS CLAIMED!'), box, got.length + ' ' + tr('НАГРАД С ДОРОГИ ПОДАРКОВ', 'GIFT ROAD REWARDS'), '#ffd23a');
+  if (moUi && moUi.style.display === 'flex') moRefresh();
+}
+// ---- окно ивента: свои значки вместо смайликов, «забрать всё», понятные карточки наград ----
+nyOpen = function () {
+  if (!NY.on) { sfx.no(); return; }
+  moOpen(tr('ИВЕНТ ДЕДА МОРОЗА', 'GRANDFATHER FROST EVENT'), bd => {
+    moUi.dataset.th = 'ny';
+    const d = nyData(), claim = nyClaimable();
+    const head = moEl('div', 'card nyHead'); head.appendChild(nyHeadCnv());
+    const tt = moTxt('div', 'ol big', '🎄 ' + tr('НОВЫЙ ГОД ', 'NEW YEAR ') + NY.id + ' 🎄'); tt.style.cssText = 'font-size:18px;color:#ffe680;text-align:center';
+    const sub = moTxt('div', 'sm', tr('СОБИРАЙ ПОДАРКИ В ЗАБЕГАХ, ЛОВИ САНИ ДЕДА МОРОЗА В МЕНЮ И ОТКРЫВАЙ ПРИЗЫ. ДО КОНЦА: ', 'COLLECT GIFTS IN RUNS, CATCH GRANDFATHER FROST\'S SLEIGH IN THE MENU AND UNLOCK PRIZES. ENDS IN: ') + nyDaysLeft() + tr(' ДН.', ' D.')); sub.style.cssText = 'text-align:center;margin-top:4px';
+    const cnt = moEl('div', 'row'); cnt.style.cssText = 'justify-content:center;gap:8px;margin-top:8px'; cnt.append(nyBoxCnv(40, 0), moTxt('span', 'ol big', String(d.tot))); cnt.lastChild.style.fontSize = '26px';
+    head.append(tt, sub, cnt); bd.appendChild(head);
+    const row = moEl('div', 'card row'); row.style.cssText += ';gap:10px;justify-content:space-between;flex-wrap:wrap';
+    const daily = moEl('button', 'btn ' + (d.day !== dayNum() ? 'gold' : 'off')); daily.style.cssText += ';flex:1;min-width:130px';
+    pxiSet(daily, d.day !== dayNum() ? '🎁 ' + tr('ПОДАРОК ДНЯ', 'DAILY GIFT') : '✓ ' + tr('ЗАВТРА ЕЩЁ', 'MORE TOMORROW'));
+    daily.onclick = () => { const v = nyData(); if (v.day === dayNum()) { sfx.no(); return; } v.day = dayNum(); v.tot += 5; nySave(v); nyGive({ k: 'box', n: 1 }, tr('ПОДАРОК ДНЯ: +5 ПОДАРКОВ', 'DAILY GIFT: +5 GIFTS')); };
+    const bxb = moEl('button', 'btn ' + (d.bx > 0 ? 'red' : 'off')); bxb.style.cssText += ';flex:1;min-width:130px';
+    pxiSet(bxb, '🎀 ' + tr('ОТКРЫТЬ БОКС', 'OPEN BOX') + (d.bx > 0 ? ' ×' + d.bx : ''));
+    bxb.onclick = () => { if (nyData().bx > 0) nyBoxOpen(); else { sfx.no(); moReward(tr('НЕТ БОКСОВ', 'NO BOXES'), nyBoxCnv(80, 1), tr('БОКСЫ — НА ДОРОГЕ ПОДАРКОВ И КАЖДЫЙ ДЕНЬ', 'BOXES COME FROM THE GIFT ROAD AND DAILY')); } };
+    row.append(daily, bxb); bd.appendChild(row);
+    const hunt = moEl('div', 'card nyHunt');
+    const hb = moEl('button', 'btn gold'); hb.style.cssText += ';width:100%;font-size:18px;padding:12px 8px'; pxiSet(hb, '🛷 ' + tr('ОХОТА ЗА ПОДАРКАМИ', 'GIFT HUNT'));
+    hb.onclick = () => { sfx.click(); nyHuntStart(); };
+    hunt.append(hb, moTxt('div', 'sm', tr('75 СЕКУНД: ПОДАРКИ НА КАЖДОЙ СТЕНЕ, А ДЕД МОРОЗ СБРАСЫВАЕТ ЕЩЁ СВЕРХУ. РЕКОРД: ', '75 SECONDS: GIFTS ON EVERY WALL AND MORE FALLING FROM THE SKY. BEST: ') + d.best));
+    hunt.lastChild.style.cssText = 'text-align:center;margin-top:6px'; bd.appendChild(hunt);
+    // дорога подарков
+    const road = moEl('div', 'card');
+    const rh = moEl('div', 'row'); rh.style.cssText = 'justify-content:space-between;align-items:center;gap:8px';
+    rh.append(moTxt('div', 'ol', '🎁 ' + tr('ДОРОГА ПОДАРКОВ', 'GIFT ROAD') + ' · ' + d.cl + '/' + NY_ROAD.length));
+    if (claim >= 2) { const all = moEl('button', 'btn gold'); all.style.cssText += ';flex:none;padding:7px 10px;font-size:13px'; pxiSet(all, tr('ЗАБРАТЬ ВСЁ', 'CLAIM ALL') + ' ×' + claim); all.onclick = e => { e.stopPropagation(); sfx.click(); nyClaimAll(); }; rh.appendChild(all); }
+    road.appendChild(rh);
+    const totBar = moEl('div'); totBar.style.cssText = 'height:10px;border:2px solid #2a1408;border-radius:6px;background:#2a1a4a;margin-top:8px;overflow:hidden';
+    const tf = moEl('div'); tf.style.cssText = 'height:100%;background:linear-gradient(90deg,#3ae05a,#ffd23a);width:' + Math.round(d.cl / NY_ROAD.length * 100) + '%'; totBar.appendChild(tf); road.appendChild(totBar);
+    let scrollTo = null;
+    NY_ROAD.forEach(([need, rw], i) => {
+      const got = i < d.cl, can = i === d.cl && d.tot >= need, hero = rw.k === 'skin', last = i === NY_ROAD.length - 1;
+      const r = moEl('div', 'rk nyStep' + (can ? ' glow' : '') + (got ? ' got' : '') + (hero ? ' hero' : ''));
+      r.style.cssText += ';margin-top:8px;gap:8px;align-items:center;position:relative';
+      const num = moTxt('div', 'ol', String(i + 1)); num.style.cssText = 'width:24px;height:24px;flex:none;border-radius:50%;border:2px solid #2a1408;background:' + (got ? '#3ae05a' : can ? '#ffd23a' : '#0a1440') + ';color:' + (got || can ? '#2a1408' : '#ffe680') + ';display:flex;align-items:center;justify-content:center;font-size:11px';
+      const ic = moEl('div'); ic.style.cssText = 'width:54px;height:54px;display:flex;align-items:center;justify-content:center;flex:none'; ic.appendChild(nyRwNode(rw, hero ? 52 : 46));
+      const lab = moEl('div'); lab.style.cssText = 'flex:1;min-width:0';
+      if (hero) { const k = skinById(rw.id), chip = moTxt('div', 'ol', last ? tr('ГЛАВНЫЙ ПРИЗ', 'GRAND PRIZE') : k && k.r >= 3 ? tr('ЛЕГЕНДАРНЫЙ ГЕРОЙ', 'LEGENDARY HERO') : tr('ГЕРОЙ', 'HERO')); chip.style.cssText = 'display:inline-block;font-size:10px;padding:1px 6px;border-radius:6px;border:2px solid #2a1408;background:' + (last ? '#c86aff' : '#ffd23a') + ';color:#2a1408;margin-bottom:2px'; lab.appendChild(chip); }
+      const nm = moTxt('div', 'ol', nyRwName(rw)); nm.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; lab.append(nm);
+      const bar = moEl('div'); bar.style.cssText = 'height:8px;border:2px solid #2a1408;border-radius:5px;background:#2a1a4a;margin-top:4px;overflow:hidden';
+      const fill = moEl('div'); fill.style.cssText = 'height:100%;background:linear-gradient(90deg,#ff5a5a,#ffd23a);width:' + Math.min(100, Math.round(d.tot / need * 100)) + '%'; bar.appendChild(fill);
+      lab.append(bar, moTxt('div', 'sm', Math.min(d.tot, need) + ' / ' + need + ' 🎁'));
+      const b = moEl('button', 'btn ' + (can ? 'gold' : 'off')); b.style.cssText += ';flex:none;min-width:70px;padding:8px 6px';
+      pxiSet(b, got ? '✓' : can ? tr('ЗАБРАТЬ', 'CLAIM') : '🔒');
+      b.onclick = e => { e.stopPropagation(); const v = nyData(); if (i !== v.cl || v.tot < need) { sfx.no(); return; } v.cl++; nySave(v); nyGive(rw); };
+      r.append(num, ic, lab, b); road.appendChild(r);
+      if (!scrollTo && !got) scrollTo = r;
+    });
+    bd.appendChild(road);
+    const tip = moEl('div', 'card'); tip.append(moTxt('div', 'sm', tr('НОВОГОДНИЕ ГЕРОИ, АВАТАРКИ, ФОНЫ И РАМКИ ЕСТЬ ТОЛЬКО В ЭТОМ ИВЕНТЕ И В НОВОГОДНИХ БОКСАХ. ГЛАВНЫЙ ПРИЗ ДОРОГИ — «ПОХИТИТЕЛЬ РОЖДЕСТВА», ГЛАВНЫЙ ПРИЗ PASS — «ЩЕЛКУНЧИК».', 'NEW YEAR HEROES, AVATARS, BACKGROUNDS AND FRAMES ARE ONLY IN THIS EVENT AND IN NEW YEAR BOXES. THE ROAD\'S GRAND PRIZE IS THE «CHRISTMAS THIEF», THE PASS GRAND PRIZE IS THE «NUTCRACKER».'))); bd.appendChild(tip);
+    if (scrollTo && d.cl > 2) setTimeout(() => { try { const top = scrollTo.offsetTop - bd.clientHeight / 2; if (top > 0 && bd.scrollTop === 0) bd.scrollTop = top; } catch (e) {} }, 30);
+  }, false);
+};
+// ---- быстрее: гирлянда и подарки — готовыми картинками, а не сотнями квадратиков каждый кадр ----
+const NY8 = { skipG: false, gp: new Map(), gl: new Map() };
+{ const g0 = nyGarland;
+  nyGarland = function (y0, n = 9) {
+    if (NY8.skipG) return;
+    if (ctx.canvas !== cv || perfNoCache) { g0(y0, n); return; }
+    const ph = Math.floor(time * 2.5) % 3, key = y0 + '|' + n + '|' + ph + '|' + GFX_GEN;
+    let pic = NY8.gl.get(key);
+    if (!pic) { const t0 = time; pic = gfxPic(null, 0, y0 - 6, W, 30, () => { time = ph / 2.5 + 0.01; try { g0(y0, n); } finally { time = t0; } }); NY8.gl.set(key, pic); if (NY8.gl.size > 9) NY8.gl.delete(NY8.gl.keys().next().value); }
+    ctx.drawImage(pic, 0, y0 - 6, W, 30);
+  };
+}
+{ const gd0 = nyGiftDraw;
+  nyGiftDraw = function (x, y, t, s = 1, c = 0) {
+    if (ctx.canvas !== cv || perfNoCache) { gd0(x, y, t, s, c); return; }
+    const G = NY_GC[(c | 0) % 4], b = Math.sin(t * 3) * 2 * s, key = (c | 0) % 4 + '|' + s + '|' + GFX_GEN;
+    let pic = NY8.gp.get(key);
+    const ox = Math.ceil(13 * s) + 1, oy = Math.ceil(15 * s) + 1, w = ox * 2, h = Math.ceil(27 * s) + 3;
+    if (!pic) {
+      pic = gfxPic(null, -ox, -oy, w, h, () => { const P = (px, py, pw, ph, col) => prect(ctx, Math.round(px * s), Math.round(py * s), Math.max(1, Math.round(pw * s)), Math.max(1, Math.round(ph * s)), col);
+        P(-10, -5, 20, 16, OL); P(-8, -3, 16, 12, G[0]); P(-8, 6, 16, 3, G[1]); P(-8, -3, 3, 12, '#ffffff33');
+        P(-12, -9, 24, 7, OL); P(-10, -7, 20, 3, G[0]); P(-10, -7, 20, 1, '#ffffff66'); P(-10, -4, 20, 1, G[1]);
+        P(-2, -7, 4, 16, G[2]); P(-2, -7, 1, 16, '#ffffffaa');
+        P(-9, -14, 7, 6, OL); P(2, -14, 7, 6, OL); P(-8, -13, 5, 4, G[2]); P(3, -13, 5, 4, G[2]); P(-3, -12, 6, 4, OL); P(-2, -11, 4, 2, G[2]); });
+      NY8.gp.set(key, pic); if (NY8.gp.size > 24) NY8.gp.delete(NY8.gp.keys().next().value);
+    }
+    ctx.globalAlpha = 0.22 + Math.sin(t * 5) * 0.08; pell(ctx, x, y + b, 17 * s, 17 * s, G[2]); ctx.globalAlpha = 1;
+    const X = Math.round(x), Y = Math.round(y + b);
+    ctx.drawImage(pic, X - ox, Y - oy, w, h);
+    const k = (t * 1.3) % 2; if (k < 0.5) { ctx.globalAlpha = Math.sin(k / 0.5 * Math.PI); prect(ctx, X + Math.round(7 * s), Y - Math.round(12 * s), Math.max(1, Math.round(s)), Math.max(1, Math.round(5 * s)), '#ffffff'); prect(ctx, X + Math.round(5 * s), Y - Math.round(10 * s), Math.max(1, Math.round(5 * s)), Math.max(1, Math.round(s)), '#ffffff'); ctx.globalAlpha = 1; }
+  };
+}
+// ---- сани с четырьмя оленями: Рудольф впереди со светящимся носом, волшебный след ----
+function nySleigh4(x, y, dir, t, s = 1) {
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(dir * s, s);
+  const P = (px, py, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(px, py, w, h); };
+  for (let j = 0; j < 10; j++) { ctx.globalAlpha = (1 - j / 10) * 0.85; const q = ((t * 40) % 6); P(-28 - j * 6 - q, 9 + Math.sin(j * 0.9 + t * 5) * 3, 2 + (j % 2), 2 + (j % 2), j % 3 ? '#ffd23a' : '#ffffff'); } ctx.globalAlpha = 1;
+  // сани
+  P(-22, 0, 34, 15, OL); P(-20, 2, 30, 11, '#d8261a'); P(-20, 2, 30, 3, '#ff6a5a'); P(-20, 9, 30, 2, '#ffd23a'); P(-26, 14, 42, 3, OL); P(-24, 15, 38, 1, '#ffd23a'); P(-28, 9, 5, 7, OL); P(-27, 10, 3, 4, '#ffd23a'); P(10, -2, 4, 8, OL); P(14, 15, 3, 2, OL);
+  // мешок с подарками
+  P(-22, -8, 10, 10, OL); P(-21, -7, 8, 8, '#a8693a'); P(-20, -11, 4, 4, OL); P(-19, -10, 2, 2, '#e8263a'); P(-16, -12, 4, 5, OL); P(-15, -11, 2, 3, '#3ab0ff');
+  // Дед Мороз
+  P(-11, -5, 13, 10, OL); P(-10, -4, 11, 8, '#ffd8b8'); P(-12, -11, 15, 7, OL); P(-11, -10, 13, 5, '#d8261a'); P(-15, -12, 4, 4, OL); P(-14, -11, 2, 2, '#ffffff'); P(-12, -6, 15, 2, '#ffffff'); P(-10, 1, 11, 7, '#ffffff'); P(-4, -2, 2, 2, OL); P(-2, 0, 2, 1, '#ff9a8a');
+  P(1, -1, 7, 3, OL); P(2, 0, 5, 1, '#d8261a');   // рука с вожжами
+  // олени: две пары, впереди Рудольф
+  for (let j = 0; j < 4; j++) {
+    const pair = j >> 1, side = j & 1, rx = 20 + pair * 22 + side * 3, ry = side ? -3 : 0, b = Math.sin(t * 12 + j * 1.3) > 0 ? -1 : 1, rud = pair === 1 && side === 0;
+    ctx.globalAlpha = side ? 0.8 : 1;
+    P(rx - 1, 3 + b + ry, 17, 8, OL); P(rx, 4 + b + ry, 15, 6, '#a8693a'); P(rx, 8 + b + ry, 15, 2, '#7a4a24'); P(rx + 2, 5 + b + ry, 4, 2, '#f0d0a8');
+    P(rx + 12, -2 + b + ry, 8, 7, OL); P(rx + 13, -1 + b + ry, 6, 5, '#a8693a'); P(rx + 17, 1 + b + ry, 3, 3, '#f0d0a8');
+    for (const [ax, ay, aw, ah] of [[13, -7, 1, 5], [12, -8, 1, 1], [14, -9, 1, 2], [16, -7, 1, 5], [17, -9, 1, 2], [18, -8, 1, 1]]) P(rx + ax, ay + b + ry, aw, ah, '#5a3a1a');
+    P(rx + 15, 0 + b + ry, 1, 1, OL);
+    if (rud) { const g = 0.35 + Math.sin(t * 6) * 0.2; ctx.globalAlpha = g; ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.arc(rx + 20, 3 + b + ry, 4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; P(rx + 19, 2 + b + ry, 3, 3, '#ff2a2a'); }
+    else P(rx + 19, 2 + b + ry, 2, 2, '#2a1408');
+    const l = Math.sin(t * 12 + j) > 0 ? 1 : -1; P(rx + 1, 10 + b + ry, 2, 3 + l, '#5a3a1a'); P(rx + 4, 10 + b + ry, 2, 3 - l, '#5a3a1a'); P(rx + 11, 10 + b + ry, 2, 3 - l, '#5a3a1a'); P(rx + 14, 10 + b + ry, 2, 3 + l, '#5a3a1a');
+    P(rx + 5, 5 + b + ry, 7, 2, '#d8261a'); P(rx + 8, 5 + b + ry, 1, 2, '#ffd23a');   // упряжь с бубенцом
+    ctx.globalAlpha = 1;
+  }
+  P(12, 6, 10, 1, '#ffd23a'); P(34, 6, 10, 1, '#ffd23a');
+  ctx.restore();
+}
+// ---- меню: гирлянда и сани — за кнопками (раньше закрывали профиль и кнопки); подарок падает на свободное место ----
+BTN.ny.w = 136; BTN.ny.h = 44;
+const NY_LAND_Y = 418;
+function nySkyMenu() {
+  const dt = Math.min(0.1, Math.max(0, time - (NYS.last || time))); NYS.last = time;
+  if (!NYS.next) NYS.next = time + 6;
+  const d = nyData(), canDrop = d.sl < NY_SLEIGH_MAX;
+  if (NYS.x < -900 && time > NYS.next && !screenCovered()) { NYS.dir = Math.random() < 0.5 ? 1 : -1; NYS.x = NYS.dir > 0 ? -120 : W + 120; NYS.y = 236 + Math.random() * 36; NYS.drop = canDrop && !NYS.gift ? 160 + Math.random() * (W - 200) : -1; try { for (let i = 0; i < 6; i++) tone(2093 + i * 120, 2093 + i * 120, 0.1, 'sine', 0.025, i * 0.09); } catch (e) {} }
+  if (NYS.x > -900) {
+    NYS.x += NYS.dir * 95 * dt; const y = NYS.y + Math.sin(time * 2) * 6;
+    nySleigh4(NYS.x, y, NYS.dir, time);
+    if (NYS.drop > 0 && Math.abs(NYS.x - NYS.drop) < 6) { NYS.drop = -1; NYS.gift = { x: NYS.x, y: y + 10, land: false, t: 0, c: (Math.random() * 4) | 0 }; try { tone(880, 440, 0.25, 'triangle', 0.04); } catch (e) {} }
+    if (NYS.x < -160 || NYS.x > W + 160) { NYS.x = -999; NYS.next = time + 30 + Math.random() * 20; }
+  }
+}
+nyMenuTick = function () {   // только подарок на парашюте — он поверх кнопок, по нему нужно попасть
+  const G = NYS.gift; if (!G) return;
+  const dt = Math.min(0.1, Math.max(0, time - (G.lt || time))); G.lt = time; G.t += dt;
+  if (!G.land) { G.y += 42 * dt; G.x += Math.sin(G.t * 1.6) * 18 * dt; if (G.y >= NY_LAND_Y) { G.y = NY_LAND_Y; G.land = true; try { tone(300, 200, 0.08, 'triangle', 0.05); } catch (e) {} } }
+  if (!G.land) { const sx = Math.sin(G.t * 1.6) * 3;
+    ctx.fillStyle = OL; ctx.beginPath(); ctx.arc(G.x + sx, G.y - 30, 17, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(G.x + sx, G.y - 30, 15, Math.PI, 0); ctx.fill();
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = '#e8263a'; ctx.beginPath(); ctx.moveTo(G.x + sx, G.y - 30); ctx.arc(G.x + sx, G.y - 30, 15, Math.PI + i * Math.PI / 3 + 0.25, Math.PI + i * Math.PI / 3 + 0.8); ctx.fill(); }
+    ctx.strokeStyle = OL; ctx.lineWidth = 1; for (const k of [-14, 0, 14]) { ctx.beginPath(); ctx.moveTo(G.x + sx + k, G.y - 30); ctx.lineTo(G.x, G.y - 10); ctx.stroke(); } }
+  nyGiftDraw(G.x, G.y, time, 1, G.c);
+  if (G.land) { ctx.globalAlpha = 0.6 + Math.sin(time * 6) * 0.4; text(tr('ЖМИ!', 'TAP!'), G.x, G.y - 22, 1, '#ffd23a', 'center', OL); ctx.globalAlpha = 1; }
+};
+drawNyBtn = function () {   // кнопка «Новый год»: лицо Деда Мороза в кружке, крупная надпись, счётчик подарков — ничего не налезает
+  const r = BTN.ny, bob = Math.sin(time * 3 + 0.7) * 1.2, y = Math.round(r.y + bob), R0 = 9, rr = (x, yy, w, h, rad, f) => { ctx.beginPath(); ctx.roundRect(x, yy, w, h, rad); ctx.fillStyle = f; ctx.fill(); };
+  ctx.save();
+  ctx.globalAlpha = 0.22 + Math.max(0, Math.sin(time * 2.5)) * 0.22; rr(r.x - 6, y - 6, r.w + 12, r.h + 14, R0 + 6, '#ffd23a'); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.35; rr(r.x - 1, y + 6, r.w + 4, r.h + 4, R0 + 2, '#000000'); ctx.globalAlpha = 1;
+  rr(r.x - 3, y - 3, r.w + 6, r.h + 10, R0 + 3, OL); rr(r.x, y + 4, r.w, r.h + 1, R0, '#7a0a14');
+  const g = ctx.createLinearGradient(0, y, 0, y + r.h); g.addColorStop(0, '#ff5a5a'); g.addColorStop(1, '#c8121e'); rr(r.x, y, r.w, r.h - 1, R0, g);
+  ctx.beginPath(); ctx.roundRect(r.x, y, r.w, r.h - 1, R0); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; for (let i = 0; i < 9; i++) { const sx = r.x + i * 20 + ((time * 10) % 20) - 10; ctx.fillRect(sx, y, 6, r.h); }
+  const sw = r.x + ((time * 70) % (r.w + 80)) - 40; ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.beginPath(); ctx.moveTo(sw, y + r.h); ctx.lineTo(sw + 10, y + r.h); ctx.lineTo(sw + 26, y); ctx.lineTo(sw + 16, y); ctx.fill();
+  ctx.globalAlpha = 0.4; rr(r.x + 5, y + 3, r.w - 10, 5, 3, '#ffffff'); ctx.globalAlpha = 1;
+  ctx.restore();
+  const cx = r.x + 20, cy = y + r.h / 2;
+  pell(ctx, cx, cy + 1, 15, 15, OL); pell(ctx, cx, cy, 13.5, 13.5, '#7a0a14'); pell(ctx, cx, cy - 1, 12, 12, '#ffffff22');
+  nyMooz(cx, cy + 1, 1.05);
+  const tx = r.x + 40 + (r.w - 44) / 2;
+  text(tr('НОВЫЙ ГОД', 'NEW YEAR'), tx, y + 21, 2, '#ffffff', 'center', OL, r.w - 48);
+  const d = nyData(), s = String(d.tot), tw = 8 + s.length * 6;
+  nyGiftDraw(tx - tw / 2 + 2, y + 34, time, 0.36, 0); text(s, tx - tw / 2 + 10, y + 38, 1, '#ffe680', 'left', OL, 60);
+  nySnowCap(r.x - 2, y - 2, r.w + 4);
+  if (nyReady()) badge(r.x + r.w - 4, y + 2);
+};
+{ const d2 = drawMenu; drawMenu = function () {
+  const on = NY.on && state === 'menu';
+  if (on) { nyGarland(-3); nySkyMenu(); }
+  NY8.skipG = on; try { d2.apply(this, arguments); } finally { NY8.skipG = false; }
+}; }
+// ---- раунд: зимнее небо, на дальнем плане — домики с гирляндами и ёлки с игрушками, по небу пролетает Санта на оленях ----
+if (NY.on) for (const z of ZONES) if (z.nyW && Array.isArray(z.sky) && /^#[0-9a-f]{6}$/i.test(z.sky[0]) && /^#[0-9a-f]{6}$/i.test(z.sky[1])) z.sky = [hexMix(z.sky[0], '#2a4ab0', 0.78), hexMix(z.sky[1], '#d8ecff', 0.75)];
+const NY_TILE_H = 640, nyTiles = [];
+function nyTileMake(ph) {
+  return gfxPic(null, 0, 0, W, NY_TILE_H, () => {
+    const P = (x, y, w, h, c) => prect(ctx, Math.round(x), Math.round(y), Math.round(w), Math.round(h), c), E = (x, y, rx, ry, c) => pell(ctx, x, y, rx, ry, c);
+    const tri = (cx, yb, w, h, col) => { for (let i = 0; i < h; i++) { const ww = Math.round(w * (i + 1) / h); P(cx - ww, yb - h + i, ww * 2 + 1, 1, col); } };
+    const LC = ['#ff3a4a', '#ffd23a', '#3ab0ff', '#3ae05a', '#ff7ad8'], LD = ['#6a1a24', '#6a5a14', '#14406a', '#145a20', '#6a2a5a'];
+    const bulb = (x, y, i) => { const on = (i + ph) % 2 === 0, col = on ? LC[i % 5] : LD[i % 5]; if (on) { ctx.globalAlpha = 0.3; E(x, y + 1, 4, 4, col); ctx.globalAlpha = 1; } P(x - 1, y - 1, 3, 4, OL); P(x, y, 1, 2, col); };
+    const ledge = (x, y, w) => { E(x + w / 2, y + 6, w / 2 + 2, 9, OL); E(x + w / 2, y + 5, w / 2, 8, '#bcd8f4'); E(x + w / 2, y + 2, w / 2 - 2, 5, '#ffffff'); P(x + 4, y - 2, w - 8, 3, '#ffffff'); };
+    const fir = (cx, yb, s, deco, k0) => {
+      P(cx - 2 * s, yb - 4 * s, 4 * s, 5 * s, OL); P(cx - 1 * s, yb - 4 * s, 2 * s, 5 * s, '#6a3a1a');
+      for (let i = 0; i < 4; i++) { const w = (12 - i * 2.4) * s, h = (10 - i * 0.6) * s, y = yb - 3 * s - i * 7 * s;
+        tri(cx, y + 1, w + 1, h + 1, OL); tri(cx, y, w, h, i % 2 ? '#1a8a3a' : '#147a32'); tri(cx - w * 0.35, y, w * 0.3, h * 0.6, '#0e5a24'); P(cx - w + 1, y - 2, w * 1.2, 2, '#ffffff'); }
+      const top = yb - 3 * s - 21 * s - 8.2 * s;
+      if (deco) {
+        [[-6, -6, '#e8263a'], [6, -10, '#3ab0ff'], [-3, -15, '#ffd23a'], [5, -19, '#ff7ad8'], [-5, -22, '#c86aff'], [1, -26, '#e8263a']].forEach(([dx, dy, col]) => { E(cx + dx * s, yb + dy * s, 2 * s, 2 * s, OL); E(cx + dx * s, yb + dy * s, 1.4 * s, 1.4 * s, col); P(cx + dx * s - 1, yb + dy * s - 1, 1, 1, '#ffffff'); });
+        for (let i = 0; i < 8; i++) { const k = i / 8, w = (10 - k * 8) * s; bulb(cx + Math.sin(i * 2.3 + k0) * w * 0.8, yb - 5 * s - k * 25 * s, i + k0); }
+        ctx.fillStyle = OL; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = (i % 2 ? 2.6 : 6) * s; ctx.lineTo(cx + Math.cos(a) * (q + 1), top + Math.sin(a) * (q + 1)); } ctx.fill();
+        ctx.fillStyle = '#ffd23a'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = (i % 2 ? 2.6 : 6) * s; ctx.lineTo(cx + Math.cos(a) * q, top + Math.sin(a) * q); } ctx.fill();
+      } else P(cx - 1, top, 2, 3, '#ffffff');
+    };
+    const house = (x, yb, w, h, wall, roof, k0) => {
+      P(x + w - 12, yb - h - 18, 7, 12, OL); P(x + w - 11, yb - h - 17, 5, 11, '#8a3a2a'); P(x + w - 12, yb - h - 19, 7, 2, '#ffffff');
+      ctx.globalAlpha = 0.5; E(x + w - 8, yb - h - 24, 3, 2.5, '#eef4ff'); E(x + w - 4, yb - h - 30, 4, 3, '#eef4ff'); E(x + w + 1, yb - h - 37, 5, 3.5, '#eef4ff'); ctx.globalAlpha = 1;
+      P(x - 1, yb - h - 1, w + 2, h + 2, OL); P(x, yb - h, w, h, wall); for (let i = 0; i < h; i += 4) P(x, yb - h + i, w, 1, '#00000022');
+      tri(x + w / 2, yb - h + 1, w / 2 + 6, 16, OL); tri(x + w / 2, yb - h, w / 2 + 4, 14, roof); tri(x + w / 2, yb - h - 4, w / 2 + 2, 10, '#ffffff');
+      P(x - 4, yb - h - 1, w + 8, 3, '#ffffff'); P(x - 3, yb - h + 2, w + 6, 1, '#d8ecff'); for (let i = 3; i < w; i += 6) P(x + i, yb - h + 2, 1, 2 + (i % 3), '#bfe8ff');
+      const win = (wx, wy) => { P(wx - 1, wy - 1, 11, 10, OL); P(wx, wy, 9, 8, '#ffd23a'); P(wx + 1, wy + 1, 3, 2, '#fff6b0'); P(wx + 4, wy, 1, 8, '#c86a1a'); P(wx, wy + 4, 9, 1, '#c86a1a'); P(wx - 1, wy + 8, 11, 2, '#ffffff'); ctx.globalAlpha = 0.18; E(wx + 4, wy + 4, 10, 9, '#ffd23a'); ctx.globalAlpha = 1; };
+      win(x + 5, yb - h + 6); if (w > 40) win(x + w - 14, yb - h + 6);
+      P(x + w / 2 - 4, yb - 13, 9, 13, OL); P(x + w / 2 - 3, yb - 12, 7, 12, '#5a2a14'); P(x + w / 2 + 2, yb - 6, 1, 1, '#ffd23a');
+      E(x + w / 2, yb - 15, 3.5, 3.5, OL); E(x + w / 2, yb - 15, 2.5, 2.5, '#1a8a3a'); P(x + w / 2 - 1, yb - 13, 2, 2, '#e8263a');
+      for (let i = 0; i <= 10; i++) { const lx = x - 3 + i * (w + 6) / 10, k = i <= 5 ? i : 10 - i; bulb(lx, yb - h - 2 - k * 2.6, i + k0); }
+    };
+    const snowman = (x, yb) => { E(x, yb - 6, 7, 6, OL); E(x, yb - 6, 6, 5, '#ffffff'); E(x, yb - 15, 5, 4.5, OL); E(x, yb - 15, 4, 3.5, '#ffffff'); E(x, yb - 22, 4, 3.5, OL); E(x, yb - 22, 3, 2.6, '#ffffff');
+      P(x - 4, yb - 27, 9, 2, OL); P(x - 3, yb - 31, 7, 4, OL); P(x - 2, yb - 30, 5, 2, '#3a3a5a'); P(x - 2, yb - 23, 1, 1, OL); P(x + 1, yb - 23, 1, 1, OL); P(x + 1, yb - 21, 4, 1, '#ff8a1e'); P(x - 4, yb - 19, 9, 2, '#e8263a'); P(x + 3, yb - 19, 2, 5, '#e8263a'); };
+    const gift = (x, yb, w, h, col, rib) => { P(x - 1, yb - h - 1, w + 2, h + 2, OL); P(x, yb - h, w, h, col); P(x + (w >> 1) - 1, yb - h, 2, h, rib); P(x - 1, yb - h - 3, w + 2, 3, OL); P(x, yb - h - 2, w, 1, col); P(x + (w >> 1) - 3, yb - h - 5, 2, 2, rib); P(x + (w >> 1) + 1, yb - h - 5, 2, 2, rib); };
+    // слева сверху — домик и ёлка; справа — большая ёлка с подарками; снова слева — снеговик и ёлочки; справа — домик
+    ledge(-6, 150, 92); house(6, 150, 44, 22, '#a8693a', '#8a2a1a', 0); fir(66, 150, 0.8, false, 0);
+    ledge(W - 84, 330, 96); fir(W - 40, 330, 1.25, true, 3); gift(W - 70, 332, 9, 7, '#e8263a', '#ffd23a'); gift(W - 24, 332, 8, 6, '#3a7ae8', '#ffffff');
+    ledge(-10, 470, 80); snowman(48, 470); fir(18, 470, 0.9, true, 1);
+    ledge(W - 90, 610, 100); house(W - 64, 610, 50, 24, '#c84a3a', '#3a2a5a', 2); fir(W - 78, 610, 0.7, false, 0);
+  });
+}
+const NYR = { x: -999, next: 0, y: 120, dir: 1, last: 0 };
+{ const bc0 = drawBushColumn;
+  drawBushColumn = function (b) {
+    if (NY.on) {
+      const a = (b.z.nyW ? 1 - b.t : 0) + (b.n !== b.z && b.n.nyW ? b.t : 0);
+      if (a > 0.02) {
+        const ph = Math.floor(time * 1.6) % 2;
+        if (!nyTiles[ph] || nyTiles[ph].__gen !== GFX_GEN) nyTiles[ph] = nyTileMake(ph);
+        const off = ((-camR * 0.22) % NY_TILE_H + NY_TILE_H) % NY_TILE_H;
+        ctx.globalAlpha = a; for (let y = even(off) - NY_TILE_H; y < H; y += NY_TILE_H) ctx.drawImage(nyTiles[ph], 0, y, W, NY_TILE_H); ctx.globalAlpha = 1;
+      }
+      if (state !== 'menu') {   // Санта на оленях: раз в ~20 секунд пересекает небо
+        const dt = Math.min(0.1, Math.max(0, time - (NYR.last || time))); NYR.last = time;
+        if (!NYR.next) NYR.next = time + 4;
+        if (NYR.x < -900 && time > NYR.next) { NYR.dir = Math.random() < 0.5 ? 1 : -1; NYR.x = NYR.dir > 0 ? -150 : W + 150; NYR.y = 70 + Math.random() * 120; try { if (state === 'play') for (let i = 0; i < 5; i++) tone(2349 + i * 140, 2349 + i * 140, 0.08, 'sine', 0.015, i * 0.08); } catch (e) {} }
+        if (NYR.x > -900) { NYR.x += NYR.dir * 70 * dt; nySleigh4(NYR.x, NYR.y + Math.sin(time * 1.7) * 8, NYR.dir, time, 1.15); if (NYR.x < -170 || NYR.x > W + 170) { NYR.x = -999; NYR.next = time + 16 + Math.random() * 12; } }
+      }
+    }
+    return bc0.apply(this, arguments);
+  };
+}
+// ---- окна: снег на кнопках без дорогих фильтров, снегопад в окне ивента — сдвигом слоя (видеокарта), а не перерисовкой ----
+if (NY.on) { const st = document.createElement('style');
+  st.textContent = `body.ny #mo .btn::before{filter:none;background:radial-gradient(circle at 12px 9px,#fff 0 6px,#2a1408 6.5px 7.5px,transparent 8px) 0 0/22px 12px repeat-x,linear-gradient(#fff,#fff) 0 6px/100% 4px no-repeat}
+#mo[data-th=ny]{overflow:hidden}
+#mo[data-th=ny]::after{inset:auto;left:0;right:0;top:-70px;height:calc(100% + 70px);background-size:70px 70px,35px 35px;animation:nySnowY 7s linear infinite;will-change:transform}
+@keyframes nySnowY{from{transform:translateY(0)}to{transform:translateY(70px)}}
+#mo[data-th=ny] .rk.nyStep.hero{background:linear-gradient(90deg,#5a0a2a,#a01a3a)}
+#mo[data-th=ny] .rk.nyStep.hero.glow{background:linear-gradient(90deg,#c88a00,#ffb02a)}`;
+  document.head.appendChild(st); }
+try { UIC.clear(); } catch (e) {}
 
 })();
 </script>
