@@ -3175,13 +3175,13 @@ function makeHumanoid(cfg) {
   }
   let sheathA = null;
   if (weapon && !cfg.noSheath && (SHEATH_OK.includes(cfg.weapon) || HANG_OK.includes(cfg.weapon))) { // scabbard / belt frog on the left hip
-    const ud = weapon.userData, len = Math.max(.25, ud.tip.position.z - .12), ty = (ud.tip.position.y || 0) * 1.38, longB = len > .9;
+    const ud = weapon.userData, len = Math.max(.25, ud.tip.position.z - .08), ty = (ud.tip.position.y || 0) * 1.38, longB = len > .9;
     sheathA = new THREE.Group(); sheathA.position.set(-.205, longB ? .07 : .03, .08); sheathA.rotation.set(Math.PI / 2 + (longB ? .78 : .5), 0, .2); hips.add(sheathA);
     sheathA.userData.wp = HANG_OK.includes(cfg.weapon) ? [new V3(0, 0, ud.tip.position.z - .06), new THREE.Euler(Math.PI, 0, 0)] : [new V3(0, 0, -.13), new THREE.Euler(0, 0, 0)];
     const lea = leatherMat(cfg.sheath || 0x2a1a10), mt = steelMat(cfg.metal || 0xb08a4a, .28, 1.1);
     if (SHEATH_OK.includes(cfg.weapon)) {
       const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new V3(0, ty * t * t, t * len)); }
-      const tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, .036, 8, false); { const pa = tg.attributes.position; for (let i = 0; i < pa.count; i++) { const z = pa.getZ(i), k = 1 - .35 * clamp(z / len, 0, 1), c = ty * (z / len) * (z / len); pa.setX(i, pa.getX(i) * .5 * k); pa.setY(i, c + (pa.getY(i) - c) * k); } tg.computeVertexNormals(); }
+      const wideB = ['dao', 'kopis', 'sica', 'shamshir', 'kylysh'].includes(cfg.weapon), tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, wideB ? .047 : .036, 8, false); { const pa = tg.attributes.position; for (let i = 0; i < pa.count; i++) { const z = pa.getZ(i), k = 1 - (wideB ? .1 : .35) * clamp(z / len, 0, 1), c = ty * (z / len) * (z / len); pa.setX(i, pa.getX(i) * .5 * k); pa.setY(i, c + (pa.getY(i) - c) * k); } tg.computeVertexNormals(); }
       part(tg, lea, sheathA);
       const lk = part(CYL(.04, .04, .05, 12), mt, sheathA, 0, 0, .02); lk.rotation.x = Math.PI / 2; lk.scale.set(.58, 1, 1);
       const bd = part(CYL(.034, .034, .022, 12), mt, sheathA, 0, ty * .25, len * .5); bd.rotation.x = Math.PI / 2; bd.scale.set(.55, 1, 1);
@@ -3311,13 +3311,14 @@ function makeBeast(c) {
     const nz = ell(headG, nose, .045 * hs, 1.2, .7, .7, 0, -.02 * hs, .45 * hs); nz.rotation.x = .3;
     ell(headG, limb, .12 * hs, 1.25, .35, .9, 0, .1 * hs, .3 * hs).rotation.x = .35;
     eyes(.095 * hs, .06 * hs, .3 * hs, .03 * hs, true); jawZ = .3 * hs; jawY = -.13 * hs;
-  } else if (sp === 'dog') {
-    ell(headG, limb, .15 * hs, 1.05, .9, 1.15, 0, .03 * hs, .1 * hs);
-    const mz = part(limbGeo(.085 * hs, .05 * hs, .26 * hs, .05), limb, headG, 0, -.03 * hs, .2 * hs); mz.rotation.x = Math.PI / 2; mz.scale.set(1, 1, .85);
-    ell(headG, belly, .06 * hs, 1.1, .6, 2.2, 0, -.08 * hs, .3 * hs);
-    ell(headG, nose, .035 * hs, 1.2, .9, .8, 0, -.02 * hs, .47 * hs);
+  } else if (sp === 'dog') { // canine skull lofted into a tapering muzzle with a defined stop, cheeks and a wet nose
+    const DL = [loftLv(-.13, .085, .09, .09), loftLv(-.05, .135, .12, .14), loftLv(.08, .135, .125, .145), loftLv(.17, .1, .1, .105), loftLv(.22, .078, .085, .075), loftLv(.33, .066, .072, .06), loftLv(.43, .056, .058, .05), loftLv(.48, .036, .036, .03), loftLv(.495, 0, 0, 0)].map(l => loftLv(l.y * hs, l.ax * hs, l.bf * hs, l.bb * hs));
+    const dg = makeLoft(DL, -Math.PI, Math.PI, 22); dg.rotateX(Math.PI / 2); part(dg, limb, headG, 0, .02 * hs, 0);
+    ell(headG, belly, .055 * hs, 1.05, .55, 2.6, 0, -.035 * hs, .33 * hs);
+    for (const sd of [-1, 1]) ell(headG, limb, .07 * hs, .8, .8, 1, sd * .085 * hs, -.02 * hs, .1 * hs);
+    ell(headG, nose, .036 * hs, 1.25, .85, .85, 0, .0 * hs, .485 * hs);
     for (const sd of [-1, 1]) { const ear = part(new THREE.ConeGeometry(.055 * hs, .15 * hs, 10), limb, headG, sd * .08 * hs, .17 * hs, .02 * hs); ear.scale.z = .4; ear.rotation.z = -sd * .25; ell(headG, limb, .08 * hs, .9, .75, 1, sd * .09 * hs, -.03 * hs, .1 * hs); }
-    eyes(.07 * hs, .06 * hs, .2 * hs, .024 * hs, false); jawZ = .3 * hs; jawY = -.1 * hs;
+    eyes(.094 * hs, .065 * hs, .155 * hs, .022 * hs, false); jawZ = .3 * hs; jawY = -.075 * hs;
   } else if (sp === 'bull') {
     ell(headG, limb, .2 * hs, 1.1, .95, 1, 0, .04 * hs, .1 * hs);
     const face = part(limbGeo(.15 * hs, .12 * hs, .36 * hs, .04, 14), limb, headG, 0, .02 * hs, .14 * hs); face.rotation.x = Math.PI / 2 + .45; face.scale.set(1, 1, .8);
@@ -3342,10 +3343,11 @@ function makeBeast(c) {
     for (let k = 0; k < 14; k++) { const a = rand(-2.2, 2.2), cl = ell(neck, k % 2 ? mm : mm2, .12, .9, 1, 1.8, Math.sin(a) * W * .3, Math.cos(a) * .18 + .05, rand(-.15, .12)); cl.rotation.set(rand(-.6, .2), a * .4, 0); }
     for (let k = 0; k < 6; k++) ell(body, mm, .11, 1, .8, 1.5, rand(-.1, .1), -H * .3, L * (.32 + k * .025)).rotation.x = .5;
   }
-  if (c.ruff) for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; const tf = part(new THREE.ConeGeometry(.075, .16, 8), k % 3 ? limb : belly, neck, Math.cos(a) * W * .3, Math.sin(a) * .15 + .06, -.04); tf.rotation.set(-Math.PI / 2 - .3, 0, 0); tf.rotateOnWorldAxis(new V3(0, 0, 1), a * .15); }
+  if (c.ruff) for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; const tf = part(new THREE.ConeGeometry(.055, .11, 6), k % 3 ? limb : belly, neck, Math.cos(a) * W * .3, Math.sin(a) * .15 + .06, -.04); tf.rotation.set(-Math.PI / 2 - .3, 0, 0); tf.rotateOnWorldAxis(new V3(0, 0, 1), a * .15); }
   const jaw = new THREE.Group(); jaw.position.set(0, jawY, jawZ * .55); headG.add(jaw);
-  ell(jaw, sp === 'bull' ? limb : belly, .1 * hs, 1, .4, 1.7, 0, -.01 * hs, .1 * hs);
-  ell(jaw, mouth, .085 * hs, .9, .3, 1.6, 0, .015 * hs, .1 * hs);
+  if (sp === 'dog') { ell(jaw, belly, .06 * hs, 1, .42, 2.6, 0, -.01 * hs, .12 * hs); ell(jaw, mouth, .05 * hs, .9, .3, 2.4, 0, .012 * hs, .12 * hs); }
+  else { ell(jaw, sp === 'bull' ? limb : belly, .1 * hs, 1, .4, 1.7, 0, -.01 * hs, .1 * hs);
+  ell(jaw, mouth, .085 * hs, .9, .3, 1.6, 0, .015 * hs, .1 * hs); }
   if (sp !== 'bull') for (const sd of [-1, 1]) { part(new THREE.ConeGeometry(.016 * hs, .08 * hs, 8), fang, headG, sd * .06 * hs, jawY + .02 * hs, jawZ * .55 + .2 * hs).rotation.x = Math.PI; part(new THREE.ConeGeometry(.014 * hs, .06 * hs, 8), fang, jaw, sd * .055 * hs, .04 * hs, .2 * hs); }
   // legs: muscled upper limb, slim lower limb, padded paw with toes and claws (or cloven hooves)
   const legs = [];
@@ -3367,7 +3369,13 @@ function makeBeast(c) {
   }
   // tail chain of tapered segments
   const tail = new THREE.Group(); tail.position.set(0, H * .3, -L / 2 + .04); body.add(tail);
-  const segs = []; let parent = tail; const nSeg = c.tail === 'stub' ? 1 : 5;
+  const segs = []; let parent = tail; const nSeg = c.tail === 'stub' ? 1 : c.tail === 'bushy' ? 0 : 5;
+  if (c.tail === 'bushy') { // one smooth drooping brush: thick in the middle, tapering to a fine tip
+    const g = new THREE.Group(); tail.add(g); segs.push(g); parent = g;
+    const cv = new THREE.CatmullRomCurve3([new V3(0, 0, 0), new V3(0, -.03, -.15), new V3(0, -.1, -.31), new V3(0, -.21, -.43), new V3(0, -.35, -.5)]), RS = 10, TS = 24, tg = new THREE.TubeGeometry(cv, TS, 1, RS, false), pa = tg.attributes.position, cc = new V3();
+    for (let i = 0; i < pa.count; i++) { const u = Math.floor(i / (RS + 1)) / TS; cv.getPointAt(u, cc); const r = (.035 + .06 * Math.sin(Math.PI * Math.min(1, Math.pow(u, .8) * 1.05))) * (1 - .7 * Math.pow(u, 3)) + .008; pa.setXYZ(i, cc.x + (pa.getX(i) - cc.x) * r, cc.y + (pa.getY(i) - cc.y) * r, cc.z + (pa.getZ(i) - cc.z) * r); }
+    tg.computeVertexNormals(); part(tg, limb, g);
+  }
   for (let i = 0; i < nSeg; i++) {
     const g = new THREE.Group(); g.position.z = i ? -(c.tail === 'bushy' ? .11 : .17) : 0; parent.add(g);
     const r0 = c.tail === 'bushy' ? .055 + Math.sin((i + 1) / 6 * Math.PI) * .03 : c.tail === 'stub' ? .07 : .035 - i * .004;
@@ -3375,8 +3383,7 @@ function makeBeast(c) {
     segs.push(g); parent = g;
   }
   if (c.tail === 'long') ell(parent, c.mane ? new THREE.MeshStandardMaterial({ color: lin(c.mane), map: grain, roughness: .95 }) : dark, .06, 1, 1, 1.8, 0, 0, -.22);
-  if (c.tail === 'bushy') ell(parent, limb, .07, 1, 1, 1.6, 0, 0, -.2);
-  tail.rotation.x = c.tail === 'bushy' ? -.5 : c.tail === 'stub' ? 0 : -.9;
+  tail.rotation.x = c.tail === 'bushy' ? -.15 : c.tail === 'stub' ? 0 : -.9;
   tail.userData.segs = segs;
   root.traverse(o => { if (o.isMesh) o.castShadow = true; });
   root.scale.setScalar(c.scale || 1);
@@ -3451,7 +3458,14 @@ function makeHorse(c) {
     part(new THREE.SphereGeometry(.3, 12, 8), ribM, body, 0, .02, -.72).scale.set(.85, .9, .7);
     part(new THREE.CylinderGeometry(.035, .035, 1.7, 6), ribM, body, 0, .36, 0).rotation.x = Math.PI / 2;
   }
-  if (c.barding) { const P = [loftLv(-.32, .34, .44, .44), loftLv(.05, .33, .43, .43)]; const g3 = makeLoft(P, -Math.PI, Math.PI, 24); g3.rotateX(Math.PI / 2); g3.translate(0, -.04, .45); part(g3, steelMat(c.barding, .3), body); }
+  if (c.barding) { // peytral over the chest and crupper over the haunches, riveted plates with gilt edging
+    const bm = steelMat(c.barding, .3, 1.1), gm = steelMat(0xc8a050, .28, 1.1), dsm = bm.clone(); dsm.side = THREE.DoubleSide; dsm.onBeforeCompile = bm.onBeforeCompile; dsm.customProgramCacheKey = bm.customProgramCacheKey;
+    const plate = (lv, t0, t1) => { const g3 = makeLoft(lv, t0, t1, 22); g3.rotateX(Math.PI / 2); return part(g3, dsm, body); };
+    plate([loftLv(.42, .345, .43, .425), loftLv(.62, .34, .425, .42), loftLv(.8, .31, .39, .39), loftLv(.95, .24, .3, .3)], -Math.PI * .62, Math.PI * .62);
+    plate([loftLv(-.98, .25, .31, .31), loftLv(-.85, .33, .41, .41), loftLv(-.6, .345, .425, .425), loftLv(-.45, .345, .43, .43)], Math.PI * .3, Math.PI * 1.7);
+    for (const [z, t0, t1] of [[.42, -Math.PI * .62, Math.PI * .62], [-.45, Math.PI * .3, Math.PI * 1.7]]) { const e = []; for (let i = 0; i <= 24; i++) { const t = t0 + (t1 - t0) * i / 24; e.push(new V3(.35 * Math.sin(t), -.435 * Math.cos(t), z)); } part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(e), 40, .012, 5, false), gm, body); }
+    for (let i = 0; i < 7; i++) { const t = -1.4 + i * .47; part(new THREE.SphereGeometry(.018, 6, 5), gm, body, .36 * Math.sin(t), -.43 * Math.cos(t), .72); }
+  }
   if (c.caparison) { // cloth that hangs over the horse, tattered at the hem
     const cm = M(c.caparison, { side: THREE.DoubleSide, flatShading: false, roughness: .85 }), N = 24, len = 1.75, rows = 6, pos = [], idx = [];
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= N; i++) { const a = -Math.PI * .5 + i / N * Math.PI, sd = a < 0 ? -1 : 1, t = j / rows, z = -len / 2 + (i / N) * len, x = sd * (.34 + t * .06), drop = t * (.62 + (j === rows ? (Math.sin(i * 2.7) * .08 + (i % 3 === 0 ? .1 : 0)) : 0)); const top = .3 * Math.cos(Math.min(Math.abs(a), 1.2)); pos.push(0, 0, 0); }
@@ -3472,7 +3486,7 @@ function makeHorse(c) {
     const seat = part(new THREE.SphereGeometry(.19, 16, 8, 0, TAU, 0, Math.PI / 2), lea, body, 0, .395, -.06); seat.scale.set(1.05, .28, 1.5);
     for (const [z, h, r] of [[.24, .05, .13], [-.33, .075, .14]]) { const a = part(new THREE.TorusGeometry(r, .028, 6, 14, Math.PI), lea, body, 0, .37, z); a.scale.set(1, h / r * 1.6, 1.4); }
     const gi = part(new THREE.TorusGeometry(.42, .018, 4, 28), lea, body, 0, 0, .12); gi.scale.set(.79, .97, 1);
-    for (const sd of [-1, 1]) { const sl = part(BOX(.028, .46, .01), lea, body, sd * .35, .16, -.04); sl.rotation.z = sd * .08; const sr = part(new THREE.TorusGeometry(.05, .008, 5, 12), iron, body, sd * .37, -.1, -.04); sr.rotation.y = Math.PI / 2; part(BOX(.03, .012, .1), iron, body, sd * .37, -.15, -.04); }
+    for (const sd of [-1, 1]) { const sl = part(BOX(.028, .46, .01), lea, body, sd * .35, .16, -.02); sl.rotation.z = sd * .08; const sr = part(new THREE.TorusGeometry(.05, .008, 5, 12), iron, body, sd * .375, -.1, -.01); sr.rotation.y = Math.PI / 2; part(BOX(.05, .012, .1), iron, body, sd * .375, -.145, -.01); }
   }
   let neck = null, headG = null;
   if (!c.centaur) {
@@ -5708,7 +5722,7 @@ function animateBeast(u, dt) {
   const amt = Math.min(1.6, u.moveAmt), A = Math.min(1, amt), fast = clamp((amt - .6) / .6, 0, 1);
   const ph = u.walk * 1.35;
   const offs = fast > .5 ? [0, .12, .5, .62] : [0, .5, .75, .25];
-  let by = m.baseY, bx = 0, bz = 0, jaw = .04, headX = 0, headY = 0, tailBase = c.tail === 'bushy' ? -.5 : -.9, tailSw = .25, lift = 0;
+  let by = m.baseY, bx = 0, bz = 0, jaw = .04, headX = 0, headY = 0, tailBase = c.tail === 'bushy' ? -.15 : -.9, tailSw = .25, lift = 0;
   const tgt = u.target && u.target.alive ? u.target : null;
   if (tgt) { const rel = angDiff(u.facing, Math.atan2(tgt.pos.x - u.pos.x, tgt.pos.z - u.pos.z)); headY = clamp(rel, -.6, .6); }
   m.legs.forEach((L, i) => {
@@ -5792,7 +5806,7 @@ function animateHorse(u, dt) {
   h.tail.rotation.x = .4 + A * .5 + Math.sin(G.time * 3) * .1; h.tail.rotation.z = Math.sin(G.time * 2.3) * .2;
   if (amt > .4 && flatDist(u.pos, camera.position) < 28) { const k = Math.floor(ph / Math.PI * 2); if (k !== u.lastHoof) { u.lastHoof = k; sfx.hoof(u.pos); } }
   const pose = basePose(), look = u.a.look.rider || {};
-  if (!m.centaur) { pose.hipLx = pose.hipRx = -1.25; pose.knLx = pose.knRx = 1.5; pose.bodyY = 0; }
+  if (!m.centaur) { pose.hipLx = pose.hipRx = -.8; pose.knLx = pose.knRx = 1.45; pose.hipLz = .55; pose.hipRz = -.55; pose.ftLx = pose.ftRx = -.15; pose.bodyY = 0; }
   pose.torX = .1 + .12 * A;
   if (look.weapon === 'lance') { const couched = st === 'charge' || (st === 'windup' && u.action === 'ride'); pose.shRx = couched ? -1.45 : -2.3; pose.elRx = couched ? -.05 : -.1; }
   if (look.shield) { pose.shLx = -.6; pose.elLx = -.5; }
