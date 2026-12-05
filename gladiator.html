@@ -3154,7 +3154,7 @@ function makeHumanoid(cfg) {
     }
     bakeOn(head, g => { for (const c of [...fh.children]) g.add(c); });
   }
-  const H = cfg.helmet;
+  const H = ({ kettle: 'gKettleLite', greathelm: 'hk4', knight: 'hk3' })[cfg.helmet] || cfg.helmet; // legacy box helmets now use the sculpted catalog shells
   const helmN0 = head.children.length;
   if (ROMAN_H.includes(H)) { romanHelmet(H, head, crestM, cfg.metal);
   } else if (H === 'lionpelt') {
@@ -3764,11 +3764,11 @@ Object.assign(ARCH, { // kazakh steppe warriors
   kz_rider: { kind: 'horse', name: 'Казахский конный лучник', hp: 95, dmg: 11, speed: 7.4, windup: .8, strike: .1, recover: .4, cool: [1.2, 2.0], role: 'horsearcher', gold: 32, radius: .95, height: 3.0, mass: 3, look: { rider: { bow: true, helmet: 'dulyga', armorType: 'chain', chest: 'chain', cloth: 0x1a3a7a, crest: 0x1a3a7a, metal: 0x8a8e94, beard: 0x1a1410, skin: 0xd0a070 }, horse: { color: 0x6a4a2a, mane: 0x1a1410 } } },
 });
 Object.assign(ARCH, {
-  merc: { kind: 'human', name: 'Наёмник', hp: 70, dmg: 11, speed: 3.0, windup: .6, strike: .16, recover: .5, cool: [1, 1.8], guard: .3, look: { weapon: 'sword', shield: 'round', helmet: 'kettle', chest: 'chain', cloth: 0x6a5a2a, paint: 0x6a5a2a } },
-  allyMedic: { kind: 'human', name: 'Лекарь', hp: 75, dmg: 6, speed: 3.4, windup: .6, strike: .16, recover: .5, cool: [1.4, 2.2], role: 'medic', look: { weapon: 'staff', helmet: 'monk', chest: 'robe', cloth: 0xe8e0cc, crest: 0x2e7d4f } },
-  allyBanner: { kind: 'human', name: 'Знаменосец', hp: 95, dmg: 8, speed: 3.3, windup: .6, strike: .16, recover: .5, cool: [1.4, 2.2], role: 'banner', look: { weapon: 'banner', helmet: 'knight', chest: 'tabard', cloth: 0x2e7d4f, metal: 0xb8bcc4 } },
-  allyCrossbow: { kind: 'human', name: 'Арбалетчик', hp: 70, dmg: 18, speed: 3.0, windup: 1.3, strike: .1, recover: .6, cool: [2, 3], role: 'archer', look: { weapon: 'crossbow', helmet: 'kettle', chest: 'chain', cloth: 0x2e5d3a } },
-  allyGuardian: { kind: 'human', name: 'Страж', hp: 170, dmg: 10, speed: 2.9, windup: .65, strike: .16, recover: .55, cool: [1.2, 2], guard: .6, look: { weapon: 'sword', shield: 'scutum', helmet: 'greathelm', chest: 'plate', metal: 0xb8bcc4, greaves: true } },
+  merc: { kind: 'human', name: 'Наёмник', hp: 70, dmg: 11, speed: 3.0, windup: .6, strike: .16, recover: .5, cool: [1, 1.8], guard: .3, look: { weapon: 'sword', shield: 'round', helmet: 'kettle', armorType: 'chain', chest: 'chain', cloth: 0x6a5a2a, paint: 0x6a5a2a, belt: 0x3a2414, mailSkirt: true, beard: 0x3a2a1a } },
+  allyMedic: { kind: 'human', name: 'Лекарь', hp: 75, dmg: 6, speed: 3.4, windup: .6, strike: .16, recover: .5, cool: [1.4, 2.2], role: 'medic', look: { weapon: 'staff', helmet: 'monk', armorType: 'leather', chest: 'leather', cloth: 0xe8e0cc, crest: 0x2e7d4f, belt: 0x2e7d4f, cape: 0x2e7d4f, beard: 0x8a8a8a } },
+  allyBanner: { kind: 'human', name: 'Знаменосец', hp: 95, dmg: 8, speed: 3.3, windup: .6, strike: .16, recover: .5, cool: [1.4, 2.2], role: 'banner', look: { weapon: 'banner', helmet: 'knight', armorType: 'chain', chest: 'tabard', cloth: 0x2e7d4f, crest: 0xd8b048, metal: 0xb8bcc4, mailSkirt: true, belt: 0x3a2414, cape: 0x2e7d4f } },
+  allyCrossbow: { kind: 'human', name: 'Арбалетчик', hp: 70, dmg: 18, speed: 3.0, windup: 1.3, strike: .1, recover: .6, cool: [2, 3], role: 'archer', look: { weapon: 'crossbow', helmet: 'kettle', armorType: 'chain', chest: 'chain', cloth: 0x2e5d3a, belt: 0x3a2414, quiver: true } },
+  allyGuardian: { kind: 'human', name: 'Страж', hp: 170, dmg: 10, speed: 2.9, windup: .65, strike: .16, recover: .55, cool: [1.2, 2], guard: .6, look: { weapon: 'sword', shield: 'scutum', helmet: 'greathelm', armorType: 'plate', chest: 'plate', metal: 0xb8bcc4, greaves: true, pads: true, rondels: true, cape: 0x2e5d8a, belt: 0x3a2414 } },
 });
 
 /* -------- merge static figures into a few meshes (fewer draw calls) -------- */
@@ -4612,6 +4612,7 @@ function createUnit(key, team, opts = {}) {
   u.nid = ++G.nidSeq;
   if (a.abil) for (const ab of a.abil) u.cd[ab] = rand(1.5, 4);
   if (a.kind === 'human' && !a.boss && !a.myth && !opts.keepLook && !opts.noTrait && (team === 'enemy' || team === 'ally')) { u.trait = pick(Object.keys(TRAITS)); u.label += ' · ' + TRAITS[u.trait].name; }
+  if (a.kind === 'beast' && BTEMP_OF[key]) { u.temper = pick(BTEMP_OF[key]); u.label += ' · ' + BTEMP[u.temper].name; }
   { const own = new Map(); model.root.traverse(o => { if (o.isMesh && o.material && o.material.userData && o.material.userData.uid && o.material !== model.glow) { let c = own.get(o.material); if (!c) { c = o.material.clone(); c.onBeforeCompile = o.material.onBeforeCompile; c.customProgramCacheKey = o.material.customProgramCacheKey; own.set(o.material, c); } o.material = c; } });
     const set = new Set(); model.root.traverse(o => { if (o.isMesh && o.material && o.material.emissive && o.material !== model.glow) set.add(o.material); }); u.flashMats = [...set]; }
   if (a.kind === 'horse') u.strafeT = rand(6, 10);
@@ -5387,14 +5388,17 @@ function updateUnit(u, dt) {
         if (dist > 4.2) { move = a.speed; md.copy(toT); if (dist < 7) md.addScaledVector(new V3(-toT.z, 0, toT.x), u.strafe * .4).normalize(); }
         else if (dist < 2.2) { move = a.speed * .6; md.copy(toT).multiplyScalar(-1); }
         else { move = a.speed * .5; md.set(-toT.z, 0, toT.x).multiplyScalar(u.strafe); }
+        if (u.bAct && !canAtk && dist > 2.2) move = 0; // stops to growl, sniff or roar between attacks
         if (canAtk && dist < 4.8) startWindup(u, 'lunge');
       } else if (role === 'bull') {
         if (u.chargeCd <= 0 && dist > 5 && dist < 18 && canAtk) { startWindup(u, 'charge'); u.windDur = 1.1; u.chargeCfg = { speed: 12, maxT: 1.6, daze: true, kind: 'charge', unblockable: false }; floatText(u.pos.clone().setY(u.height + .3), 'роет копытом!', 'hurt'); sfx.bear && sfx.bear(); }
         else if (dist > 2.4) { move = a.speed * (dist > 7 ? .55 : 1); md.copy(toT); }
         else { move = a.speed * .3; md.set(-toT.z, 0, toT.x).multiplyScalar(u.strafe); }
+        if (u.bAct && !canAtk && dist > 2.6) move = 0;
         if (canAtk && dist < 3 && u.state === 'move') startWindup(u, 'lunge');
       } else if (role === 'swipe') {
         if (dist > u.reach * .8) { move = a.speed; md.copy(toT); }
+        if (u.bAct && !canAtk && dist > 2.2) move = 0;
         if (canAtk && dist < u.reach + .6) startWindup(u, 'swipe');
       } else if (role === 'elephant') {
         if (dist > 3) { move = a.speed; md.copy(toT); }
@@ -5574,7 +5578,7 @@ function updateUnit(u, dt) {
       if (a.kind === 'horse' && tgt) { const d = toT.clone(); avoidWall(u, d, 4); steer(u, d, 2.4, dt, md); move = a.speed * .6; }
       if (u.t >= (u.recDur || a.recover)) {
         u.state = 'move'; u.t = 0;
-        u.cool = rand(a.cool[0], a.cool[1]) * (G.wave > 9 && u.team === 'enemy' ? .8 : 1) * (u.team === 'ally' ? 1.1 : 1) * (TR_OF(u) ? TR_OF(u).cool : 1) * (u.enraged ? .6 : 1);
+        u.cool = rand(a.cool[0], a.cool[1]) * (G.wave > 9 && u.team === 'enemy' ? .8 : 1) * (u.team === 'ally' ? 1.1 : 1) * (TR_OF(u) ? TR_OF(u).cool : 1) * (u.temper ? BTEMP[u.temper].cool : 1) * (u.enraged ? .6 : 1);
       }
       break;
     }
@@ -5839,6 +5843,28 @@ function animateBeast(u, dt) {
   if (st === 'stagger') { bx = -.3; headX = -.4; bz = (u.hitSide || 1) * .15; }
   if (st === 'netted') { by = m.baseY * .75; m.legs.forEach((L, i) => L.rotation.x = Math.sin(G.time * 16 + i) * .4); jaw = .3; }
   if (st === 'taunt') { jaw = .45 + Math.sin(G.time * 5) * .3; headX = -.3; }
+  // temperament, panting when badly hurt, and things animals do between attacks
+  const TP = BTEMP[u.temper] || null, sp = (c.head === 'cat' ? 'cat' : c.head === 'bear' ? 'bear' : c.head === 'bull' ? 'bull' : 'dog');
+  if (TP && st === 'move') { tailBase += TP.tail; headX += TP.head; }
+  if (u.alive && u.hp < u.maxHp * .35 && st === 'move') { jaw = Math.max(jaw, .24 + Math.sin(G.time * 15) * .09); headX += .18; tailBase -= .35; by += Math.sin(G.time * 7.5) * .012; }
+  if (st === 'move' && amt < .95 && u.alive) {
+    u.bIdleT = (u.bIdleT === undefined ? rand(.5, 2) : u.bIdleT) - dt;
+    if (!u.bAct && u.bIdleT <= 0) {
+      const acts = (TP ? TP.acts : ['sniff', 'growl']).concat(sp === 'bear' ? ['rear', 'rear'] : sp === 'bull' ? ['paw', 'paw'] : sp === 'cat' ? ['roar'] : ['shake']);
+      u.bAct = pick(acts); u.bActT = 0; u.bIdleT = rand(2.2, 4.5) * (TP ? TP.idle : 1);
+      if (flatDist(u.pos, camera.position) < 22) { if (u.bAct === 'roar' || u.bAct === 'rear') (sp === 'bear' || sp === 'bull' ? sfx.bear : sp === 'cat' ? sfx.lion : sfx.howl)(); else if (u.bAct === 'growl') (sp === 'dog' ? sfx.bark : sfx.bear)(); }
+    }
+  } else if (u.bAct && (st !== 'move' || amt > 1.15)) u.bAct = null;
+  if (u.bAct) {
+    const q = u.bActT += dt, D = { sniff: 2.2, growl: 1.8, roar: 1.6, paw: 1.7, shake: 1.0, rear: 2.3 }[u.bAct] || 1.5, e = Math.sin(clamp(q / D, 0, 1) * Math.PI), e2 = Math.min(1, e * 1.6);
+    if (u.bAct === 'sniff') { headX += .6 * e2; jaw = .05 + Math.max(0, Math.sin(q * 19)) * .05 * e; headY += Math.sin(q * 2.6) * .35 * e; by -= .04 * e; tailSw = .35; }
+    else if (u.bAct === 'growl') { headX += .32 * e2; jaw = Math.max(jaw, .28 * e2 + Math.sin(q * 42) * .03 * e); by -= m.baseY * .12 * e; bx += .08 * e; bz += Math.sin(q * 50) * .012 * e; tailSw = .08; }
+    else if (u.bAct === 'roar') { headX -= .65 * e2; jaw = Math.max(jaw, .95 * e2); bx -= .14 * e; tailSw = .5; }
+    else if (u.bAct === 'paw') { headX += .45 * e2; const sw = Math.sin(q * 9); m.legs[0].rotation.x = (-.35 + sw * .55) * e2; m.legs[0].userData.kn.rotation.x = (.6 + Math.max(0, -sw) * .7) * e2; if (sw > .95 && Math.random() < .5) burst(u.pos.clone().setY(.05), 'dust', 2, 1.2, .3); }
+    else if (u.bAct === 'shake') { bz += Math.sin(q * 38) * .2 * e; m.headG.rotation.z = Math.sin(q * 38 + .6) * .45 * e; tailSw = .7; }
+    else if (u.bAct === 'rear') { bx -= 1.05 * e2; by += m.baseY * .55 * e2; jaw = Math.max(jaw, .8 * e2); headX -= .3 * e2; m.legs[0].rotation.x = m.legs[1].rotation.x = -1.3 * e2 + Math.sin(q * 6) * .3 * e2; m.legs[0].userData.kn.rotation.x = m.legs[1].userData.kn.rotation.x = 1.1 * e2; m.legs[2].rotation.x = m.legs[3].rotation.x = .9 * e2; }
+    if (q >= D) u.bAct = null;
+  }
   if (u.flinch > 0) { headX -= .4 * u.flinch; u.flinch = Math.max(0, u.flinch - dt * 5); }
   m.body.position.y = lerp(m.body.position.y, by, 1 - Math.exp(-18 * dt));
   m.body.rotation.x = lerp(m.body.rotation.x, bx, 1 - Math.exp(-14 * dt));
@@ -5910,6 +5936,15 @@ const TRAITS = {
   cunning:  { name: 'хитрый',     cool: .95, guard: 1,    retreat: .3,  flank: .6,  barks: ['Сзади!', 'Попался', 'Обойду…'] },
   vengeful: { name: 'мститель',   cool: 1,   guard: 1,    retreat: .2,  flank: .2,  barks: ['За брата!', 'Ты заплатишь!', 'Кровь за кровь!'] },
 };
+// animal temperaments: how often they attack, how they carry head and tail, what they do between attacks
+const BTEMP = {
+  fierce: { name: 'свирепый', cool: .72, tail: .25, head: .12, idle: 1.4, acts: ['growl', 'roar', 'growl'] },
+  sly:    { name: 'хитрый',   cool: .95, tail: -.1, head: .2,  idle: 1,   acts: ['sniff', 'growl', 'shake'] },
+  wary:   { name: 'пугливый', cool: 1.35, tail: -.45, head: -.05, idle: .8, acts: ['sniff', 'shake', 'sniff'] },
+  proud:  { name: 'гордый',   cool: 1,   tail: .35, head: -.2, idle: 1,   acts: ['roar', 'shake', 'sniff'] },
+  grumpy: { name: 'угрюмый',  cool: 1.1, tail: 0,   head: .1,  idle: 1.1, acts: ['growl', 'paw', 'sniff'] },
+};
+const BTEMP_OF = { wolf: ['fierce', 'sly', 'wary'], dog: ['fierce', 'sly', 'proud'], lion: ['proud', 'fierce', 'sly'], tiger: ['sly', 'fierce', 'proud'], bear: ['grumpy', 'fierce', 'wary'], bull: ['grumpy', 'fierce', 'proud'] };
 const TR_OF = u => (u && u.trait && TRAITS[u.trait]) || null;
 function bark(u, p = 1) { const T = TR_OF(u); if (!T || !u.alive || Math.random() > p) return; if ((u.barkT || 0) > G.time) return; u.barkT = G.time + 4; u.barkUntil = G.time + 1.1; floatText(u.pos.clone().setY((u.height || 2) + .75), '«' + pick(T.barks) + '»', 'block'); }
 /* =================== Dropped weapons & shields (physics props) =================== */
@@ -7142,7 +7177,7 @@ const MODS = {
 const WAVE_NAMES = { tiro: ['новобранец', 'новобранца'], rebel: ['восставший', 'восставших'], retiarius: ['ретиарий', 'ретиария'], murmillo: ['мурмиллон', 'мурмиллона'], sagittarius: ['лучник', 'лучника'], dimachaerus: ['димахер', 'димахера'], champion: ['чемпион арены', 'чемпиона'], wolf: ['волк', 'волка'], lion: ['лев', 'льва'], tiger: ['тигр', 'тигра'], bear: ['медведь', 'медведя'], bull: ['бык', 'быка'], elephant: ['боевой слон', 'слона'], eques: ['эквит', 'эквита'], hippotoxotes: ['конный лучник', 'конных лучника'], spartacus: ['Спартак', ''], achilles: ['Ахиллес', ''], minotaur: ['Минотавр', ''], centaur: ['кентавр Несс', ''], hercules: ['Геракл', ''], cyclops: ['циклоп Полифем', ''], giant: ['гигант Антей', ''], arbaros: ['Арбарос', ''] };
 const MYTH = ['spartacus', 'achilles', 'minotaur', 'centaur', 'hercules', 'cyclops', 'giant', 'arbaros', 'boneKnight'];
 const CAMPAIGN = [null, ['tiro'], ['tiro', 'wolf', 'wolf'], ['h_swordsman', 'h_spearman'], ['eques', 'h_shieldBearer'], ['spartacus'], ['lion', 'h_berserker'], ['h_halberdier', 'h_duelist', 'sagittarius'], ['achilles'], ['bear', 'bull', 'h_warriorMonk', 'h_mercCaptain'], ['hippotoxotes', 'eques', 'h_veteranKnight'], ['minotaur'], ['champion', 'h_executioner'], ['elephant', 'h_paladin'], ['centaur', 'wolf', 'wolf'], ['h_darkKnight', 'h_royalGuard', 'h_greatsword'], ['hercules'], ['h_blackKnight', 'h_giantHammer', 'hippotoxotes'], ['cyclops'], ['h_royalExecutioner', 'h_arenaChampion', 'eques'], ['giant'], ['arbaros']];
-{ const EXTRA = { 5: ['kz_shokpar'], 8: ['kz_naizager', 'kz_mergen'], 10: ['kz_rider', 'hoplomachus'], 11: ['h_batyr'], 3: ['murmillo'], 4: ['retiarius'], 6: ['h_barbarus'], 7: ['dimachaerus'], 9: ['h_poisoner'], 10: ['hoplomachus'], 12: ['h_samurai'], 14: ['h_achillesKatana'], 17: ['boneKnight'] }; for (const w in EXTRA) if (CAMPAIGN[w]) for (const k of EXTRA[w]) if (ARCH[k] && !CAMPAIGN[w].includes(k)) CAMPAIGN[w].push(k); }
+{ const EXTRA = { 5: ['kz_shokpar'], 8: ['kz_naizager', 'kz_mergen'], 10: ['kz_rider', 'hoplomachus'], 11: ['h_batyr'], 3: ['murmillo'], 4: ['retiarius'], 6: ['h_barbarus'], 7: ['dimachaerus'], 9: ['h_poisoner'], 12: ['h_samurai'], 14: ['h_achillesKatana'], 17: ['boneKnight'] }; for (const w in EXTRA) if (CAMPAIGN[w]) for (const k of EXTRA[w]) if (ARCH[k] && !CAMPAIGN[w].includes(k)) CAMPAIGN[w].push(k); }
 function waveList(n) {
   if (G.mode === 'horsemen') {
     const i = (n - 1) % 4, round = Math.floor((n - 1) / 4), h = HORSEMEN[i];
