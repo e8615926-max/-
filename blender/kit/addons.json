@@ -1,0 +1,23 @@
+{
+  "blender": "5.3",
+  "verified_on": "2026-12-05, Blender 5.3.0 (cloud, headless): installed, enabled and smoke-tested",
+  "extensions": [
+    { "id": "mpfb", "name": "MPFB (MakeHuman)", "version": "2.0.18", "license": "GPL-3.0-or-later",
+      "url": "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip",
+      "sha256": "c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad" },
+    { "id": "ucupaint", "name": "Ucupaint", "version": "3.0.2", "license": "GPL-3.0-or-later",
+      "url": "https://extensions.blender.org/download/sha256:0f3d42b857c364a9d5559b9a3a9dc7b371cb11db9ef141ba3fabf957d9c68eb2/add-on-ucupaint-v3.0.2.zip",
+      "sha256": "0f3d42b857c364a9d5559b9a3a9dc7b371cb11db9ef141ba3fabf957d9c68eb2" },
+    { "id": "act_game_asset_creation_toolset", "name": "ACT: Game Asset Creation Toolset", "version": "2025.2.1", "license": "GPL-3.0-or-later",
+      "url": "https://extensions.blender.org/download/sha256:e733197281ff010e1b5fd4ddc9c17249becc7a14c759ae87e82fa1bed9deb284/add-on-act-game-asset-creation-toolset-v2025.2.1.zip",
+      "sha256": "e733197281ff010e1b5fd4ddc9c17249becc7a14c759ae87e82fa1bed9deb284" },
+    { "id": "easyweight", "name": "EasyWeight", "version": "1.1.3", "license": "GPL-3.0-or-later",
+      "url": "https://extensions.blender.org/download/sha256:6a608ee3bf5f8ca5fa9ed6596d19416b40944be33cfaecd26080259eadd507d5/add-on-easyweight-v1.1.3.zip",
+      "sha256": "6a608ee3bf5f8ca5fa9ed6596d19416b40944be33cfaecd26080259eadd507d5" }
+  ],
+  "builtin": ["rigify", "node_wrangler", "io_scene_fbx", "io_scene_gltf2"],
+  "blender_mcp": { "name": "Blender MCP add-on", "version": "2.2", "license": "GPL-3.0-or-later",
+    "url": "https://raw.githubusercontent.com/ahujasid/blender-mcp/main/addon.py",
+    "sha256": "9616dac86ce375a72289ba61c58a5a44288ca9b86b2be82728de97ff55ed3f6a",
+    "server": "uvx blender-mcp (PyPI blender-mcp 2.0.0)" }
+}
