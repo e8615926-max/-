@@ -1666,6 +1666,33 @@ function buildShield(kind, paint, metal) {
     P(BOX(.2, .05, .02), goldM, 0, .3, .045); for (let i = -1; i <= 1; i++) P(new THREE.ConeGeometry(.03, .1, 4), goldM, i * .08, .37, .045);
     P(new THREE.SphereGeometry(.035, 8, 6), M(0x2040c0, { emissive: 0x081030 }), 0, .12, .055);
     backGrip(.24);
+  } else if (kind === 'kiteTree' || kind === 'kiteMoon' || kind === 'pavise') { // painted heraldic shields: device drawn on canvas, mapped across the face
+    const pav = kind === 'pavise', W = pav ? .32 : .28, T = pav ? .62 : .4, B = pav ? -.78 : -.62, sh = new THREE.Shape();
+    if (pav) { sh.moveTo(-W, T); sh.lineTo(-W * .55, T + .05); sh.lineTo(W * .55, T + .05); sh.lineTo(W, T); sh.lineTo(W * .92, B + .18); sh.lineTo(0, B); sh.lineTo(-W * .92, B + .18); sh.lineTo(-W, T); }
+    else { sh.moveTo(-W, T); sh.quadraticCurveTo(0, T + .06, W, T); sh.lineTo(W, .05); sh.quadraticCurveTo(W * .95, B * .6, 0, B); sh.quadraticCurveTo(-W * .95, B * .6, -W, .05); sh.lineTo(-W, T); }
+    const tex = genCanvas(256, 512, (x, w, h) => {
+      const gold = '#d4a640', U = v => v * w;
+      if (kind === 'kiteTree') { x.fillStyle = '#ebe8e1'; x.fillRect(0, 0, w, h); x.strokeStyle = gold; x.fillStyle = gold; x.lineCap = 'round';
+        const br = (x0, y0, a, len, wd, d) => { if (d > 7 || len < 4) return; const x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len; x.lineWidth = wd; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+          if (d > 3) { x.beginPath(); x.ellipse(x1, y1, 5, 3, a, 0, TAU); x.fill(); } br(x1, y1, a - .42 - Math.sin(d * 3) * .1, len * .74, wd * .7, d + 1); br(x1, y1, a + .38 + Math.cos(d * 2) * .1, len * .72, wd * .7, d + 1); };
+        x.lineWidth = 16; x.beginPath(); x.moveTo(U(.5), h * .78); x.lineTo(U(.5), h * .42); x.stroke(); br(U(.5), h * .44, -Math.PI / 2, 46, 12, 0);
+        for (let i = -3; i <= 3; i++) { x.lineWidth = 6 - Math.abs(i); x.beginPath(); x.moveTo(U(.5), h * .74); x.quadraticCurveTo(U(.5 + i * .06), h * .8, U(.5 + i * .11), h * .88 + Math.abs(i) * 4); x.stroke(); }
+      } else if (kind === 'kiteMoon') { x.fillStyle = '#5b3d7c'; x.fillRect(0, 0, w, h); const g2 = x.createRadialGradient(w / 2, h * .4, 10, w / 2, h * .4, h * .7); g2.addColorStop(0, 'rgba(255,255,255,.12)'); g2.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = g2; x.fillRect(0, 0, w, h);
+        x.fillStyle = '#ece6f2'; x.beginPath(); x.arc(U(.5), h * .36, 60, 0, TAU); x.fill(); x.fillStyle = '#5b3d7c'; x.beginPath(); x.arc(U(.6), h * .33, 52, 0, TAU); x.fill();
+        x.fillStyle = '#ece6f2'; x.save(); x.translate(U(.5), h * .55); x.rotate(-.75); x.fillRect(-7, -150, 14, 230); x.fillRect(-32, 72, 64, 12); x.fillRect(-6, 84, 12, 36); x.beginPath(); x.arc(0, 124, 10, 0, TAU); x.fill(); x.beginPath(); x.moveTo(-7, -150); x.lineTo(0, -172); x.lineTo(7, -150); x.fill(); x.restore();
+        for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * TAU / 5, b = a + TAU / 10; if (!i) x.beginPath(); x.lineTo(U(.72) + Math.cos(a) * 22, h * .72 + Math.sin(a) * 22); x.lineTo(U(.72) + Math.cos(b) * 9, h * .72 + Math.sin(b) * 9); } x.closePath(); x.fill();
+      } else { x.fillStyle = '#2e4258'; x.fillRect(0, 0, w / 2, h / 2); x.fillRect(w / 2, h / 2, w / 2, h / 2); x.fillStyle = '#b8a888'; x.fillRect(w / 2, 0, w / 2, h / 2); x.fillRect(0, h / 2, w / 2, h / 2);
+        for (let i = 0; i < 600; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * .06})`; x.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 30, 1 + Math.random() * 2); }
+        x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2; for (let i = 1; i < 6; i++) { x.beginPath(); x.moveTo(i * w / 6, 0); x.lineTo(i * w / 6, h); x.stroke(); } }
+      x.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 300; i++) x.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1);
+    }, 'shield_' + kind);
+    const body = new THREE.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelThickness: .01, bevelSize: .01, bevelSegments: 1, curveSegments: 12 }); body.translate(0, 0, -.015);
+    const tm = new THREE.MeshStandardMaterial({ map: tex, roughness: .7, metalness: .05 }); tm.map.repeat.set(1 / (2 * W + .02), 1 / (T - B + .08)); tm.map.offset.set((W + .01) / (2 * W + .02), (-B + .02) / (T - B + .08)); tm.userData.uid = 'sh_' + kind;
+    P(body, tm);
+    const rimM = pav ? steelMat(0x55585e, .34) : kind === 'kiteTree' ? goldM : steelMat(0x8a8e94, .32);
+    const pts = sh.getPoints(10); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = a.distanceTo(b); if (len < .001) continue; const r = P(BOX(len + .012, .03, .052), rimM, (a.x + b.x) / 2, (a.y + b.y) / 2, 0); r.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); if (pav && i % 2 === 0) P(new THREE.SphereGeometry(.013, 6, 4), rimM, a.x * .93, a.y * .97, .032); }
+    if (pav) { const ir = steelMat(0x3a3c42, .36); P(BOX(.05, .9, .03), ir, 0, -.08, .035); P(BOX(.36, .05, .03), ir, 0, .1, .035); for (const [x2, y2] of [[0, .4], [0, -.52], [.18, .1], [-.18, .1]]) { const c = P(BOX(.07, .07, .03), ir, x2, y2, .037); c.rotation.z = Math.PI / 4; } }
+    backGrip(.22);
   } else if (kind === 'heater') {
     const sh = new THREE.Shape(); sh.moveTo(-.27, .38); sh.lineTo(.27, .38); sh.lineTo(.27, .02); sh.quadraticCurveTo(.25, -.36, 0, -.56); sh.quadraticCurveTo(-.25, -.36, -.27, .02);
     const body = new THREE.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelThickness: .01, bevelSize: .01, bevelSegments: 1, curveSegments: 10 }); body.translate(0, 0, -.015);
@@ -3402,6 +3429,30 @@ function makeHumanoid(cfg) {
       part(BOX(.03, .3, .02), web, g, .2, -.2, .14).rotation.z = .2;
     });
   }
+  if (cfg.wingCrest) bakeOn(head, g => { // dragon-wing crest with a long horsehair plume
+    const red = M(cfg.wingCrest, { roughness: .45, side: THREE.DoubleSide }), gold = steelMat(0xc89a48, .26, 1.05), plume = M(cfg.crest || 0xb01818, { roughness: .9 });
+    for (const sd of [-1, 1]) { const w = new THREE.Shape(); w.moveTo(0, 0); w.lineTo(.05, .14); w.lineTo(.13, .2); w.lineTo(.11, .13); w.lineTo(.17, .14); w.lineTo(.13, .07); w.lineTo(.19, .05); w.lineTo(.12, .01); w.lineTo(.04, -.03);
+      const geo = new THREE.ExtrudeGeometry(w, { depth: .008, bevelEnabled: false }); const wm = part(geo, red, g, sd * .1, .42, -.02); wm.scale.set(sd * 1.7, 1.7, 1); wm.rotation.y = sd * -.35; part(new THREE.SphereGeometry(.022, 8, 6), gold, g, sd * .1, .42, -.02); }
+    part(BOX(.03, .05, .06), gold, g, 0, .47, -.02);
+    for (let i = 0; i < 9; i++) { const sp = (i - 4) * .012, pts = [new V3(sp, .48, -.02), new V3(sp * 2, .6, -.12), new V3(sp * 3, .5, -.3), new V3(sp * 4 + (i % 2 ? .01 : -.01), .2, -.36 - (i % 3) * .02)];
+      part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, .016 - Math.abs(i - 4) * .0015, 5), plume, g); }
+  });
+  if (cfg.colossus) { // oversized spiked pauldrons, flared vambraces and huge gauntlets
+    const st = steelMat(cfg.armorMetal || 0x55585e, .32, 1.05), stD = steelMat(0x2e3036, .38, .9), lea = leatherMat(0x5a3a22);
+    for (const A of [m.R, m.L]) { const sd = A === m.R ? -1 : 1;
+      bakeOn(A.sh, g => { const d = part(new THREE.SphereGeometry(.17, 20, 12, 0, TAU, 0, Math.PI * .58), st, g, sd * .03, .02, 0); d.scale.set(1.1, .95, 1.05);
+        for (let k = 0; k < 3; k++) part(new THREE.TorusGeometry(.15 - k * .012, .01, 5, 20, Math.PI * 1.2), st, g, sd * .04, -.08 - k * .05, 0).rotation.set(Math.PI / 2, 0, sd > 0 ? -.3 : Math.PI + .3);
+        for (const [a, b] of [[.0, .3], [.7, .55], [-.6, .5]]) { const c = part(new THREE.ConeGeometry(.032, .14, 6), stD, g, sd * (.08 + Math.abs(a) * .05), .1, a * .12); c.rotation.set(a * .5, 0, -sd * b); }
+        for (const y of [-.1, -.17]) part(BOX(.15, .02, .16), lea, g, sd * .02, y, 0); });
+      bakeOn(A.el, g => { const v = part(new THREE.CylinderGeometry(.09, .12, .26, 16, 1, true), st, g, 0, -.16, 0); v.material.side = THREE.DoubleSide; part(new THREE.TorusGeometry(.12, .01, 5, 20), stD, g, 0, -.29, 0).rotation.x = Math.PI / 2;
+        for (const y of [-.06, -.22]) { const c = part(new THREE.ConeGeometry(.024, .1, 6), stD, g, sd * .11, y, -.02); c.rotation.z = -sd * Math.PI / 2; } });
+      bakeOn(A.hand, g => { const b = part(BOX(.14, .14, .13), st, g, 0, -.05, .01); for (let k = 0; k < 4; k++) part(BOX(.03, .05, .13), stD, g, -.045 + k * .03, -.13, .02);
+        part(new THREE.SphereGeometry(.085, 12, 8), st, g, 0, -.07, 0).scale.set(1.05, .85, 1.05); for (const z of [-.04, .04]) { const c = part(new THREE.ConeGeometry(.02, .08, 6), stD, g, 0, -.16, z); c.rotation.x = Math.PI; } });
+    }
+  }
+  if (cfg.pavise) { const pv = buildShield('pavise', M(0x8a8a8a), steelMat(0x55585e, .34)); pv.scale.setScalar(.92); pv.position.set(.02, .3, -.3); pv.rotation.set(-.08, Math.PI, .05); torso.add(pv); }
+  if (cfg.brooch) bakeOn(torso, g => { const gold = steelMat(0xc89a48, .26, 1.05); part(new THREE.TorusGeometry(.045, .01, 6, 18, Math.PI * 1.7), gold, g, -.13, .5, .2).rotation.y = -.3; part(BOX(.11, .012, .012), gold, g, -.13, .5, .21).rotation.z = .4;
+    const st = part(BOX(.045, .72, .012), leatherMat(0x5a3a22), g, .03, .3, .23); st.rotation.z = .7; });
   if (cfg.quiverPack) bakeOn(torso, g => { const lea = leatherMat(0x3a2a1e); const q = part(new THREE.CylinderGeometry(.12, .14, .62, 14), lea, g, .05, .38, -.27); q.rotation.z = -.15; for (const y of [.18, .5]) { const b = part(new THREE.TorusGeometry(.13, .012, 5, 16), leatherMat(0x2a1a10), g, .02 + y * .1, y + .02, -.27); b.rotation.set(Math.PI / 2, 0, -.15); } for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const sh = part(new THREE.CylinderGeometry(.006, .006, .28, 4), M(0x6a5032), g, .1 + Math.cos(a) * .06, .78, -.27 + Math.sin(a) * .06); sh.rotation.z = -.15; const f = part(BOX(.05, .07, .004), M(0xe8e4da), g, .11 + Math.cos(a) * .06, .88, -.27 + Math.sin(a) * .06); f.rotation.y = a; } for (const sd of [-1, 1]) { const st = part(BOX(.04, .55, .015), leatherMat(0x2a1a10), g, sd * .12, .3, sd > 0 ? .2 : -.19); st.rotation.z = sd * .45; } });
   if (cfg.cape && !(cfg.glb && GLB[cfg.glb])) { addCape(m, cfg.cape); if (cfg.bigCape && m.cape) m.cape.forEach((sg, i) => { sg.scale.set(1.06, 1.16, 1.04); }); if (cfg.furCape && m.cape) { const fm = furMat(cfg.cape, 'cape'); for (const sg of m.cape) sg.traverse(o => { if (o.isMesh) { o.material = fm; o.scale.set(1.15, 1.05, 1.15); } }); } }
   if (cfg.glb && GLB[cfg.glb]) { if (!attachGLB(m, cfg.glb)) { GLB[cfg.glb].pending.push(m); loadGLB(cfg.glb); } }
@@ -3795,6 +3846,19 @@ ARCH.hmFamine = { kind: 'horse', boss: true, myth: true, horseman: true, name: '
   look: { rider: { weapon: 'mace', weapon2: 'scales', helmet: 'hFamine', armorType: 'plate', armorMetal: 0xb8bcae, chest: 'tabard', cloth: 0xd8d4c4, tabardEmblem: false, cape: 0x6a6a4a, bigCape: true, belt: 0x3a3a2a, skin: 0x9aa088 }, horse: { skeleton: true, mane: 0x3a4a2a, caparison: 0xd8d4c4, eyeGlow: 0xb8f0a0 } } };
 ARCH.boneKnight = { kind: 'human', boss: true, myth: true, fixedLook: true, name: 'Костяной рыцарь', epi: 'Череп-шлем, корона шипов и цеп: тяжёлые размашистые удары, щит с шипами', hp: 900, dmg: 26, speed: 3.6, windup: .68, strike: .16, recover: .55, cool: [1.0, 1.8], gold: 260, guard: .45, combo: .35, scale: 1.12, abil: ['bash', 'dash'],
   look: { glb: 'boneKnight', weapon: 'flail', shield: 'bonewood', helmet: 'skullhelm', armorType: 'plate', armorMetal: 0xe0d6c0, metal: 0xe0d6c0, chest: 'tabard', cloth: 0xd8ccb0, crest: 0x6a1418, tabardEmblem: false, greaves: true, pads: true, furShoulder: 0x1e1a18, cape: 0x6a1418, bigCape: true, belt: 0x7a1418, holster: 'sword', sheath: 0x141214, skin: 0xc8b8a0 } };
+// new NPCs from concept sheets (original names and devices)
+ARCH.violetGuard = { kind: 'human', fixedLook: true, name: 'Лиловый стражник', hp: 120, dmg: 19, speed: 3.3, windup: .78, strike: .14, recover: .55, cool: [1.1, 2.0], gold: 28, guard: .45, combo: .2,
+  look: { weapon: 'mace', shield: 'kiteMoon', helmet: 'kettle', armorType: 'chain', metal: 0xb8bcc2, chest: 'tabard', cloth: 0x5b3d7c, rondels: true, crest: 0xece6f2, mailSkirt: true, greaves: false, belt: 0x5a3a22, skin: 0xc8905f } };
+ARCH.crimsonWyrm = { kind: 'human', fixedLook: true, boss: true, name: 'Рыцарь Багрового Змея', epi: 'Чёрные латы, крылья змея на шлеме: меч и кинжал, стремительные связки', hp: 420, dmg: 24, speed: 3.9, windup: .6, strike: .14, recover: .45, cool: [.8, 1.5], gold: 140, guard: .3, combo: .55,
+  look: { weapon: 'longsword', weapon2: 'dagger', helmet: 'hk10', wingCrest: 0xa01418, crest: 0xc01818, armorType: 'plate', armorMetal: 0x1e1f25, metal: 0x1e1f25, chest: 'tabard', cloth: 0x141418, tabardEmblem: false, badge: 0xc01818, rondels: true, mailSkirt: true, greaves: true, pads: true, belt: 0x6a1a14, skin: 0xd0a080 } };
+ARCH.whiteTree = { kind: 'human', fixedLook: true, name: 'Рыцарь Белого Древа', hp: 190, dmg: 22, speed: 3.4, windup: .7, strike: .14, recover: .5, cool: [1.0, 1.8], gold: 60, guard: .55, combo: .3,
+  look: { weapon: 'longsword', shield: 'kiteTree', helmet: 'hk3', antlers: true, armorType: 'plate', armorMetal: 0xdadde2, metal: 0xdadde2, chest: 'tabard', cloth: 0xece8e0, crest: 0xc8a040, greaves: true, pads: true, rondels: true, belt: 0x5a3a22, holster: 'dagger', sheath: 0xece8e0, skin: 0xd8b08a } };
+ARCH.paviseCrossbow = { kind: 'human', fixedLook: true, name: 'Павезьер-арбалетчик', hp: 170, dmg: 26, speed: 3.0, windup: 1.3, strike: .1, recover: .7, cool: [2.0, 3.0], role: 'archer', gold: 45,
+  look: { weapon: 'crossbow', helmet: 'hk14', armorType: 'plate', armorMetal: 0x4a4d54, metal: 0x4a4d54, chest: 'tabard', cloth: 0x2e4258, tabardEmblem: false, cape: 0x2e4258, pavise: true, greaves: true, pads: true, belt: 0x5a3a22, skin: 0xc8905f } };
+ARCH.huskarl = { kind: 'human', fixedLook: true, name: 'Северный хускарл', hp: 150, dmg: 21, speed: 3.6, windup: .66, strike: .14, recover: .48, cool: [.9, 1.6], gold: 35, combo: .5,
+  look: { weapon: 'axe', weapon2: 'axe', helmet: 'gjermund', armorType: 'chain', chest: 'chain', cloth: 0x8a2a1a, crest: 0x8a2a1a, cape: 0x4a5a2a, brooch: true, belt: 0x5a3a22, beard: 0x5a3a22, skin: 0xd8a882 } };
+ARCH.ironColossus = { kind: 'human', fixedLook: true, boss: true, name: 'Железный колосс', epi: 'Гора стали без оружия: шипастые кулаки сбивают с ног', hp: 650, dmg: 30, speed: 3.1, windup: .75, strike: .16, recover: .6, cool: [1.1, 1.9], gold: 180, scale: 1.22, fists: true, abil: ['dash'],
+  look: { helmet: 'hk5', armorType: 'plate', armorMetal: 0x55585e, metal: 0x55585e, chest: 'plate', cloth: 0x1e2a2a, colossus: true, greaves: true, pads: true, belt: 0x6a4a2a, skin: 0x2a2a2e } };
 const HORSEMEN = ['hmConquest', 'hmDeath', 'hmWar', 'hmFamine'];
 const HM_GUARD = { hmConquest: ['hippotoxotes', 'sagittarius'], hmDeath: ['tiro', 'tiro', 'rebel'], hmWar: ['eques', 'h_berserker'], hmFamine: ['rebel', 'rebel', 'h_poisoner'] };
 
@@ -4698,6 +4762,7 @@ function createUnit(key, team, opts = {}) {
     label: opts.label || (a.captain ? a.name : a.myth ? a.name : a.boss && a.kind === 'human' ? `${pick(NAMES)}, чемпион` : a.kind === 'human' ? `${pick(NAMES)} · ${a.name}` : a.name),
   };
   u.nid = ++G.nidSeq;
+  if (a.fists) { u.fists = true; u.reach = 1.45 * sc; }
   if (a.abil) for (const ab of a.abil) u.cd[ab] = rand(1.5, 4);
   if (a.kind === 'human' && !a.boss && !a.myth && !opts.keepLook && !opts.noTrait && (team === 'enemy' || team === 'ally')) { u.trait = pick(Object.keys(TRAITS)); u.label += ' · ' + TRAITS[u.trait].name; }
   if (a.kind === 'beast' && BTEMP_OF[key]) { u.temper = pick(BTEMP_OF[key]); u.label += ' · ' + BTEMP[u.temper].name; }
@@ -7265,7 +7330,7 @@ const MODS = {
 const WAVE_NAMES = { tiro: ['новобранец', 'новобранца'], rebel: ['восставший', 'восставших'], retiarius: ['ретиарий', 'ретиария'], murmillo: ['мурмиллон', 'мурмиллона'], sagittarius: ['лучник', 'лучника'], dimachaerus: ['димахер', 'димахера'], champion: ['чемпион арены', 'чемпиона'], wolf: ['волк', 'волка'], lion: ['лев', 'льва'], tiger: ['тигр', 'тигра'], bear: ['медведь', 'медведя'], bull: ['бык', 'быка'], elephant: ['боевой слон', 'слона'], eques: ['эквит', 'эквита'], hippotoxotes: ['конный лучник', 'конных лучника'], spartacus: ['Спартак', ''], achilles: ['Ахиллес', ''], minotaur: ['Минотавр', ''], centaur: ['кентавр Несс', ''], hercules: ['Геракл', ''], cyclops: ['циклоп Полифем', ''], giant: ['гигант Антей', ''], arbaros: ['Арбарос', ''] };
 const MYTH = ['spartacus', 'achilles', 'minotaur', 'centaur', 'hercules', 'cyclops', 'giant', 'arbaros', 'boneKnight'];
 const CAMPAIGN = [null, ['tiro'], ['tiro', 'wolf', 'wolf'], ['h_swordsman', 'h_spearman'], ['eques', 'h_shieldBearer'], ['spartacus'], ['lion', 'h_berserker'], ['h_halberdier', 'h_duelist', 'sagittarius'], ['achilles'], ['bear', 'bull', 'h_warriorMonk', 'h_mercCaptain'], ['hippotoxotes', 'eques', 'h_veteranKnight'], ['minotaur'], ['champion', 'h_executioner'], ['elephant', 'h_paladin'], ['centaur', 'wolf', 'wolf'], ['h_darkKnight', 'h_royalGuard', 'h_greatsword'], ['hercules'], ['h_blackKnight', 'h_giantHammer', 'hippotoxotes'], ['cyclops'], ['h_royalExecutioner', 'h_arenaChampion', 'eques'], ['giant'], ['arbaros']];
-{ const EXTRA = { 5: ['kz_shokpar'], 8: ['kz_naizager', 'kz_mergen'], 10: ['kz_rider', 'hoplomachus'], 11: ['h_batyr'], 3: ['murmillo'], 4: ['retiarius'], 6: ['h_barbarus'], 7: ['dimachaerus'], 9: ['h_poisoner'], 12: ['h_samurai'], 14: ['h_achillesKatana'], 17: ['boneKnight'] }; for (const w in EXTRA) if (CAMPAIGN[w]) for (const k of EXTRA[w]) if (ARCH[k] && !CAMPAIGN[w].includes(k)) CAMPAIGN[w].push(k); }
+{ const EXTRA = { 5: ['kz_shokpar'], 8: ['kz_naizager', 'kz_mergen'], 10: ['kz_rider', 'hoplomachus'], 11: ['h_batyr'], 3: ['murmillo'], 4: ['retiarius'], 7: ['dimachaerus'], 12: ['h_samurai', 'whiteTree'], 14: ['h_achillesKatana', 'crimsonWyrm'], 17: ['boneKnight'], 2: ['violetGuard'], 6: ['h_barbarus', 'huskarl'], 9: ['h_poisoner', 'paviseCrossbow'], 16: ['ironColossus'] }; for (const w in EXTRA) if (CAMPAIGN[w]) for (const k of EXTRA[w]) if (ARCH[k] && !CAMPAIGN[w].includes(k)) CAMPAIGN[w].push(k); }
 function waveList(n) {
   if (G.mode === 'horsemen') {
     const i = (n - 1) % 4, round = Math.floor((n - 1) / 4), h = HORSEMEN[i];
@@ -7418,7 +7483,7 @@ const SHOP = [
 ];
 // fighters are not for hire: allies walk out on their own in some rounds
 { const ALLY_IDS = ['dog', 'wolf', 'glad', 'archer', 'eques', 'medic', 'banner', 'xbow', 'guard', 'bear']; for (let i = SHOP.length - 1; i >= 0; i--) if (ALLY_IDS.includes(SHOP[i].id)) SHOP.splice(i, 1); for (let i = UPGRADES.length - 1; i >= 0; i--) if (UPGRADES[i].id === 'dog') UPGRADES.splice(i, 1); }
-const ALLY_POOL = ['allyGlad', 'allyArcher', 'allyMedic', 'allyBanner', 'allyCrossbow', 'allyGuardian', 'merc', 'dog', 'wolf', 'allyEques', 'allyBatyr'];
+const ALLY_POOL = ['violetGuard', 'whiteTree', 'paviseCrossbow', 'huskarl', 'allyGlad', 'allyArcher', 'allyMedic', 'allyBanner', 'allyCrossbow', 'allyGuardian', 'merc', 'dog', 'wolf', 'allyEques', 'allyBatyr'];
 function alliesJoin() {
   if (NET.started || G.wave < 2) return;
   const n = G.wave % 4 === 0 ? 2 : Math.random() < .35 ? 1 : 0, free = Math.max(0, 4 - aliveAllies().length), k = Math.min(n, free);
