@@ -1044,9 +1044,9 @@ const BOX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n);
 const SKINS = [0xf1c9a5, 0xe8bd96, 0xd6a27a, 0xc68a5e, 0xb67c55, 0x9a6440, 0x8d5a3a, 0x6e4428, 0x5a3820];
 const HAIRS = [0x141010, 0x2a1a10, 0x3e2614, 0x5a3a1e, 0x7a4a24, 0x9a5a2a, 0xc8a060, 0xd8c08a, 0x8a8a8a, 0xb0b0b0, 0x8a2a14];
-const THRUST = ['spear', 'trident', 'lance', 'rapier', 'iklwa', 'naiza'];
-const BLUNT = ['club', 'tree', 'mace', 'hammer', 'staff', 'polehammer'];
-const TWOH = ['glaive', 'falx', 'labrys', 'tree', 'greatsword', 'halberd', 'hammer', 'exaxe', 'staff', 'waraxe', 'polehammer', 'scythe', 'flamesword', 'naginata'];
+const THRUST = ['katar', 'sai', 'jumonji', 'kamayari', 'qiang', 'spear', 'trident', 'lance', 'rapier', 'iklwa', 'naiza'];
+const BLUNT = ['daitsuchi', 'tetsubo', 'suantou', 'jitte', 'club', 'tree', 'mace', 'hammer', 'staff', 'polehammer'];
+const TWOH = ['nodachi', 'nagamaki', 'masakari', 'daitsuchi', 'tetsubo', 'bisento', 'dadao', 'glaive', 'falx', 'labrys', 'tree', 'greatsword', 'halberd', 'hammer', 'exaxe', 'staff', 'waraxe', 'polehammer', 'scythe', 'flamesword', 'naginata'];
 
 /* ---- detailed blades: extruded with bevelled edges (diamond cross-section) ---- */
 function bladeGeo(len, w, th, tipL, o = {}) {
@@ -1081,8 +1081,8 @@ function mergeKeep(g) {
   return g;
 }
 function bladeSteel(color = 0xa4a9b0) { const b = steelMat(color, .24, 1.2), c = b.clone(); c.onBeforeCompile = b.onBeforeCompile; c.customProgramCacheKey = b.customProgramCacheKey; c.emissive = new THREE.Color(0); c.userData = {}; return c; }
-const SHEATH_OK = ['sword', 'sica', 'longsword', 'katana', 'rapier', 'dagger', 'dao', 'shamshir', 'kopis', 'goldsword', 'darksword', 'kylysh'];
-const HANG_OK = ['axe', 'mace', 'club', 'macuahuitl', 'khopesh', 'shokpar'];
+const SHEATH_OK = ['wakizashi', 'ninjato', 'tulwar', 'sword', 'sica', 'longsword', 'katana', 'rapier', 'dagger', 'dao', 'shamshir', 'kopis', 'goldsword', 'darksword', 'kylysh'];
+const HANG_OK = ['zaghnal', 'kama', 'jitte', 'axe', 'mace', 'club', 'macuahuitl', 'khopesh', 'shokpar'];
 // ---- scabbards: weapons rest in the sheath until a foe comes close, then are drawn with a scrape and sparks ----
 const smst = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 // flail pendulum: the ball lags behind the haft, swings out on strikes and settles under gravity
@@ -1186,7 +1186,7 @@ function buildWeapon(kind, metal, wood, glowMat) {
   const ring = (r, t, z, mat) => part(new THREE.TorusGeometry(r, t, 4, 10), mat, g, 0, 0, z);
   const wrap = (z0, z1, r, mat) => { part(CYL(r, r, z1 - z0, 8), mat, g, 0, 0, (z0 + z1) / 2).rotation.x = X; for (let z = z0 + .02; z < z1 - .01; z += .03) ring(r, .006, z, mat === leatherM ? M(0x241408) : leatherM); };
   const quillon = (len, r, z, mat, droop = 0) => { for (const sd of [-1, 1]) { const q = part(new THREE.CylinderGeometry(r * .7, r, len, 6), mat, g, sd * len / 2, 0, z + droop * .5); q.rotation.z = Math.PI / 2; q.rotation.y = -sd * droop * 2; part(new THREE.SphereGeometry(r * 1.25, 6, 5), mat, g, sd * len, 0, z + droop); } part(BOX(r * 2.6, r * 2.4, r * 3.2), mat, g, 0, 0, z); };
-  const DETAILED = ['glaive', 'flail', 'kylysh', 'shokpar', 'naiza', 'dao', 'shamshir', 'kopis', 'naginata', 'iklwa', 'macuahuitl', 'falx', 'khopesh', 'spear', 'scythe', 'scales', 'flamesword', 'sword', 'longsword', 'greatsword', 'darksword', 'katana', 'rapier', 'sica', 'dagger', 'axe', 'mace', 'goldsword', 'waraxe', 'polehammer'];
+  const DETAILED = ['nodachi', 'nagamaki', 'wakizashi', 'ninjato', 'tulwar', 'kukri', 'katar', 'sai', 'kama', 'zaghnal', 'masakari', 'daitsuchi', 'tetsubo', 'bisento', 'jumonji', 'kamayari', 'dadao', 'qiang', 'suantou', 'butterfly', 'jitte', 'glaive', 'flail', 'kylysh', 'shokpar', 'naiza', 'dao', 'shamshir', 'kopis', 'naginata', 'iklwa', 'macuahuitl', 'falx', 'khopesh', 'spear', 'scythe', 'scales', 'flamesword', 'sword', 'longsword', 'greatsword', 'darksword', 'katana', 'rapier', 'sica', 'dagger', 'axe', 'mace', 'goldsword', 'waraxe', 'polehammer'];
   if (DETAILED.includes(kind)) {
     // forged look: scratched steel with studio reflections, like the catalog helmets
     const bladeM = glowMat.onBeforeCompile && glowMat.userData.steel ? glowMat : glowMat;
@@ -1214,6 +1214,8 @@ function buildWeapon(kind, metal, wood, glowMat) {
     };
     const pommelWheel = (z, r, mat) => { const w = part(new THREE.CylinderGeometry(r, r, r * .55, 18), mat, g, 0, 0, z); w.rotation.z = X; const w2 = part(new THREE.CylinderGeometry(r * .62, r * .62, r * .7, 14), stlD, g, 0, 0, z); w2.rotation.z = X; part(new THREE.SphereGeometry(r * .3, 8, 6), brs, g, 0, 0, z - r * .9); part(new THREE.TorusGeometry(r, r * .1, 5, 18), mat, g, 0, 0, z).rotation.y = X; };
     const pommelPear = (z, r, mat) => { latheZ([[0, 0], [r * .5, -.004], [r, -r * .6], [r * .9, -r * 1.3], [r * .4, -r * 1.7], [r * .25, -r * 1.95], [0, -r * 2]], mat, z, 16); };
+    // flat profile blade: shape x runs along the weapon (z), shape y across it (y), extruded thin with bevelled edges
+    const prof = (pts, th, z0, mat = glowMat, bev = .005) => { const s = new THREE.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); const geo = new THREE.ExtrudeGeometry(s, { depth: th * .3, bevelEnabled: true, bevelThickness: th * .35, bevelSize: bev, bevelSegments: 1, curveSegments: 6 }); geo.translate(0, 0, -th * .15); geo.rotateY(-X); return part(geo, mat, g, 0, 0, z0); };
     if (kind === 'sword') { // gladius: leaf blade with central ridge, bone guard & grip, bronze-capped pommel
       const bone = M(0xe8dcc0, { roughness: .55, flatShading: false });
       part(bladeGeo(.7, .08, .022, .14, { leaf: .14, taper: .7 }), glowMat, g, 0, 0, .16);
@@ -1338,6 +1340,131 @@ function buildWeapon(kind, metal, wood, glowMat) {
       const bg = new THREE.ExtrudeGeometry(sh, { depth: .004, bevelEnabled: true, bevelThickness: .007, bevelSize: .006, bevelSegments: 1 }); bg.translate(0, 0, -.002); bg.rotateX(Math.PI / 2);
       part(bg, glowMat, g, 0, 0, 1.55); part(BOX(.012, .014, .5), blk, g, -.03, 0, 1.82);
       ud.reach = 2.95; ud.base.position.z = 1.2; ud.tip.position.set(0, 0, 2.4);
+    } else if (kind === 'nodachi') { // field katana: very long curved blade, long wrapped tsuka, broad round tsuba
+      const wrapM = M(0x16161c);
+      const kb = curvedBladeGeo(1.42, .066, .02, .14); kb.rotateZ(X); part(kb, glowMat, g, 0, 0, .3);
+      const hm = curvedBladeGeo(1.36, .01, .022, .14); hm.rotateZ(X); part(hm, M(0xf4f8ff, { emissive: 0x9aa8b8 }), g, 0, -.013, .31);
+      latheZ([[0, 0], [.026, 0], [.03, .25], [.026, .5], [0, .5]], M(0xe8e0d0), -.22, 10);
+      for (let i = 0; i < 9; i++) for (const sd of [-1, 1]) { const d = part(BOX(.054, .012, .02), wrapM, g, 0, 0, -.2 + i * .053); d.rotation.set(0, sd * .7, Math.PI / 4); }
+      const ts = part(CYL(.095, .095, .016, 24), stlD, g, 0, 0, .285); ts.rotation.x = X; part(new THREE.TorusGeometry(.095, .006, 5, 24), brs, g, 0, 0, .285);
+      part(BOX(.03, .07, .05), brs, g, 0, 0, .315); latheZ([[.032, 0], [.032, .03], [0, .03]], stlD, -.25, 12);
+      ud.reach = 2.75; ud.base.position.z = .4; ud.tip.position.set(0, .1, 1.7);
+    } else if (kind === 'nagamaki') { // long-hilted blade: wrapped hilt as long as the blade, small tsuba, broad curved blade
+      const wrapM = M(0x1c1c22);
+      latheZ([[0, 0], [.026, 0], [.028, .4], [.026, .8], [0, .8]], M(0x3a1a12), -.4, 10);
+      for (let i = 0; i < 14; i++) for (const sd of [-1, 1]) { const d = part(BOX(.054, .012, .02), wrapM, g, 0, 0, -.37 + i * .054); d.rotation.set(0, sd * .7, Math.PI / 4); }
+      latheZ([[.034, 0], [.034, .04], [0, .04]], brs, -.44, 12);
+      const ts = part(CYL(.07, .07, .014, 20), stlD, g, 0, 0, .41); ts.rotation.x = X; part(BOX(.03, .07, .05), brs, g, 0, 0, .44);
+      const nb = curvedBladeGeo(.86, .075, .02, .13); nb.rotateZ(X); part(nb, glowMat, g, 0, 0, .44);
+      ud.reach = 2.6; ud.base.position.z = .5; ud.tip.position.set(0, .09, 1.3);
+    } else if (kind === 'wakizashi' || kind === 'ninjato') { // short companion sword / straight blade with a square guard
+      const wrapM = M(kind === 'ninjato' ? 0x0c0c0e : 0x16161c), wz = kind === 'wakizashi';
+      if (wz) { const kb = curvedBladeGeo(.62, .055, .018, .06); kb.rotateZ(X); part(kb, glowMat, g, 0, 0, .13); }
+      else { part(bladeGeo(.6, .05, .016, .08, { taper: .85 }), glowMat, g, 0, 0, .13); fuller(.16, .55, .008, .016); }
+      latheZ([[0, 0], [.023, 0], [.026, .12], [.023, .24], [0, .24]], wz ? M(0xe8e0d0) : M(0x1a1a1a), -.12, 10);
+      for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { const d = part(BOX(.048, .011, .018), wrapM, g, 0, 0, -.1 + i * .052); d.rotation.set(0, sd * .7, Math.PI / 4); }
+      if (wz) { const ts = part(CYL(.065, .065, .012, 20), stlD, g, 0, 0, .12); ts.rotation.x = X; part(new THREE.TorusGeometry(.065, .004, 5, 20), brs, g, 0, 0, .12); }
+      else part(BOX(.13, .13, .012), stlD, g, 0, 0, .12);
+      latheZ([[.028, 0], [.028, .025], [0, .025]], stlD, -.14, 10);
+      ud.reach = 1.95; ud.base.position.z = .18; ud.tip.position.set(0, wz ? .04 : 0, .74);
+    } else if (kind === 'tulwar') { // indian tulwar: curved blade, short quillons with langets, bulbous grip, disc pommel
+      const tb = curvedBladeGeo(.82, .058, .016, .14); tb.rotateZ(X); part(tb, glowMat, g, 0, 0, .1);
+      latheZ([[0, 0], [.018, 0], [.025, .06], [.018, .12], [0, .12]], stlD, -.06, 12);
+      quillon(.07, .009, .075, brs); for (const sd of [-1, 1]) part(BOX(.01, .014, .05), brs, g, 0, sd * .016, .1);
+      const dp = part(CYL(.042, .042, .008, 18), brs, g, 0, 0, -.075); dp.rotation.x = X; part(new THREE.SphereGeometry(.012, 8, 6), brs, g, 0, 0, -.088);
+      ud.reach = 2.1; ud.base.position.z = .15; ud.tip.position.set(0, .12, .92);
+    } else if (kind === 'kukri') { // gurkha kukri: blade bent forward and widening toward the tip, horn hilt
+      prof([[0, .018], [.12, .03], [.26, .0], [.38, -.05], [.44, -.09], [.42, -.13], [.34, -.12], [.22, -.075], [.12, -.045], [.06, -.03], [.04, -.012], [0, -.018]], .016, .1);
+      latheZ([[0, 0], [.022, 0], [.026, .04], [.02, .07], [.025, .11], [0, .11]], M(0x2a1e16, { roughness: .5 }), -.03, 10);
+      part(BOX(.03, .05, .02), brs, g, 0, 0, .09); latheZ([[.026, 0], [.026, .012], [0, .012]], brs, -.045, 10);
+      ud.reach = 1.85; ud.base.position.z = .15; ud.tip.position.set(0, -.1, .52);
+    } else if (kind === 'katar') { // indian push dagger: broad triangular blade between two side bars, twin cross grips
+      part(bladeGeo(.36, .075, .022, .14, { taper: .55 }), glowMat, g, 0, 0, .09); fuller(.12, .36, .01, .022);
+      for (const sd of [-1, 1]) { part(BOX(.012, .022, .24), brs, g, sd * .048, 0, -.02); part(new THREE.SphereGeometry(.012, 6, 5), brs, g, sd * .048, 0, -.14); }
+      for (const z of [-.03, .03]) { const b = part(CYL(.011, .011, .1, 8), stlD, g, 0, 0, z); b.rotation.z = X; latheZ([[.016, 0], [.016, .012], [0, .012]], brs, z - .006, 8).scale.set(.6, .6, 1); }
+      part(BOX(.11, .03, .022), brs, g, 0, 0, .085);
+      ud.reach = 1.75; ud.base.position.z = .12; ud.tip.position.z = .45;
+    } else if (kind === 'sai') { // okinawan sai: long round prong, two forward tines, cord-wrapped grip
+      latheZ([[0, 0], [.011, 0], [.009, .32], [.006, .4], [0, .44]], stl, .07, 8);
+      for (const sd of [-1, 1]) part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0, 0, .07), new V3(0, sd * .05, .07), new V3(0, sd * .068, .12), new V3(0, sd * .062, .19)]), 12, .007, 6, false), stl, g);
+      latheZ([[0, 0], [.014, 0], [.016, .07], [.014, .14], [0, .14]], gripM, -.07, 8); helix(-.06, .06, .016, 9, M(0x1a1410), .003);
+      latheZ([[0, 0], [.02, .005], [.016, .02], [0, .025]], stl, -.095, 10);
+      ud.reach = 1.8; ud.base.position.z = .12; ud.tip.position.z = .5;
+    } else if (kind === 'kama') { // farmer's sickle: short wooden handle with a hooked blade set at a right angle
+      latheZ([[0, 0], [.02, 0], [.022, .3], [.02, .44], [0, .44]], wood, -.14, 10);
+      latheZ([[.024, 0], [.024, .03], [0, .03]], stl, .26, 10);
+      { const pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10; pts.push([.02 + .07 * Math.sin(a * 2.4), -a * .3]); } for (let i = 10; i >= 0; i--) { const a = i / 10; pts.push([-.012 + .05 * Math.sin(a * 2.2), -a * .27]); } prof(pts, .01, .28); }
+      ud.reach = 1.85; ud.base.position.z = .2; ud.tip.position.set(0, -.25, .32);
+    } else if (kind === 'zaghnal') { // persian zaghnal: long knife-shaped beak on a war hammer haft, small hammer back
+      latheZ([[0, 0], [.022, 0], [.022, .5], [.026, .8], [0, .8]], wood, -.22, 10); helix(-.2, .06, .025, 7, gripM, .005);
+      part(BOX(.05, .06, .1), stl, g, 0, 0, .55); for (const sd of [-1, 1]) part(BOX(.008, .014, .18), stl, g, sd * .027, 0, .44);
+      prof([[-.03, -.02], [.03, -.02], [.05, -.12], [.03, -.26], [-.01, -.34], [-.015, -.24], [-.025, -.12]], .014, .55);
+      { const hb = part(CYL(.024, .03, .06, 8), stl, g, 0, .06, .55); }
+      ud.reach = 2.1; ud.base.position.z = .35; ud.tip.position.set(0, -.32, .56);
+    } else if (kind === 'masakari') { // japanese great axe: broad flaring blade, toothed back lugs, long bound haft
+      latheZ([[0, 0], [.032, 0], [.03, .9], [.034, 1.6], [0, 1.6]], wood, -.6, 10);
+      for (const z of [-.55, .1, .6]) latheZ([[.038, 0], [.038, .04], [0, .04]], stlD, z, 10); helix(-.5, -.1, .035, 9, gripM, .006);
+      { const pts = [[-.1, -.04], [.1, -.04], [.17, -.18], [.22, -.34], [.2, -.4], [.08, -.37], [0, -.36], [-.08, -.37], [-.2, -.4], [-.22, -.34], [-.17, -.18]]; prof(pts, .02, .82, glowMat, .008); }
+      part(BOX(.08, .1, .24), stlD, g, 0, -.01, .82); for (let i = 0; i < 3; i++) { const t = part(new THREE.ConeGeometry(.025, .09, 5), stlD, g, 0, .08, .74 + i * .08); }
+      ud.reach = 2.65; ud.base.position.z = .6; ud.tip.position.set(0, -.4, .85);
+    } else if (kind === 'daitsuchi') { // great wooden mallet: iron-banded barrel head on a long haft
+      latheZ([[0, 0], [.03, 0], [.028, .9], [.032, 1.5], [0, 1.5]], wood, -.55, 10); helix(-.5, -.1, .033, 9, gripM, .006);
+      const bh = part(CYL(.115, .115, .34, 18), M(0x5a3a22, { roughness: .8 }), g, 0, 0, .98);
+      for (const y of [-.16, -.1, .1, .16]) { const b = part(new THREE.TorusGeometry(.117, .01, 5, 22), stlD, g, 0, y, .98); b.rotation.x = X; }
+      for (const y of [-.171, .171]) { const c = part(CYL(.09, .09, .008, 16), stlD, g, 0, y, .98); }
+      ud.reach = 2.5; ud.blunt = true; ud.base.position.z = .6; ud.tip.position.set(0, .17, .98);
+    } else if (kind === 'tetsubo') { // iron-shod war club: octagonal staff thickening to a head studded with iron spikes
+      latheZ([[0, 0], [.026, 0], [.03, .5], [.055, .8], [.066, 1.35], [.05, 1.48], [0, 1.5]], M(0x4e4238, { roughness: .6 }), -.4, 8);
+      helix(-.38, .0, .03, 8, gripM, .006); latheZ([[.03, 0], [.03, .04], [0, .04]], stlD, -.42, 8);
+      for (let r = 0; r < 6; r++) for (let i = 0; i < 8; i++) { const a = (i + (r % 2) * .5) / 8 * TAU, z = .5 + r * .1, rr = .045 + Math.min(1, r / 3) * .02, c = part(new THREE.ConeGeometry(.014, .045, 5), stl, g, Math.cos(a) * rr, Math.sin(a) * rr, z); c.rotation.z = a - X; }
+      ud.reach = 2.45; ud.blunt = true; ud.base.position.z = .5; ud.tip.position.z = 1.1;
+    } else if (kind === 'bisento') { // broad-bladed polearm: heavy wide curved blade with a back notch on a long shaft
+      latheZ([[0, 0], [.024, 0], [.026, 1.0], [.025, 1.95], [0, 1.95]], M(0x2a1a12, { roughness: .5 }), -.65, 10);
+      for (const z of [-.6, .3]) latheZ([[.03, 0], [.03, .04], [0, .04]], brs, z, 10);
+      latheZ([[.036, 0], [.036, .08], [0, .08]], stlD, 1.24, 12);
+      prof([[0, -.03], [.4, -.07], [.56, -.04], [.66, .04], [.6, .09], [.36, .08], [.3, .12], [.26, .08], [0, .05]], .02, 1.32, glowMat, .006);
+      ud.reach = 2.95; ud.base.position.z = 1.2; ud.tip.position.set(0, .05, 1.96);
+    } else if (kind === 'jumonji') { // cross-bladed spear: straight head with two side blades curving forward
+      latheZ([[0, 0], [.023, 0], [.025, 1.0], [.023, 1.95], [0, 1.95]], M(0x2a1410, { roughness: .45 }), -.6, 10);
+      for (const z of [-.58, 1.28]) latheZ([[.03, 0], [.03, .05], [0, .05]], brs, z, 10);
+      part(bladeGeo(.36, .05, .02, .1, { taper: .75 }), glowMat, g, 0, 0, 1.38); latheZ([[.026, 0], [.018, .06], [0, .06]], stl, 1.33, 10);
+      for (const sd of [-1, 1]) { const b = part(bladeGeo(.2, .036, .015, .07, { taper: .7 }), glowMat, g, 0, 0, 1.4); b.rotation.x = -sd * (X - .4); }
+      ud.reach = 2.95; ud.thrust = true; ud.base.position.z = 1.2; ud.tip.position.z = 1.74;
+    } else if (kind === 'kamayari') { // sickle spear: leaf head with a single hooked side blade
+      latheZ([[0, 0], [.023, 0], [.025, 1.0], [.023, 1.9], [0, 1.9]], wood, -.55, 10);
+      part(bladeGeo(.34, .055, .02, .12, { leaf: .14, taper: .7 }), glowMat, g, 0, 0, 1.36); latheZ([[.026, 0], [.018, .06], [0, .06]], stl, 1.3, 10);
+      prof([[-.02, 0], [.02, 0], [.06, .08], [.14, .15], [.2, .14], [.1, .1], [.04, .04]], .012, 1.34);
+      ud.reach = 2.9; ud.thrust = true; ud.base.position.z = 1.1; ud.tip.position.z = 1.7;
+    } else if (kind === 'dadao') { // chinese pole saber: heavy single-edged blade with a notched spine and red tassel
+      latheZ([[0, 0], [.025, 0], [.027, 1.0], [.026, 1.9], [0, 1.9]], M(0x5a1410, { roughness: .5 }), -.62, 10);
+      latheZ([[0, 0], [.034, .02], [.03, .1], [0, .12]], brs, -.74, 10); latheZ([[.036, 0], [.036, .07], [0, .07]], brs, 1.22, 12);
+      const ts = part(CYL(.06, .06, .014, 16), brs, g, 0, 0, 1.29); ts.rotation.x = X;
+      prof([[0, -.035], [.5, -.06], [.64, -.03], [.7, .05], [.56, .055], [.5, .08], [.44, .055], [0, .035]], .02, 1.3, glowMat, .006);
+      const hr = M(0xa01a14, { roughness: 1 }); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; const t = part(new THREE.ConeGeometry(.012, .18, 4), hr, g, Math.cos(a) * .026, Math.sin(a) * .026, 1.14); t.rotation.set(-X + Math.cos(a) * .12, 0, 0); }
+      ud.reach = 2.95; ud.base.position.z = 1.2; ud.tip.position.set(0, .03, 2.0);
+    } else if (kind === 'qiang') { // chinese spear: whippy shaft, leaf head and a thick red horsehair tassel
+      latheZ([[0, 0], [.02, 0], [.022, 1.0], [.018, 2.05], [0, 2.05]], M(0x7a5a34), -.62, 10);
+      part(bladeGeo(.3, .06, .018, .12, { leaf: .2, taper: .6 }), glowMat, g, 0, 0, 1.5); latheZ([[.022, 0], [.016, .08], [0, .08]], brs, 1.43, 10);
+      const hr = M(0xb01a14, { roughness: 1 }); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; const t = part(new THREE.ConeGeometry(.016, .2, 4), hr, g, Math.cos(a) * .024, Math.sin(a) * .024, 1.32); t.rotation.set(-X + Math.cos(a) * .25, Math.sin(a) * .25, 0); }
+      ud.reach = 3.0; ud.thrust = true; ud.base.position.z = 1.2; ud.tip.position.z = 1.8;
+    } else if (kind === 'suantou') { // garlic-head mace: long iron handle with a ribbed bulb head and spike
+      latheZ([[0, 0], [.018, 0], [.016, .55], [.022, .62], [0, .62]], stlD, -.12, 10); grip(-.15, .08, .024);
+      latheZ([[0, 0], [.035, .01], [.062, .07], [.058, .13], [.03, .17], [.012, .19], [0, .2]], stl, .62, 14);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const r = part(new THREE.SphereGeometry(.02, 6, 5), stl, g, Math.cos(a) * .052, Math.sin(a) * .052, .72); r.scale.set(1, 1, 3); }
+      part(new THREE.ConeGeometry(.012, .08, 6), stl, g, 0, 0, .85).rotation.x = X;
+      ud.reach = 2.1; ud.blunt = true; ud.base.position.z = .35; ud.tip.position.z = .82;
+    } else if (kind === 'butterfly') { // wing chun butterfly sword: broad short cleaver blade, D-shaped knuckle guard
+      prof([[0, -.035], [.3, -.042], [.35, -.025], [.38, .015], [.33, .036], [0, .03]], .012, .07);
+      latheZ([[0, 0], [.018, 0], [.02, .06], [.018, .11], [0, .11]], gripM, -.06, 10); helix(-.05, .04, .02, 6, M(0x1a1410), .003);
+      { const kb = part(new THREE.TorusGeometry(.06, .006, 5, 14, Math.PI), brs, g, 0, -.05, 0); kb.rotation.y = X; }
+      part(BOX(.02, .13, .02), brs, g, 0, -.02, .062); { const hk = part(new THREE.TorusGeometry(.02, .005, 5, 10, Math.PI), brs, g, 0, .05, .08); hk.rotation.y = X; }
+      ud.reach = 1.85; ud.base.position.z = .12; ud.tip.position.z = .46;
+    } else if (kind === 'jitte') { // edo constable's jitte: iron rod with a hook guard, cord grip and tassel ring
+      latheZ([[0, 0], [.012, 0], [.011, .34], [.008, .38], [0, .4]], stl, .07, 8);
+      part(BOX(.012, .05, .012), stl, g, 0, .02, .08); part(BOX(.012, .012, .12), stl, g, 0, .045, .13); part(new THREE.SphereGeometry(.008, 6, 5), stl, g, 0, .045, .19);
+      latheZ([[0, 0], [.015, 0], [.016, .07], [.015, .14], [0, .14]], gripM, -.07, 8); helix(-.06, .06, .017, 9, M(0x5a1410), .003);
+      const rg = part(new THREE.TorusGeometry(.016, .004, 5, 10), stl, g, 0, 0, -.09); rg.rotation.y = X;
+      ud.reach = 1.75; ud.blunt = true; ud.base.position.z = .12; ud.tip.position.z = .46;
     } else if (kind === 'iklwa') { // zulu stabbing spear: short shaft, very long leaf blade, sinew binding
       latheZ([[0, 0], [.022, 0], [.024, .6], [.022, 1.05], [0, 1.05]], wood, -.32, 10);
       helix(.6, .73, .026, 6, M(0x8a6a48), .005);
@@ -1916,7 +2043,7 @@ function helmCutter() {
 }
 function buildCatalogHelmet(H, head) {
   const hg = new THREE.Group(), V2 = THREE.Vector2;
-  const num = +H.slice(2), dark = [6, 14].includes(num);
+  const num = +H.slice(2), dark = [6, 14, 19, 21].includes(num);
   const st = steelMat(dark ? 0x3a3d43 : 0x5e6269, dark ? .3 : .36, dark ? 1.15 : 1), stD = steelMat(0x2a2c30, .4, .8), hole = M(0x040405, { roughness: 1 });
   const T = steelTextures();
   const mail = new THREE.MeshStandardMaterial({ color: 0x55575c, metalness: .35, roughness: .5, map: T.mail, bumpMap: T.mail, bumpScale: .004, side: THREE.DoubleSide });
@@ -1939,6 +2066,14 @@ function buildCatalogHelmet(H, head) {
   const medial = (r, y0, h, rad = .009, a0 = -.2, a1 = Math.PI + .2) => { const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; pts.push(new V3(0, y0 + Math.sin(a) * h, Math.cos(a) * r)); } return P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, rad, 6, false), st); };
   const flare = (L0, y0, y1, grow, n = 2, mat = mail) => { const a = loftAt(L0, y0); return shell([loftLv(y1, a.ax + grow, a.bf + grow, a.bb + grow, n), loftLv((y0 + y1) / 2, a.ax + grow * .45, a.bf + grow * .45, a.bb + grow * .45, n), loftLv(y0, a.ax, a.bf, a.bb, n)], mat); };
   const ROUND = (y0 = .05, top = .49, a = .19, bf = .2, bb = .21, o) => skullLv(y0, top, a, bf, bb, o);
+  // tapering horn along a curve (ribs > 0 adds growth rings)
+  const hornT = (pts, r0, r1, mat = st, ribs = 0, seg = 26, rad = 10) => {
+    const c = new THREE.CatmullRomCurve3(pts), fr = c.computeFrenetFrames(seg, false), pos = [], idx = [];
+    for (let i = 0; i <= seg; i++) { const u = i / seg, p = c.getPointAt(u), r = (r0 + (r1 - r0) * Math.pow(u, .8)) * (ribs ? 1 + .07 * Math.sin(u * ribs * TAU) : 1), n = fr.normals[i], b = fr.binormals[i];
+      for (let j = 0; j <= rad; j++) { const a = j / rad * TAU, ca = Math.cos(a) * r, sa = Math.sin(a) * r; pos.push(p.x + n.x * ca + b.x * sa, p.y + n.y * ca + b.y * sa, p.z + n.z * ca + b.z * sa); } }
+    for (let i = 0; i < seg; i++) for (let j = 0; j < rad; j++) { const a = i * (rad + 1) + j, b = a + rad + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return P(geo, mat);
+  };
   switch (H) {
     case 'hk1': { // pig-faced bascinet: tall ogival skull leaning back, wedge visor with double eye slit
       const sk = [loftLv(-.02, .17, .17, .2), loftLv(.08, .185, .19, .215), ...ROUND(.2, .56, .19, .19, .22, { peak: 1.3, lean: -.05 })];
@@ -2115,6 +2250,90 @@ function buildCatalogHelmet(H, head) {
       curveOn(L, [[-.46, .2], [-.48, .252], [0, .26], [.48, .252], [.46, .2], [.13, .195], [.12, .0], [.1, -.06]], .008, st, .004);
       curveOn(L, [[-.46, .2], [-.13, .195], [-.12, .0], [-.1, -.06]], .008, st, .004);
       rivRow(L, -.05, .5, 5.78, 16, .008); for (const sd of [-1, 1]) rivRow(L, .245, sd * .55, sd * 1.0, 3, .008);
+      break;
+    }
+    case 'hk17': { // horned mask helm: rounded bowl, angular eye cuts under brows sloping to the nose, zigzag engraving, ram horns curling to the cheeks
+      const L = [loftLv(-.07, .14, .19, .2, 2.2, .05), loftLv(.06, .18, .205, .21, 2.2, .05), ...ROUND(.2, .52, .19, .205, .215, { peak: .5, prow: .02 })];
+      shell(L);
+      for (const sd of [-1, 1]) CUT.poly(L, [[sd * .08, .21], [sd * .62, .275], [sd * .58, .208], [sd * .14, .172]]);
+      ridgeV(L, 0, -.07, .5, .009);
+      curveOn(L, [[-.7, .285], [-.35, .27], [0, .232], [.35, .27], [.7, .285]], .008, st, .003);
+      for (const sd of [-1, 1]) for (const y0 of [.05, .11]) curveOn(L, Array.from({ length: 7 }, (_, i) => [sd * (.12 + i * .065), y0 + (i % 2) * .03]), .004, stD, .0015);
+      ridgeH(L, -.01, -1.3, 1.3, .006); rivRow(L, -.04, -1.3, 1.3, 9, .007);
+      for (const sd of [-1, 1]) { rivet(L, sd * 1.5, .3, .024);
+        hornT([new V3(sd * .17, .32, -.03), new V3(sd * .3, .43, -.07), new V3(sd * .42, .37, -.06), new V3(sd * .45, .2, .0), new V3(sd * .38, .05, .08), new V3(sd * .29, -.02, .14)], .05, .006, stD, 9); }
+      break;
+    }
+    case 'hk18': { // celtic great helm: deep bowl, wide eye bar opening into a forked mouth, knotwork ridges on the cheeks
+      const L = [loftLv(-.12, .17, .2, .22, 2.2, .03), loftLv(.04, .2, .215, .225, 2.2, .03), ...ROUND(.2, .55, .205, .215, .225, { peak: .3 })];
+      shell(L);
+      CUT.poly(L, [[-.62, .25], [.62, .25], [.58, .2], [.1, .19], [.07, .02], [.17, -.1], [.05, -.1], [0, .0], [-.05, -.1], [-.17, -.1], [-.07, .02], [-.1, .19], [-.58, .2]]);
+      curveOn(L, [[-.66, .2], [-.66, .27], [0, .275], [.66, .27], [.66, .2]], .008, st, .003);
+      ridgeV(L, 0, .28, .54, .012);
+      for (const sd of [-1, 1]) { curveOn(L, [[sd * .13, .185], [sd * .11, .03], [sd * .21, -.1]], .007, st, .003);
+        curveOn(L, [[sd * .3, .15], [sd * .45, .17], [sd * .55, .1], [sd * .42, .04], [sd * .32, .09], [sd * .4, .13], [sd * .5, .06], [sd * .38, -.04]], .0045, st, .0015);
+        curveOn(L, [[sd * .62, .0], [sd * .76, .12], [sd * .92, .05], [sd * .82, -.05], [sd * .7, .05]], .0045, st, .0015);
+        ridgeV(L, sd * 1.2, -.1, .4, .007); }
+      rivRow(L, -.1, -Math.PI, Math.PI, 22, .007); rivRow(L, .31, -1.2, 1.2, 8, .007);
+      break;
+    }
+    case 'hk19': { // thorned close helm: tall sloping crown, raised ribs set with thorns, double sight band split by a central rib
+      const L = [loftLv(-.08, .15, .19, .2, 2.4, .06), loftLv(.08, .185, .21, .21, 2.4, .06), loftLv(.26, .195, .215, .21, 2.4, .05), loftLv(.4, .18, .2, .2, 2.2, .04), loftLv(.5, .13, .15, .16, 2, .03), loftLv(.56, .06, .08, .08, 2, .02), loftLv(.58, 0, 0, 0, 2)];
+      shell(L, st, -Math.PI, Math.PI, 40);
+      slit(L, .232, -.75, -.06, .013); slit(L, .232, .06, .75, .013); slit(L, .19, -.6, -.06, .008); slit(L, .19, .06, .6, .008);
+      ridgeV(L, 0, -.08, .57, .012);
+      for (const t of [-1.0, -.62, -.3, .3, .62, 1.0]) { ridgeV(L, t, -.07, .5 - Math.abs(t) * .08, .006);
+        for (const y of [.02, .12, .3, .4]) if (y < .48 - Math.abs(t) * .08) onS(L, new THREE.ConeGeometry(.013, .055, 5).rotateX(Math.PI / 2), st, t, y, .024); }
+      ridgeH(L, .27, -1.2, 1.2, .006); rivRow(L, -.05, -Math.PI, Math.PI, 20, .007);
+      break;
+    }
+    case 'hk20': { // pointed mask helm: ogival crown with keel, skull-shaped face opening — wide eyes, nasal tongue, narrow mouth
+      const L = [loftLv(-.1, .14, .2, .2, 2.2, .07), loftLv(.06, .18, .215, .21, 2.2, .06), ...ROUND(.2, .62, .195, .21, .215, { peak: 1.4, prow: .04 })];
+      shell(L);
+      CUT.poly(L, [[-.68, .28], [-.1, .28], [-.05, .13], [0, .1], [.05, .13], [.1, .28], [.68, .28], [.64, .17], [.4, .1], [.16, .07], [.08, -.02], [.05, -.1], [-.05, -.1], [-.08, -.02], [-.16, .07], [-.4, .1], [-.64, .17]]);
+      curveOn(L, [[-.72, .27], [-.4, .3], [-.1, .295], [0, .3], [.1, .295], [.4, .3], [.72, .27]], .008, st, .003);
+      ridgeV(L, 0, .3, .6, .012); ridgeH(L, .34, -1.5, 1.5, .006);
+      for (const sd of [-1, 1]) { curveOn(L, [[sd * .7, .26], [sd * .62, .12], [sd * .3, .04], [sd * .12, -.04], [sd * .08, -.1]], .006, st, .003); rivRow(L, .37, sd * .3, sd * 1.4, 5, .008); }
+      rivRow(L, -.08, .9, 5.38, 14, .007);
+      break;
+    }
+    case 'hk21': { // forked-horn helm: dome with a crest rib, nasal, cheek guards drawn down into long blades, tall swept horns
+      const L = [loftLv(-.07, .16, .19, .2, 2.2, .04), loftLv(.06, .185, .205, .21, 2.2, .04), ...ROUND(.2, .54, .19, .205, .215, { peak: .5, prow: .02 })];
+      shell(L);
+      for (const sd of [-1, 1]) { CUT.poly(L, [[sd * .08, .26], [sd * .6, .275], [sd * .5, .17], [sd * .08, .18]]); CUT.poly(L, [[sd * .045, .13], [sd * .3, .12], [sd * .16, -.07], [sd * .045, -.07]]); }
+      ridgeV(L, 0, -.07, .53, .013); curveOn(L, [[-.7, .29], [0, .285], [.7, .29]], .008, st, .003);
+      for (const sd of [-1, 1]) { const s = loftSurf(L, sd * .85, -.05, .004), sh = new THREE.Shape(); sh.moveTo(-.07, .02); sh.lineTo(.07, .02); sh.lineTo(.02, -.24); sh.lineTo(-.01, -.18); sh.lineTo(-.07, .02);
+        const bg = new THREE.ExtrudeGeometry(sh, { depth: .006, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 1 }), b = P(bg, st, s.p.x, s.p.y, s.p.z); b.lookAt(s.p.clone().add(s.n));
+        hornT([new V3(sd * .15, .42, -.04), new V3(sd * .25, .58, -.08), new V3(sd * .29, .78, -.15), new V3(sd * .24, .96, -.25)], .036, .004, stD, 6);
+        ridgeV(L, sd * .5, .3, .5, .006); }
+      rivRow(L, -.04, -1.4, 1.4, 11, .007); rivRow(L, .34, -1.2, 1.2, 8, .007);
+      break;
+    }
+    case 'hk22': { // jarl's horned helm: banded dome with a knob, spectacle eye mask and nasal, great curving horns, mail aventail
+      const L = [loftLv(-.02, .17, .19, .2), loftLv(.1, .19, .205, .21), ...ROUND(.2, .52, .19, .205, .21, { peak: .4 })];
+      shell(L);
+      const V = [loftLv(.11, .19, .222, .2, 2.2, .03), loftLv(.2, .196, .226, .2, 2.2, .03), loftLv(.3, .197, .22, .2, 2.2, .02)];
+      shell(V, st, -1.2, 1.2, 24);
+      for (const sd of [-1, 1]) CUT.circ(V, sd * .4, .21, .045, .033);
+      onS(V, BOX(.032, .16, .012), st, 0, .13, .012);
+      ridgeV(L, 0, .1, .52, .012); ridgeV(L, Math.PI, .1, .52, .012); for (const sd of [-1, 1]) ridgeV(L, sd * Math.PI / 2, .1, .52, .012); ridgeH(L, .1, -Math.PI, Math.PI, .01, 24);
+      P(new THREE.ConeGeometry(.022, .06, 8), st, 0, .54, 0);
+      const hornM = M(0x3a332b, { roughness: .55, metalness: .1 });
+      for (const sd of [-1, 1]) { onS(L, new THREE.CylinderGeometry(.05, .055, .03, 12).rotateX(Math.PI / 2), st, sd * Math.PI / 2, .3, .006);
+        hornT([new V3(sd * .19, .3, 0), new V3(sd * .32, .33, .0), new V3(sd * .44, .41, .02), new V3(sd * .5, .57, .04), new V3(sd * .46, .72, .06)], .062, .007, hornM, 10); }
+      flare(L, -.02, -.2, .07);
+      break;
+    }
+    case 'hk23': { // bull-horned helm: rounded skull with comb, brow band, long nasal, cheek plates, wide horns sweeping forward
+      const L = [loftLv(.0, .175, .19, .2), loftLv(.12, .19, .205, .21), ...ROUND(.22, .52, .19, .205, .21, { peak: .6, prow: .02 })];
+      shell(L);
+      CUT.poly(L, [[-.78, .205], [.78, .205], [.7, .0], [-.7, .0]]);
+      ridgeH(L, .2, -Math.PI, Math.PI, .012, 28); medial(.2, .22, .3, .01, -.1, Math.PI + .1);
+      onS(L, BOX(.035, .22, .012), st, 0, .11, .012); curveOn(L, [[-.75, .25], [0, .235], [.75, .25]], .009, st, .004);
+      for (const sd of [-1, 1]) { const C = [loftLv(-.15, .16, .19, .2), loftLv(.0, .18, .195, .205), loftLv(.06, .182, .198, .206)]; shell(C, st, sd > 0 ? .55 : -1.6, sd > 0 ? 1.6 : -.55, 10); rivRow(C, .0, sd * .65, sd * 1.5, 3, .008); }
+      const hornM = M(0xbcae92, { roughness: .45 });
+      for (const sd of [-1, 1]) hornT([new V3(sd * .18, .34, -.02), new V3(sd * .36, .36, -.02), new V3(sd * .55, .41, .03), new V3(sd * .68, .51, .11), new V3(sd * .7, .63, .19)], .065, .006, hornM, 0);
+      rivRow(L, .17, -Math.PI, Math.PI, 18, .007);
       break;
     }
   }
@@ -3353,7 +3572,7 @@ function makeHumanoid(cfg) {
     const lea = leatherMat(cfg.sheath || 0x2a1a10), mt = steelMat(cfg.metal || 0xb08a4a, .28, 1.1);
     if (SHEATH_OK.includes(cfg.weapon)) {
       const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new V3(0, ty * t * t, t * len)); }
-      const wideB = ['dao', 'kopis', 'sica', 'shamshir', 'kylysh'].includes(cfg.weapon), tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, wideB ? .047 : .036, 8, false); { const pa = tg.attributes.position; for (let i = 0; i < pa.count; i++) { const z = pa.getZ(i), k = 1 - (wideB ? .1 : .35) * clamp(z / len, 0, 1), c = ty * (z / len) * (z / len); pa.setX(i, pa.getX(i) * .5 * k); pa.setY(i, c + (pa.getY(i) - c) * k); } tg.computeVertexNormals(); }
+      const wideB = ['tulwar', 'dao', 'kopis', 'sica', 'shamshir', 'kylysh'].includes(cfg.weapon), tg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, wideB ? .047 : .036, 8, false); { const pa = tg.attributes.position; for (let i = 0; i < pa.count; i++) { const z = pa.getZ(i), k = 1 - (wideB ? .1 : .35) * clamp(z / len, 0, 1), c = ty * (z / len) * (z / len); pa.setX(i, pa.getX(i) * .5 * k); pa.setY(i, c + (pa.getY(i) - c) * k); } tg.computeVertexNormals(); }
       part(tg, lea, sheathA);
       const lk = part(CYL(.04, .04, .05, 12), mt, sheathA, 0, 0, .02); lk.rotation.x = Math.PI / 2; lk.scale.set(.58, 1, 1);
       const bd = part(CYL(.034, .034, .022, 12), mt, sheathA, 0, ty * .25, len * .5); bd.rotation.x = Math.PI / 2; bd.scale.set(.55, 1, 1);
@@ -4737,8 +4956,8 @@ function createUnit(key, team, opts = {}) {
   let lookV = a.look;
   if (team === 'enemy' && a.kind === 'human' && !a.boss && !a.myth && !a.fixedLook && !opts.keepLook && a.look) {
     lookV = Object.assign({}, a.look);
-    const HB = { tiro: ['band', 'hk13', 'hk7', 'eques', 'montefort', 'montefort'], rebel: ['band', 'thraex', 'hk13', 'spangen', 'phrygian', 'gjermund', 'jaguar'], murmillo: ['fish', 'hk12', 'fish', 'galea'], dimachaerus: ['full', 'provocator', 'hk16', 'hk5', 'hoplomachus', 'attic', 'phrygian', 'kabuto', 'chichak'], sagittarius: ['band', 'hk13', 'hk8', 'spangen', 'montefort', 'zhou', 'nemes'], poisoner: ['hood'] };
-    const pool = HB[key] || (key.startsWith('h_') ? [a.look.helmet, a.look.helmet, 'hk3', 'hk5', 'hk10', 'hk14', 'hk16', 'hk1'] : null);
+    const HB = { tiro: ['band', 'hk13', 'hk7', 'eques', 'montefort', 'montefort'], rebel: ['band', 'thraex', 'hk13', 'spangen', 'phrygian', 'gjermund', 'jaguar', 'hk22', 'hk23', 'hk20'], murmillo: ['fish', 'hk12', 'fish', 'galea'], dimachaerus: ['full', 'provocator', 'hk16', 'hk5', 'hoplomachus', 'attic', 'phrygian', 'kabuto', 'chichak'], sagittarius: ['band', 'hk13', 'hk8', 'spangen', 'montefort', 'zhou', 'nemes'], poisoner: ['hood'] };
+    const pool = HB[key] || (key.startsWith('h_') ? [a.look.helmet, a.look.helmet, 'hk3', 'hk5', 'hk10', 'hk14', 'hk16', 'hk1', 'hk17', 'hk18', 'hk19', 'hk21'] : null);
     if (pool && Math.random() < .7) lookV.helmet = pick(pool);
     if (Math.random() < .75) lookV.skin = pick(SKINS);
     if (G.wave > 8 && Math.random() < .3) lookV.cape = pick([0x6a1a14, 0x1e2a4a, 0x2a3a1e, 0x3a2a14]);
@@ -6306,7 +6525,7 @@ function woundSpurts(obj, n = 4) {
   for (let i = 0; i < n; i++) setTimeout(() => { if (!obj.parent) return; const wp = new V3(), wq = new THREE.Quaternion(); obj.getWorldPosition(wp); obj.getWorldQuaternion(wq); const back = new V3(0, 0, -1).applyQuaternion(wq); burstDir(wp.clone().addScaledVector(back, .02), back.clone().negate().setY(.3), 'blood', 5 - i, 2.5, .35); if (i === 0) addPool(new V3(wp.x, 0, wp.z), .18); }, 90 + i * 260);
 }
 /* =================== Weight, zones, knockdowns, amputation, blindness =================== */
-const WEIGHT = { flail: 1.25, kylysh: .9, shokpar: 1.2, naiza: 1.15, dao: .95, shamshir: .92, kopis: 1.1, naginata: 1.4, iklwa: .85, macuahuitl: 1.25, falx: 1.35, khopesh: 1.05, dagger: .6, rapier: .7, sica: .85, sword: .9, katana: 1, goldsword: 1.1, longsword: 1.1, staff: 1, spear: 1.1, trident: 1.15, axe: 1.2, mace: 1.25, club: 1.3, darksword: 1.3, lance: 1.4, halberd: 1.55, greatsword: 1.6, labrys: 1.6, exaxe: 1.6, polehammer: 1.6, waraxe: 1.7, hammer: 1.8, tree: 2.2, crossbow: .9, bow: .6 };
+const WEIGHT = { nodachi: 1.45, nagamaki: 1.4, wakizashi: .8, ninjato: .85, tulwar: .95, kukri: .8, katar: .6, sai: .65, kama: .7, zaghnal: 1.1, masakari: 1.7, daitsuchi: 1.85, tetsubo: 1.8, bisento: 1.5, jumonji: 1.25, kamayari: 1.15, dadao: 1.55, qiang: 1.1, suantou: 1.3, butterfly: .75, jitte: .6, flail: 1.25, kylysh: .9, shokpar: 1.2, naiza: 1.15, dao: .95, shamshir: .92, kopis: 1.1, naginata: 1.4, iklwa: .85, macuahuitl: 1.25, falx: 1.35, khopesh: 1.05, dagger: .6, rapier: .7, sica: .85, sword: .9, katana: 1, goldsword: 1.1, longsword: 1.1, staff: 1, spear: 1.1, trident: 1.15, axe: 1.2, mace: 1.25, club: 1.3, darksword: 1.3, lance: 1.4, halberd: 1.55, greatsword: 1.6, labrys: 1.6, exaxe: 1.6, polehammer: 1.6, waraxe: 1.7, hammer: 1.8, tree: 2.2, crossbow: .9, bow: .6 };
 const wWeight = w => WEIGHT[w] || (w ? 1 : .55);
 const SWINGS = ['light', 'diagDR', 'light2', 'diagUR', 'horizR', 'overhead', 'diagDL', 'horizL', 'diagUL', 'backhand'];
 const ZONE_MUL = { head: 1.45, torso: 1, arms: .75, legs: .8 };
@@ -8110,6 +8329,13 @@ const ARMORY = {
     { id: 'hk14', name: 'Гранёный шлем «Солнце»', desc: 'Тёмная сталь гранями и лучевые прорези на забрале.', price: 280, armor: .1, bonus: 'parry' },
     { id: 'hk15', name: 'Зубчатый топфхельм', desc: 'Плоский верх с зубцами, крестовый ремень и дыхательная панель.', price: 420, armor: .13, bonus: 'hp' },
     { id: 'hk16', name: 'Барбют с Т-вырезом', desc: 'Т-вырез в рамке, гребень на темени и расходящиеся нащёчники.', price: 200, armor: .09, bonus: 'parry' },
+    { id: 'hk17', name: 'Рогатая маска', desc: 'Закрытая маска с угловатыми глазницами под бровями, гравировка зигзагом и бараньи рога.', price: 360, armor: .11, bonus: 'glory' },
+    { id: 'hk18', name: 'Кельтский шлем', desc: 'Глубокий купол, вырез-«вилка» до подбородка и плетёные узлы на нащёчниках.', price: 260, armor: .11, bonus: 'hp' },
+    { id: 'hk19', name: 'Терновый шлем', desc: 'Высокий тёмный купол, рёбра с шипами и двойная смотровая щель.', price: 340, armor: .12, bonus: 'parry' },
+    { id: 'hk20', name: 'Стрельчатая маска', desc: 'Острый купол с гребнем и вырез лица в форме черепа.', price: 170, armor: .08, bonus: 'stam' },
+    { id: 'hk21', name: 'Шлем «Вилорог»', desc: 'Наносник, нащёчники-клинки и высокие загнутые назад рога.', price: 420, armor: .12, bonus: 'glory' },
+    { id: 'hk22', name: 'Шлем ярла', desc: 'Купол с крестом полос, очковая маска, крутые рога и кольчужная бармица.', price: 320, armor: .12, bonus: 'hp' },
+    { id: 'hk23', name: 'Бычий шлем', desc: 'Длинный наносник, нащёчники и широкие рога, загнутые вперёд.', price: 240, armor: .1, bonus: 'glory' },
     { id: 'gWinged', name: 'Крылатый салад', desc: 'Полированная сталь и крылья из стальных перьев.', price: 460, armor: .11, bonus: 'glory' },
     { id: 'gBear', name: 'Медвежья маска', desc: 'Забрало-морда зверя с клыками — враги дрогнут.', price: 480, armor: .12, bonus: 'hp' },
     { id: 'gSerpent', name: 'Шлем Чёрного Змея', desc: 'Тёмная сталь, перепонки, рога и зелёный плюмаж.', price: 520, armor: .12, bonus: 'parry' },
@@ -8210,6 +8436,27 @@ const ARMORY = {
     { id: 'w_naiza', w: 'naiza', name: 'Найза (казахи)', desc: 'Длинное копьё с красным бунчуком и флажком — бьёт издалека.', price: 190, dmg: 1.06, atk: 1.0 },
     { id: 'w_iklwa', w: 'iklwa', name: 'Иклва (зулусы)', desc: 'Короткое копьё с длинным листовым наконечником для колющих ударов.', price: 110, dmg: 1.08, atk: 1.15 },
     { id: 'w_macuahuitl', w: 'macuahuitl', name: 'Макуауитль (ацтеки)', desc: 'Деревянная палица с лезвиями из обсидиана — рвёт плоть.', price: 190, dmg: 1.22, atk: .96 },
+    { id: 'w_nodachi', w: 'nodachi', name: 'Нодати (Япония)', desc: 'Полевой меч длиннее человека — огромная дуга удара. Без щита.', price: 420, dmg: 1.38, atk: .9 },
+    { id: 'w_nagamaki', w: 'nagamaki', name: 'Нагамаки (Япония)', desc: 'Рукоять длиной с клинок: мощные рубящие взмахи. Без щита.', price: 330, dmg: 1.3, atk: .93 },
+    { id: 'w_wakizashi', w: 'wakizashi', name: 'Вакидзаси (Япония)', desc: 'Короткий спутник катаны — очень быстрые порезы.', price: 200, dmg: 1.0, atk: 1.25 },
+    { id: 'w_ninjato', w: 'ninjato', name: 'Ниндзято', desc: 'Прямой короткий клинок с квадратной цубой.', price: 190, dmg: 1.0, atk: 1.22 },
+    { id: 'w_tulwar', w: 'tulwar', name: 'Тальвар (Индия)', desc: 'Изогнутая сабля с дисковым навершием.', price: 210, dmg: 1.12, atk: 1.1 },
+    { id: 'w_kukri', w: 'kukri', name: 'Кукри (Непал)', desc: 'Тяжёлый изогнутый нож — рубит как топорик.', price: 120, dmg: 1.05, atk: 1.2 },
+    { id: 'w_katar', w: 'katar', name: 'Катар (Индия)', desc: 'Кинжал-кастет с широким клинком: пробивающие тычки.', price: 150, dmg: .95, atk: 1.35 },
+    { id: 'w_sai', w: 'sai', name: 'Сай (Окинава)', desc: 'Стальной трезубец-стилет: ловит клинки и колет.', price: 110, dmg: .88, atk: 1.38 },
+    { id: 'w_kama', w: 'kama', name: 'Кама', desc: 'Боевой серп — быстрые цепляющие удары.', price: 80, dmg: .95, atk: 1.25 },
+    { id: 'w_zaghnal', w: 'zaghnal', name: 'Загнал (Персия)', desc: 'Клевец с ножевидным клювом — пробивает кольчугу.', price: 170, dmg: 1.18, atk: .98 },
+    { id: 'w_masakari', w: 'masakari', name: 'Масакари (Япония)', desc: 'Широкий двуручный топор с зубчатым обухом. Без щита.', price: 390, dmg: 1.48, atk: .8 },
+    { id: 'w_daitsuchi', w: 'daitsuchi', name: 'Дай-цути', desc: 'Огромный деревянный молот с железными обручами. Без щита.', price: 260, dmg: 1.45, atk: .76 },
+    { id: 'w_tetsubo', w: 'tetsubo', name: 'Тэцубо', desc: 'Окованная шипами дубина-лом — ломает щиты и кости. Без щита.', price: 340, dmg: 1.5, atk: .77 },
+    { id: 'w_bisento', w: 'bisento', name: 'Бисэнто', desc: 'Древко с тяжёлым широким клинком — сметающие удары. Без щита.', price: 380, dmg: 1.38, atk: .86 },
+    { id: 'w_jumonji', w: 'jumonji', name: 'Дзюмондзи-яри', desc: 'Копьё с крестовидным наконечником — колет и цепляет.', price: 230, dmg: 1.1, atk: .98 },
+    { id: 'w_kamayari', w: 'kamayari', name: 'Камаяри', desc: 'Копьё с боковым серпом.', price: 200, dmg: 1.08, atk: 1.0 },
+    { id: 'w_dadao', w: 'dadao', name: 'Да дао (Китай)', desc: 'Тяжёлая алебарда-сабля с кистью. Без щита.', price: 360, dmg: 1.4, atk: .85 },
+    { id: 'w_qiang', w: 'qiang', name: 'Цян (Китай)', desc: 'Гибкое копьё с красной кистью — быстрые уколы.', price: 150, dmg: 1.02, atk: 1.08 },
+    { id: 'w_suantou', w: 'suantou', name: 'Суаньтоу фэн', desc: 'Булава с головкой-«чесноком» на железной рукояти.', price: 180, dmg: 1.22, atk: .94 },
+    { id: 'w_butterfly', w: 'butterfly', name: 'Меч-бабочка', desc: 'Короткий широкий тесак с гардой-дужкой.', price: 130, dmg: .98, atk: 1.25 },
+    { id: 'w_jitte', w: 'jitte', name: 'Дзютте', desc: 'Железная дубинка стражника с крюком.', price: 70, dmg: .85, atk: 1.32 },
   ],
   shields: [
     { id: 's_parmula', s: 'parmula', name: 'Пармула', desc: 'Маленький круглый щит, почти не мешает.', price: 60, block: .4 },
