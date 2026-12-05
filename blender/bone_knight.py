@@ -1,4 +1,6 @@
-# Bone Knight — procedural Blender model after the reference art. Run: python3 bone_knight.py [out.png] [out.glb]
+# Bone Knight — procedural Blender model after the reference art.
+# Run in Blender: open the Scripting tab, open this file, press Run Script (builds the scene).
+# Or from a shell: python3 bone_knight.py [out.png] [out.glb]   (needs `pip install bpy`)
 import bpy, bmesh, math, random, sys, os
 from mathutils import Vector, Matrix
 random.seed(7)
@@ -216,6 +218,7 @@ d = Vector((0.03, 0, 1.0)) - cam.location; cam.rotation_mode = 'QUATERNION'; cam
 cam.rotation_mode = 'XYZ'; e = cam.rotation_euler; e.y = 0; cam.rotation_euler = e
 r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SAMPLES', 64)); sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
 r.resolution_x, r.resolution_y = 720, 1100; r.filepath = OUT; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
-bpy.ops.render.render(write_still=True); print('RENDERED', OUT)
+if os.environ.get('BLEND'): bpy.ops.wm.save_as_mainfile(filepath=os.environ['BLEND']); print('BLEND', os.environ['BLEND'])
+if not os.environ.get('NORENDER'): bpy.ops.render.render(write_still=True); print('RENDERED', OUT)
 if GLB:
     fl.select_set(False); bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', export_apply=True, use_selection=False); print('GLB', GLB)
