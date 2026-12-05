@@ -375,7 +375,7 @@
     </div>
     <div class="opts">
       <div class="opt"><span class="opt-l">Карта</span><div class="seg" id="mapSeg"><button type="button" data-v="colosseum">Колизей</button><button type="button" data-v="desert">Пустыня</button><button type="button" data-v="winter">Зима</button><button type="button" data-v="storm">Гроза</button><button type="button" data-v="dusk">Закат</button></div></div>
-      <div class="opt"><span class="opt-l">Режим</span><div class="seg" id="modeSeg"><button type="button" data-v="campaign">Кампания</button><button type="button" data-v="bosses">Арена богов · 9 боссов</button><button type="button" data-v="generals">Генералы · 5 битв</button><button type="button" data-v="horsemen">Четыре всадника</button></div></div>
+      <div class="opt"><span class="opt-l">Режим</span><div class="seg" id="modeSeg"><button type="button" data-v="campaign">Кампания</button><button type="button" data-v="heroes">Герои</button><button type="button" data-v="bosses">Арена богов · 9 боссов</button><button type="button" data-v="generals">Генералы · 5 битв</button><button type="button" data-v="horsemen">Четыре всадника</button></div></div>
       <div class="opt"><span class="opt-l">Камера</span><div class="seg" id="viewSeg"><button type="button" data-v="third">Третье лицо</button><button type="button" data-v="fp">Первое лицо</button></div></div>
       <div class="opt"><span class="opt-l">Графика</span><div class="seg" id="qualSeg"><button type="button" data-v="high">Высокая</button><button type="button" data-v="medium">Средняя</button><button type="button" data-v="low">Низкая</button></div></div>
       <div class="opt"><span class="opt-l">Музыка</span><div class="seg"><button type="button" class="music-btn">Музыка: вкл</button></div></div>
@@ -467,6 +467,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (() => {
 'use strict';
@@ -3072,6 +3073,34 @@ function rebindSkinned(src, clone) {
   const map = new Map(); a.forEach((o, i) => { if (o.isBone) map.set(o, b[i]); });
   for (const o of b) if (o.isSkinnedMesh && o.skeleton) { const sk = new THREE.Skeleton(o.skeleton.bones.map(x => map.get(x) || x), o.skeleton.boneInverses.map(x => x.clone())); o.bind(sk, o.bindMatrix); }
 }
+// ---- external Blender models (.glb): parts are pre-split per bone in Blender, attached to this rig so all animations still work ----
+const GLB = { boneKnight: { url: 'bone_knight_game.glb', tpl: null, state: 0, pending: [] } };
+function glbMaterial(name) {
+  const n = (name || '').replace(/\.\d+$/, ''), D = THREE.DoubleSide;
+  const tbl = { bone: () => M(0xe6dcc4, { roughness: .62 }), bone_dark: () => M(0xb9aa88, { roughness: .7 }), void: () => M(0x050404, { roughness: 1 }), iron: () => steelMat(0x2c2d32, .4, .9),
+    rim_steel: () => steelMat(0xa8a69e, .3, 1), gold: () => steelMat(0xc89a48, .26, 1.05), bronze: () => steelMat(0x9a6a30, .32, 1), crimson: () => M(0x7a161c, { roughness: .9, side: D }),
+    crimson_dark: () => M(0x420e12, { roughness: .92, side: D }), beige: () => M(0xcdb88e, { roughness: .9, side: D }), dark_cloth: () => M(0x222024, { roughness: .95, side: D }),
+    leather: () => leatherMat(0x3a2618), planks: () => M(0x4a3626, { roughness: .82 }), fur: () => M(0x2a221c, { roughness: 1, side: D }) };
+  const mt = (tbl[n] || (() => M(0x888888)))().clone(); mt.vertexColors = true; return mt;
+}
+function loadGLB(key) {
+  const g = GLB[key]; if (!g || g.state || !THREE.GLTFLoader) return; g.state = 1;
+  new THREE.GLTFLoader().load(g.url, gl => {
+    const cache = {}; gl.scene.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+      const nm = ms.map(x => cache[x.name] || (cache[x.name] = glbMaterial(x.name))); o.material = Array.isArray(o.material) ? nm : nm[0]; o.castShadow = true; o.receiveShadow = true; });
+    g.tpl = gl.scene; g.state = 2; for (const m of g.pending.splice(0)) attachGLB(m, key);
+  }, undefined, e => { g.state = 3; console.warn('glb load failed', key, e && e.message); });
+}
+function attachGLB(m, key) {
+  const g = GLB[key]; if (!g || !g.tpl || m.glb) return false;
+  const J = { head: m.head, torso: m.torso, hips: m.hips, uarmR: m.R.sh, farmR: m.R.el, handR: m.R.hand, uarmL: m.L.sh, farmL: m.L.el, handL: m.L.hand, thighR: m.RL.hp, shinR: m.RL.kn, footR: m.RL.ank, thighL: m.LL.hp, shinL: m.LL.kn, footL: m.LL.ank };
+  const keep = new Set(); if (m.weapon) m.weapon.traverse(o => keep.add(o));
+  m.root.traverse(o => { if (o.isMesh && !keep.has(o)) { o.visible = false; o.userData.glbHidden = true; } });
+  for (const src of g.tpl.children) { const k = src.name.replace(/^BK_/, '').replace(/[._]\d+$/, ''), node = src.clone(); node.position.set(0, 0, 0); node.quaternion.identity(); node.scale.set(1, 1, 1); node.userData.glbPart = k;
+    if (k === 'shield') { if (!m.shield) continue; m.L.el.add(node); m.root.updateMatrixWorld(true); m.shield.attach(node); continue; }
+    if (J[k]) J[k].add(node); }
+  m.glb = key; return true;
+}
 function makeHumanoid(cfg) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const skinC = cfg.skin !== undefined ? cfg.skin : pick(SKINS), skin = M(skinC, { flatShading: false, roughness: .7 }), cloth = M(cfg.cloth || 0x7a5a3a), leather = M(0x5a3a22);
@@ -3369,11 +3398,12 @@ function makeHumanoid(cfg) {
     });
   }
   if (cfg.quiverPack) bakeOn(torso, g => { const lea = leatherMat(0x3a2a1e); const q = part(new THREE.CylinderGeometry(.12, .14, .62, 14), lea, g, .05, .38, -.27); q.rotation.z = -.15; for (const y of [.18, .5]) { const b = part(new THREE.TorusGeometry(.13, .012, 5, 16), leatherMat(0x2a1a10), g, .02 + y * .1, y + .02, -.27); b.rotation.set(Math.PI / 2, 0, -.15); } for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const sh = part(new THREE.CylinderGeometry(.006, .006, .28, 4), M(0x6a5032), g, .1 + Math.cos(a) * .06, .78, -.27 + Math.sin(a) * .06); sh.rotation.z = -.15; const f = part(BOX(.05, .07, .004), M(0xe8e4da), g, .11 + Math.cos(a) * .06, .88, -.27 + Math.sin(a) * .06); f.rotation.y = a; } for (const sd of [-1, 1]) { const st = part(BOX(.04, .55, .015), leatherMat(0x2a1a10), g, sd * .12, .3, sd > 0 ? .2 : -.19); st.rotation.z = sd * .45; } });
-  if (cfg.cape) { addCape(m, cfg.cape); if (cfg.bigCape && m.cape) m.cape.forEach((sg, i) => { sg.scale.set(1.06, 1.16, 1.04); }); if (cfg.furCape && m.cape) { const fm = furMat(cfg.cape, 'cape'); for (const sg of m.cape) sg.traverse(o => { if (o.isMesh) { o.material = fm; o.scale.set(1.15, 1.05, 1.15); } }); } }
+  if (cfg.cape && !(cfg.glb && GLB[cfg.glb])) { addCape(m, cfg.cape); if (cfg.bigCape && m.cape) m.cape.forEach((sg, i) => { sg.scale.set(1.06, 1.16, 1.04); }); if (cfg.furCape && m.cape) { const fm = furMat(cfg.cape, 'cape'); for (const sg of m.cape) sg.traverse(o => { if (o.isMesh) { o.material = fm; o.scale.set(1.15, 1.05, 1.15); } }); } }
+  if (cfg.glb && GLB[cfg.glb]) { if (!attachGLB(m, cfg.glb)) { GLB[cfg.glb].pending.push(m); loadGLB(cfg.glb); } }
   return m;
 }
 function applyArmor(m, lvl, varied) {
-  if (!lvl || m.kind !== 'human' || m.armored) return;
+  if (!lvl || m.kind !== 'human' || m.armored || m.glb) return;
   const sc = m.root.scale.x; m.root.scale.setScalar(1);
   dressArmor(m, lvl >= 3 ? 'plate' : lvl >= 2 ? (varied && Math.random() < .5 ? 'scale' : 'segmentata') : 'leather', { greaves: lvl >= 2 });
   m.root.scale.setScalar(sc);
@@ -3759,7 +3789,7 @@ ARCH.hmWar = { kind: 'horse', boss: true, myth: true, horseman: true, name: 'В�
 ARCH.hmFamine = { kind: 'horse', boss: true, myth: true, horseman: true, name: 'Всадник Голода', epi: 'Иссохший рыцарь с весами: каждый удар отравляет и истощает', hp: 1600, dmg: 28, speed: 7.0, windup: .6, strike: .12, recover: .5, cool: [.9, 1.6], role: 'cavalry', gold: 400, radius: 1.0, height: 3.4, mass: 3.4, poisonMelee: true,
   look: { rider: { weapon: 'mace', weapon2: 'scales', helmet: 'hFamine', armorType: 'plate', armorMetal: 0xb8bcae, chest: 'tabard', cloth: 0xd8d4c4, tabardEmblem: false, cape: 0x6a6a4a, bigCape: true, belt: 0x3a3a2a, skin: 0x9aa088 }, horse: { skeleton: true, mane: 0x3a4a2a, caparison: 0xd8d4c4, eyeGlow: 0xb8f0a0 } } };
 ARCH.boneKnight = { kind: 'human', boss: true, myth: true, fixedLook: true, name: 'Костяной рыцарь', epi: 'Череп-шлем, корона шипов и цеп: тяжёлые размашистые удары, щит с шипами', hp: 900, dmg: 26, speed: 3.6, windup: .68, strike: .16, recover: .55, cool: [1.0, 1.8], gold: 260, guard: .45, combo: .35, scale: 1.12, abil: ['bash', 'dash'],
-  look: { weapon: 'flail', shield: 'bonewood', helmet: 'skullhelm', armorType: 'plate', armorMetal: 0xe0d6c0, metal: 0xe0d6c0, chest: 'tabard', cloth: 0xd8ccb0, crest: 0x6a1418, tabardEmblem: false, greaves: true, pads: true, furShoulder: 0x1e1a18, cape: 0x6a1418, bigCape: true, belt: 0x7a1418, holster: 'sword', sheath: 0x141214, skin: 0xc8b8a0 } };
+  look: { glb: 'boneKnight', weapon: 'flail', shield: 'bonewood', helmet: 'skullhelm', armorType: 'plate', armorMetal: 0xe0d6c0, metal: 0xe0d6c0, chest: 'tabard', cloth: 0xd8ccb0, crest: 0x6a1418, tabardEmblem: false, greaves: true, pads: true, furShoulder: 0x1e1a18, cape: 0x6a1418, bigCape: true, belt: 0x7a1418, holster: 'sword', sheath: 0x141214, skin: 0xc8b8a0 } };
 const HORSEMEN = ['hmConquest', 'hmDeath', 'hmWar', 'hmFamine'];
 const HM_GUARD = { hmConquest: ['hippotoxotes', 'sagittarius'], hmDeath: ['tiro', 'tiro', 'rebel'], hmWar: ['eques', 'h_berserker'], hmFamine: ['rebel', 'rebel', 'h_poisoner'] };
 
@@ -3893,6 +3923,7 @@ const G = {
   up: {}, gold: 0, pila: 2, bandages: 2, armor: 0, allyMode: 'attack', mod: null, trapsOn: false,
   damageDealt: 0, giftMeter: 0, mode: store.get('arena-mode') || 'campaign', view: store.get('arena-view') || 'third', cls: 'murmillo', mercyTimer: 0, mercyUnit: null, beastsReleased: false,
 };
+if (CLASSES[store.get('arena-class')]) G.cls = store.get('arena-class');
 if (!CLASSES[G.cls]) G.cls = 'murmillo';
 const freshUp = () => ({ dmg: 1, speed: 1, regen: 1, lifesteal: 0, gloryMul: 1, heavyMul: 1 });
 G.up = freshUp();
@@ -3906,11 +3937,12 @@ const player = {
   blocking: false, blockStart: -9, radius: .5, height: 2.2, mass: 1, alive: true, pose: {}, w: newWounds(), skillCd: 0, netDur: 0, stunT: .38, label: 'Ты',
 };
 function buildPlayerModel() {
+  const ARM = window.__armReady && G.mode !== 'heroes'; // in Heroes mode you play the hero as designed, not your armory kit
   if (player.model) scene.remove(player.model.root);
-  const gs = window.__armReady ? gearStats() : null;
+  const gs = ARM ? gearStats() : null;
   const NAKED = { chest: 'skin', loin: true, cloth: 0xe8e0cc, skin: CLASSES[G.cls].look.skin, hairStyle: 'short', beard: null };
-  player.cls = Object.assign({}, CLASSES[G.cls], { look: window.__armReady ? gearLook(NAKED) : CLASSES[G.cls].look });
-  if (window.__armReady) { // the skill follows the weapon you carry
+  player.cls = Object.assign({}, CLASSES[G.cls], { look: ARM ? gearLook(NAKED) : CLASSES[G.cls].look });
+  if (ARM) { // the skill follows the weapon you carry
     const lk = player.cls.look, w = lk.weapon;
     const sk = lk.shield ? 'bash' : w === 'katana' ? 'iaido' : THRUST.includes(w) ? 'lunge' : w === 'hammer' ? 'quake' : TWOH.includes(w) ? 'whirl' : ['axe', 'mace', 'darksword'].includes(w) ? 'berserk' : ['rapier', 'sica', 'longsword'].includes(w) ? 'riposte' : 'flurry';
     const src = Object.values(CLASSES).find(c => c.skill === sk);
@@ -3923,7 +3955,7 @@ function buildPlayerModel() {
   scene.add(player.model.root);
   if (player.w && player.w.marks) { const types = player.w.marks.map(mk => [mk.type, mk.mesh.material === bandMat]); player.w.marks = []; for (const [t, b] of types) { addMark(player, t); if (b) bandageMarks(player); } }
   if (player.trail) player.trail.dispose(); if (player.trail2) player.trail2.dispose();
-  player.fists = !!(window.__armReady && !player.cls.look.weapon); player.shieldLost = false; player.helmLost = false; player.knock = false; player.spatN = 0; player.injN = 0; player.scratchN = 0; if (player.legless && player.model) { const Lg = player.legless === 'L' ? player.model.LL : player.model.RL; Lg.hp.visible = false; } if (PROPS) for (let i = PROPS.length - 1; i >= 0; i--) if (PROPS[i].owner === player) { scene.remove(PROPS[i].obj); PROPS.splice(i, 1); }
+  player.fists = !!(ARM && !player.cls.look.weapon); player.shieldLost = false; player.helmLost = false; player.knock = false; player.spatN = 0; player.injN = 0; player.scratchN = 0; if (player.legless && player.model) { const Lg = player.legless === 'L' ? player.model.LL : player.model.RL; Lg.hp.visible = false; } if (PROPS) for (let i = PROPS.length - 1; i >= 0; i--) if (PROPS[i].owner === player) { scene.remove(PROPS[i].obj); PROPS.splice(i, 1); }
   player.trail = null; player.trail2 = null;
   if (window.__vmReady) buildViewModel();
 }
@@ -7545,6 +7577,7 @@ $('mpLeave').addEventListener('click', () => netLeave());
 $('mpStart').addEventListener('click', () => { if (NET.role === 'host' && NET.others.length) netStartGame(); });
 function syncSegs() {
   document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === G.mode)));
+  { const hm = G.mode === 'heroes'; $('classCards').hidden = !hm; $('heroDetail').hidden = !hm; $('heroCount').parentElement.hidden = !hm; }
   document.querySelectorAll('#viewSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === G.view)));
   $('viewBtn2').textContent = G.view === 'fp' ? 'Вид: от первого лица' : 'Вид: от третьего лица';
   $('viewBtn').textContent = G.view === 'fp' ? 'Вид: 1-е лицо' : 'Вид: 3-е лицо';
@@ -7552,7 +7585,7 @@ function syncSegs() {
 function syncMap() { document.querySelectorAll('#mapSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === MAP))); }
 document.querySelectorAll('#mapSeg button').forEach(b => b.addEventListener('click', () => { MAP = b.dataset.v; store.set('arena-map', MAP); syncMap(); applyMap(); }));
 setTimeout(() => { syncMap(); applyMap(); }, 0);
-document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { G.mode = b.dataset.v; store.set('arena-mode', G.mode); syncSegs(); }));
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { G.mode = b.dataset.v; store.set('arena-mode', G.mode); syncSegs(); if (typeof player !== 'undefined' && player.model) buildPlayerModel(); }));
 document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('click', () => { G.view = b.dataset.v; store.set('arena-view', G.view); syncSegs(); }));
 $('viewBtn').addEventListener('click', () => { $('viewBtn2').click(); toast(G.view === 'fp' ? 'Вид от первого лица' : 'Вид от третьего лица', 1); });
 $('viewBtn2').addEventListener('click', () => { G.view = G.view === 'fp' ? 'third' : 'fp'; store.set('arena-view', G.view); syncSegs(); });

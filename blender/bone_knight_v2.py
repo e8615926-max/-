@@ -10,6 +10,8 @@ OUT = next((a for a in A if a.endswith('.png')), os.path.join(os.getcwd(), 'bone
 VIEWS = '--views' in A
 BLEND = A[A.index('--blend') + 1] if '--blend' in A else None
 SAMPLES = int(A[A.index('--samples') + 1]) if '--samples' in A else 64
+GAME = A[A.index('--game-glb') + 1] if '--game-glb' in A else None   # export a rig-ready, decimated glb for the browser game
+PART = ['torso']   # body segment each new object is attached to in the game
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 TAU, PI = math.tau, math.pi
@@ -113,7 +115,7 @@ WOOD = wood_mat()
 FUR = new_mat('fur')[0]; _b = FUR.node_tree.nodes['Principled BSDF']; _b.inputs['Base Color'].default_value = (.022, .016, .012, 1); _b.inputs['Roughness'].default_value = .7
 
 # ======================= mesh helpers =======================
-def link(o): sc.collection.objects.link(o); return o
+def link(o): sc.collection.objects.link(o); o['part'] = PART[0]; return o
 def mesh(name, verts, faces, mat):
     me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in verts], [], faces); me.validate(); me.update()
     o = link(bpy.data.objects.new(name, me))
@@ -176,11 +178,11 @@ def polyplate(name, pts2, mat, thick=.01, bevel=.002, curve=0.):
     o = link(bpy.data.objects.new(name, me)); o.data.materials.append(mat); return finish(o, thick, bevel, offset=0)
 
 def prim(kind, mat, loc=(0, 0, 0), scale=(1, 1, 1), rot=None, align=None, bevel=0., sub=0, **kw):
-    getattr(bpy.ops.mesh, 'primitive_' + kind + '_add')(**kw); o = bpy.context.object; o.scale = scale; o.data.materials.append(mat)
+    getattr(bpy.ops.mesh, 'primitive_' + kind + '_add')(**kw); o = bpy.context.object; o['part'] = PART[0]; o.scale = scale; o.data.materials.append(mat)
     bpy.ops.object.transform_apply(scale=True); place(o, loc, rot, align); return finish(o, 0, bevel, sub=sub)
 
 def tube(name, pts, r, mat, res=6, taper=None, flat=1.):
-    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 3; cu.resolution_u = res
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 1 if GAME else 3; cu.resolution_u = min(res, 3) if GAME else res
     sp = cu.splines.new('NURBS'); sp.points.add(len(pts) - 1); sp.use_endpoint_u = True; sp.order_u = min(4, len(pts))
     for p, q in zip(sp.points, pts): p.co = (*q, 1)
     o = link(bpy.data.objects.new(name, cu)); o.data.materials.append(mat)
@@ -208,10 +210,11 @@ def orient_between(o, a, b):
 
 # ======================= body under-layer (fills gaps between plates) =======================
 prim('uv_sphere', DARKCLOTH, (0, 0, 1.34), (.19, .14, .26), segments=24, ring_count=12, sub=1)
-prim('uv_sphere', DARKCLOTH, (0, 0, 1.05), (.17, .13, .14), segments=24, ring_count=12, sub=1)
+PART[0] = 'hips'; prim('uv_sphere', DARKCLOTH, (0, 0, 1.05), (.17, .13, .14), segments=24, ring_count=12, sub=1)
 for sd in (-1, 1):
-    o = lathe('thigh', [(0, .085), (.22, .08), (.45, .068)], DARKCLOTH, 16, thick=0, bevel=0); orient_between(o, (sd * .12, 0, .55), (sd * .1, 0, 1.0))
+    PART[0] = 'thigh' + ('R' if sd < 0 else 'L'); o = lathe('thigh', [(0, .085), (.22, .08), (.45, .068)], DARKCLOTH, 16, thick=0, bevel=0); orient_between(o, (sd * .12, 0, .55), (sd * .1, 0, 1.0))
 
+PART[0] = 'head'
 # ======================= HEAD: sculpted skull, jaw, fan crest, cowl =======================
 HC = Vector((0, -.015, 1.77))
 def skull_r(u, v):
@@ -314,6 +317,7 @@ for v in bm.verts:
     v.co.x *= f; v.co.y *= f
 bm.to_mesh(cw.data); bm.free(); cw.modifiers.new('sub', 'SUBSURF').levels = 1
 
+PART[0] = 'torso'
 # ======================= TORSO: layered pointed bone cuirass =======================
 TC = Vector((0, 0, 1.36))
 keel = lambda w, amt: (lambda u, v: 1 + amt * math.exp(-(u / w) ** 2))
@@ -392,7 +396,7 @@ def fur_strands(base, n=1400, ln=(.05, .11)):
             V += [p - side * ww, p + side * ww]
         for s in range(segs): F.append((k + 2 * s, k + 2 * s + 1, k + 2 * s + 3, k + 2 * s + 2))
     o = mesh('fur_strands', V, F, FUR); finish(o, 0, 0, angle=80); return o
-fur_strands(em, 4200, (.035, .085))
+fur_strands(em, 1500 if GAME else 4200, (.035, .085))
 # beige shoulder wrap draped down the left side and crimson cloak edge
 def drape(name, x0, x1, z0, z1, y0, depth, mat, folds=7, amp=.03, tatter=.12, nu=36, nv=40, side_curl=0., front=False, taper=1., flare=False):
     V, F = [], []
@@ -418,9 +422,10 @@ drape('wrap', .1, .38, 1.6, 1.05, -.04, .06, BEIGE, folds=4, amp=.025, tatter=.1
 def arm(sd, sh, el, wr, fist_axis):
     sh, el, wr = Vector(sh), Vector(el), Vector(wr)
     L = (el - sh).length
+    S = 'R' if sd < 0 else 'L'; PART[0] = 'uarm' + S
     # dark ribbed undersleeves (circumferential ribs)
     o = lathe('sleeve', [(t / 14, .052 + (.006 if t % 2 else 0)) for t in range(15)], DARKCLOTH, 18, thick=0, bevel=0); orient_between(o, sh, el); o.scale = (1, 1, L)
-    o = lathe('sleeve2', [(t / 10, .047 + (.005 if t % 2 else 0)) for t in range(11)], DARKCLOTH, 18, thick=0, bevel=0); orient_between(o, el, wr); o.scale = (1, 1, (wr - el).length)
+    o = lathe('sleeve2', [(t / 10, .047 + (.005 if t % 2 else 0)) for t in range(11)], DARKCLOTH, 18, thick=0, bevel=0); o['part'] = 'farm' + S; orient_between(o, el, wr); o.scale = (1, 1, (wr - el).length)
     # 3 overlapping angled rerebrace plates (upper plate overlaps the one below), open toward the body
     ctr = sd * PI / 2
     for i in range(3):
@@ -433,6 +438,7 @@ def arm(sd, sh, el, wr, fist_axis):
             if vv.co.z > z0 + h * .7: vv.co.z += dz
         orient_between(pl, sh, el); pl.rotation_quaternion = pl.rotation_quaternion @ Quaternion((0, 1, 0), math.radians(-sd * 6))
     # couter: cup + sharp fin pointing back
+    PART[0] = 'farm' + S
     d = (wr - el).normalized(); out = Vector((sd, .25, 0)).normalized()
     cup = shell('couter', el, (.07, .07, .07), -PI, PI, 0, 1.3, BONE, nu=20, nv=6, thick=.01, bevel=.002)
     cup.rotation_mode = 'QUATERNION'; cup.rotation_quaternion = Vector((0, 0, 1)).rotation_difference((out * .6 + Vector((0, .8, 0))).normalized()); cup.location = el; cup.data.transform(Matrix.Translation(-el)); cup.location = el
@@ -442,6 +448,7 @@ def arm(sd, sh, el, wr, fist_axis):
     vb = lathe('vambrace', [(.03, .052), ((wr - el).length * .5, .056), ((wr - el).length - .02, .05), ((wr - el).length + .02, .062)], BONE, 36, ridges=5, ridge_amp=.12, ridge_p=16, keel=.01, thick=.009, bevel=.002)
     orient_between(vb, el, wr)
     for k in range(3): cone_spike(el.lerp(wr, .3 + k * .2) + out * .05, el.lerp(wr, .3 + k * .2) + out * .1 + Vector((0, .02, .015)), .011, IRON, 5)
+    PART[0] = 'hand' + S
     # gauntlet: tapered cuff flaring at the wrist, back-of-hand plate, knuckle ridge, dorsal spine plates, claw fingers
     ax = Vector(fist_axis).normalized(); hand = wr + d * .07
     side = ax.cross(d).normalized(); back = side * sd
@@ -461,11 +468,13 @@ def arm(sd, sh, el, wr, fist_axis):
         cone_spike(pts[3], pts[3] + (pts[3] - pts[2]).normalized() * .022 - back * .006, .0075, IRON, 4)   # claw tip
     tb = hand + side * .03 * -sd + ax * .035
     cone_spike(tb, tb + d * .03 + ax * .012, .011, IRON, 5); cone_spike(tb + d * .028, tb + d * .05 + ax * .02 - back * .01, .008, IRON, 4)
+    PART[0] = 'torso'
     return hand + d * .04
 hr = arm(-1, (-.28, 0, 1.5), (-.34, .0, 1.22), (-.36, -.06, .99), (0, -.3, -1))
 hl = arm(1, (.28, 0, 1.5), (.37, -.04, 1.25), (.33, -.2, 1.13), (0, 0, 1))
-prim('torus', CRIMSON, (.335, -.205, 1.12), align=(-.04, -.16, -.12), major_radius=.06, minor_radius=.014, major_segments=24, minor_segments=8)
+PART[0] = 'farmL'; prim('torus', CRIMSON, (.335, -.205, 1.12), align=(-.04, -.16, -.12), major_radius=.06, minor_radius=.014, major_segments=24, minor_segments=8)
 
+PART[0] = 'drop'   # the game keeps its own physics flail
 # ======================= FLAIL: shaft, chain of links, spiked morningstar =======================
 sa = hr + Vector((-.01, .04, .12)); sb = hr + Vector((.05, -.16, -.34))
 o = lathe('shaft', [(0, .016), (.98, .017), (1, .024)], IRON, 12, thick=0, bevel=0); orient_between(o, sa, sb); o.scale = (1, 1, (sb - sa).length)
@@ -482,6 +491,7 @@ pts = [Vector((math.cos(a) * math.sin(b), math.sin(a) * math.sin(b), math.cos(b)
 for d in pts: cone_spike(BALL + d * .05, BALL + d * .12, .016, IRON, 6)
 prim('torus', IRON, BALL, major_radius=.061, minor_radius=.008, major_segments=32, minor_segments=6)
 
+PART[0] = 'shield'
 # ======================= SHIELD: vertical planks with seams, rivetted rim, inner-rim teeth =======================
 SHC = Vector((.47, -.3, 1.02)); SHN = Vector((.38, -.92, 0)).normalized()
 _sx = Vector((0, 0, 1)).cross(SHN).normalized(); _sy = SHN.cross(_sx)
@@ -514,6 +524,7 @@ prim('uv_sphere', IRON, SHC + SHN * .045, (.07, .07, .035), segments=24, ring_co
 # strap from the forearm to the shield back
 tube('shield_strap', [hl + Vector((0, .02, 0)), SHC - SHN * .03 + Vector((-.05, 0, .05))], .01, LEATHER)
 
+PART[0] = 'hips'
 # ======================= WAIST: belt, pleated beige skirt, tassets, whip, scabbard =======================
 lathe('belt', [(1.04, .2), (1.09, .2)], LEATHER, 48, thick=.01, bevel=.002, squash=(1, .8))
 prim('cube', IRON, (0, -.168, 1.065), (.03, .008, .028), bevel=.004)
@@ -555,9 +566,10 @@ for k in range(4): cone_spike(pm, pm + Vector((math.cos(k * TAU / 4) * .035, -.0
 
 # ======================= LEGS: ridged greaves, tall sharp knee guards, segmented sabatons =======================
 for sd in (-1, 1):
-    x = sd * .12
+    x = sd * .12; S = 'R' if sd < 0 else 'L'; PART[0] = 'thigh' + S
     shell('cuisse', (x, -.005, .82), (.1, .095, .2), -1.3, 1.3, .6, 2.3, BONE, nu=20, nv=10, rfun=keel(.15, .06), thick=.01, bevel=.002)
     # knee guard: tall pointed cop with a side wing
+    PART[0] = 'shin' + S
     shell('knee', (x, -.035, .55), (.088, .085, .16), -1.45, 1.45, .2, 2.3, BONE, nu=26, nv=14, top=lambda s: .05 + 1.6 * abs(s - .5) ** 1.1, rfun=keel(.22, .16), thick=.012, bevel=.0025)
     cone_spike((x, -.1, .62), (x, -.16, .74), .02, BONE_D, 5, curve=(0, -.02, 0))
     wing = polyplate('kneewing', [(0, 0), (.06, .04), (.05, -.05), (0, -.07)], BONE_D, .007, .002); wing.location = (x + sd * .07, -.04, .56); wing.rotation_euler = (0, 0, math.radians(sd * 70)); wing.scale = (sd, 1, 1)
@@ -566,6 +578,7 @@ for sd in (-1, 1):
     g.location = (x, -.005, 0)
     for k in range(4): cone_spike((x + sd * .068, .02, .42 - k * .075), (x + sd * .1, .045, .41 - k * .075), .01, IRON, 5)
     lathe('greave_rim', [(.47, .078), (.5, .078)], BONE_D, 40, keel=.024, keel_p=10, thick=.006, bevel=.0015).location = (x, -.005, 0)
+    PART[0] = 'foot' + S
     # angular sabaton: dark armoured sole, 4 V-shaped lames, hooked toe claw + side toes
     prim('cube', IRON, (x, -.065, .012), (.052, .13, .012), bevel=.006)
     prim('cube', LEATHER, (x, -.04, .035), (.048, .09, .022), bevel=.01)
@@ -585,11 +598,85 @@ for sd in (-1, 1):
     lathe('instep', [(0, .05), (.03, .056), (.06, .05)], BONE_D, 28, ridges=7, ridge_amp=.12, keel=.02, thick=.007, bevel=.002, th0=-1.5, th1=1.5, closed=False).location = (x, -.03, .07)
     lathe('ankle', [(.1, .066), (.14, .074)], BONE_D, 36, keel=.015, thick=.008, bevel=.0015).location = (x, -.01, 0)
 
+PART[0] = 'torso'
 # ======================= BACK: long layered tattered cloak =======================
 drape('cloak', -.4, .4, 1.6, .12, .2, .16, CRIMSON, folds=6, amp=.035, tatter=.25, nu=48, nv=60, side_curl=-.1, taper=.62, flare=True)
 drape('cloak_under', -.3, .3, 1.5, .3, .14, .06, BEIGE, folds=5, amp=.015, tatter=.2, nu=36, nv=44, side_curl=-.06, taper=.7, flare=True)
 # drape('cloak_inner', -.34, .34, 1.58, .22, .155, .13, CRIMSON_D, folds=8, amp=.04, tatter=.22, nu=40, nv=50, side_curl=-.08, taper=.65, flare=True)
 
+# ======================= game export: per-bone parts, decimated, crevice grime baked into vertex colours =======================
+def export_game(path):
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); groups = {}
+    for ob in list(sc.objects):
+        pt = ob.get('part')
+        if ob.type not in ('MESH', 'CURVE') or pt in (None, 'drop', 'stage'): continue
+        me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); me.transform(ob.matrix_world)
+        if len(me.vertices) > 1800:   # decimate dense pieces
+            tmp = bpy.data.objects.new('tmp', me); sc.collection.objects.link(tmp); dm = tmp.modifiers.new('d', 'DECIMATE'); dm.ratio = max(.18, 1800 / len(me.vertices) * 1.6)
+            dg2 = bpy.context.evaluated_depsgraph_get(); me2 = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg2)); bpy.data.objects.remove(tmp); me = me2
+        groups.setdefault(pt, []).append(me)
+    # merge per part
+    merged = {}
+    for pt, mes in groups.items():
+        mats = []; bm = bmesh.new()
+        for me in mes:
+            remap = []
+            for m in me.materials:
+                if m not in mats: mats.append(m)
+                remap.append(mats.index(m))
+            for p in me.polygons: p.material_index = remap[p.material_index] if remap else 0
+            bm.from_mesh(me)
+        out = bpy.data.meshes.new('BK_' + pt); bm.to_mesh(out); bm.free()
+        for m in mats: out.materials.append(m)
+        merged[pt] = out
+    # ambient occlusion + concavity over the whole assembled body (world space)
+    allbm = bmesh.new()
+    for me in merged.values(): allbm.from_mesh(me)
+    tree = BVHTree.FromBMesh(allbm); allbm.free()
+    rnd = random.Random(4); dirs = []
+    while len(dirs) < 10:
+        v = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))
+        if .2 < v.length <= 1: dirs.append(v.normalized())
+    for pt, me in merged.items():
+        bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bm.normal_update(); col = []
+        for v in bm.verts:
+            n = v.normal; hit = 0; cnt = 0
+            for d in dirs:
+                if d.dot(n) < .05: d = -d
+                cnt += 1
+                if tree.ray_cast(v.co + n * .003, d, .07)[0] is not None: hit += 1
+            conc = 0.
+            if v.link_edges: conc = sum((e.other_vert(v).co - v.co).normalized().dot(n) for e in v.link_edges) / len(v.link_edges)
+            k = (1 - .78 * hit / cnt) * (1 - max(0., min(.6, conc * 1.4))) * (1 + max(0., min(.12, -conc * .5)))
+            col.append(max(.12, min(1.1, k)))
+        bm.free()
+        ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
+        for i, k in enumerate(col): ca.data[i].color = (k, k, k, 1)
+        me.color_attributes.active_color = ca
+    # retarget each part into its game joint frame: joint at origin, bone axis -> -Z (glTF -Y), stretched to the game bone length
+    J = {'head': (Vector((0, -.015, 1.6)), None, 0), 'torso': (Vector((0, 0, 1.025)), None, 0), 'hips': (Vector((0, 0, .925)), None, 0)}
+    for S, sh, el, wr in (('R', (-.28, 0, 1.5), (-.34, 0, 1.22), (-.36, -.06, .99)), ('L', (.28, 0, 1.5), (.37, -.04, 1.25), (.33, -.2, 1.13))):
+        sh, el, wr = Vector(sh), Vector(el), Vector(wr); d = (wr - el).normalized(); w2 = wr + d * .05
+        J['uarm' + S] = (sh, el, .32); J['farm' + S] = (el, w2, .33); J['hand' + S] = (w2, w2 + d, 0)
+        if S == 'L': J['shield'] = (el, w2, 0)
+    for S, x in (('R', -.12), ('L', .12)):
+        J['thigh' + S] = (Vector((x, 0, .98)), Vector((x, -.03, .52)), .43); J['shin' + S] = (Vector((x, -.03, .52)), Vector((x, -.01, .025)), .4); J['foot' + S] = (Vector((x, -.01, .025)), None, 0)
+    bpy.ops.object.select_all(action='DESELECT'); objs = []
+    for pt, me in merged.items():
+        j0, j1, glen = J[pt]; M = Matrix.Translation(-j0)
+        if j1 is not None:
+            d = (j1 - j0); R = d.normalized().rotation_difference(Vector((0, 0, -1))).to_matrix().to_4x4(); M = R @ M
+            if glen: Sz = Matrix.Identity(4); Sz[2][2] = glen / d.length; M = Sz @ M
+        me.transform(M); o = bpy.data.objects.new('BK_' + pt, me); sc.collection.objects.link(o); o.select_set(True); objs.append(o)
+    nv = sum(len(o.data.vertices) for o in objs); print('GAME parts', len(objs), 'verts', nv)
+    kw = dict(filepath=os.path.abspath(path), use_selection=True, export_apply=False, export_lights=False, export_cameras=False, export_materials='EXPORT')
+    try: bpy.ops.export_scene.gltf(**kw, export_vertex_color='ACTIVE')
+    except TypeError: bpy.ops.export_scene.gltf(**kw, export_colors=True)
+    print('GAME GLB', path, os.path.getsize(path))
+if GAME:
+    export_game(GAME); sys.exit(0)
+PART[0] = 'stage'
 # ======================= stage, lights, camera =======================
 world = bpy.data.worlds.new('w'); sc.world = world; world.use_nodes = True
 bg = world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.62, .6, .57, 1); bg.inputs['Strength'].default_value = .22
