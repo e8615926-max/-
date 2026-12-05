@@ -3074,7 +3074,7 @@ function rebindSkinned(src, clone) {
   for (const o of b) if (o.isSkinnedMesh && o.skeleton) { const sk = new THREE.Skeleton(o.skeleton.bones.map(x => map.get(x) || x), o.skeleton.boneInverses.map(x => x.clone())); o.bind(sk, o.bindMatrix); }
 }
 // ---- external Blender models (.glb): parts are pre-split per bone in Blender, attached to this rig so all animations still work ----
-const GLB = { boneKnight: { url: 'bone_knight_game.glb', tpl: null, state: 0, pending: [] } };
+const GLB = { boneKnight: { url: 'bone_knight_game.glb', js: 'bone_knight_game.glb.js', tpl: null, state: 0, pending: [] } };
 function glbMaterial(name) {
   const n = (name || '').replace(/\.\d+$/, ''), D = THREE.DoubleSide;
   const tbl = { bone: () => M(0xe6dcc4, { roughness: .62 }), bone_dark: () => M(0xb9aa88, { roughness: .7 }), void: () => M(0x050404, { roughness: 1 }), iron: () => steelMat(0x2c2d32, .4, .9),
@@ -3085,11 +3085,16 @@ function glbMaterial(name) {
 }
 function loadGLB(key) {
   const g = GLB[key]; if (!g || g.state || !THREE.GLTFLoader) return; g.state = 1;
-  new THREE.GLTFLoader().load(g.url, gl => {
+  const done = gl => {
     const cache = {}; gl.scene.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
       const nm = ms.map(x => cache[x.name] || (cache[x.name] = glbMaterial(x.name))); o.material = Array.isArray(o.material) ? nm : nm[0]; o.castShadow = true; o.receiveShadow = true; });
     g.tpl = gl.scene; g.state = 2; for (const m of g.pending.splice(0)) attachGLB(m, key);
-  }, undefined, e => { g.state = 3; console.warn('glb load failed', key, e && e.message); });
+  }, fail = e => { g.state = 3; console.warn('glb load failed', key, e && e.message); };
+  const fromB64 = () => { try { const bin = atob(window['__GLB_' + key]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); new THREE.GLTFLoader().parse(u8.buffer, '', done, fail); } catch (e) { fail(e); } };
+  if (window['__GLB_' + key]) return fromB64();
+  // the model ships as a base64 .js next to the page (hosts that do not serve .glb); fall back to the raw .glb
+  const sc = document.createElement('script'); sc.src = g.js; sc.onload = () => window['__GLB_' + key] ? fromB64() : fail(new Error('empty'));
+  sc.onerror = () => new THREE.GLTFLoader().load(g.url, done, undefined, fail); document.head.appendChild(sc);
 }
 function attachGLB(m, key) {
   const g = GLB[key]; if (!g || !g.tpl || m.glb) return false;
