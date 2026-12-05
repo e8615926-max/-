@@ -43,18 +43,29 @@ def ao(nt, dist=.06):
     n = nt.nodes.new('ShaderNodeAmbientOcclusion'); n.inputs['Distance'].default_value = dist; n.samples = 8; return sock(n, 'AO', True)
 def pointy(nt): return nt.nodes.new('ShaderNodeNewGeometry').outputs['Pointiness']
 
-def bone_mat(name, base, dark, stain=.25):
-    """aged ivory: AO-darkened crevices, brown stains, pale worn edges, fine pitting + crack bump"""
+GRIME = (.0137, .0103, .0070)   # #1f1a14 in linear
+def bone_mat(name, base, dark=GRIME, stain=.25):
+    """aged ivory: multi-scale stains, AO + pointiness cavity grime (#1f1a14), hairline cracks, pale worn edges, layered bump"""
     m, nt, b = new_mat(name)
-    col = mix_rgb(nt, base, (base[0] * .62, base[1] * .52, base[2] * .38), ramp(nt, noise(nt, 4, 8), .45, .8))          # stains
-    col = mix_rgb(nt, col, (min(1, base[0] * 1.12), min(1, base[1] * 1.12), min(1, base[2] * 1.1)), ramp(nt, pointy(nt), .52, .6))  # worn edges
-    col = mix_rgb(nt, dark, col, ramp(nt, ao(nt, .05), .15, .95))                                                          # crevices
+    st1 = (base[0] * .62, base[1] * .52, base[2] * .38); st2 = (base[0] * .45, base[1] * .36, base[2] * .25)
+    col = mix_rgb(nt, base, st1, ramp(nt, noise(nt, 2.2, 6, .5), .42, .78))                 # broad discolouration
+    col = mix_rgb(nt, col, st2, ramp(nt, noise(nt, 7, 8, .6), .55, .82))                    # medium blotches
+    col = mix_rgb(nt, col, st1, ramp(nt, noise(nt, 28, 10, .7), .58, .75))                  # fine speckle / pitting
+    col = mix_rgb(nt, col, (min(1, base[0] * 1.15), min(1, base[1] * 1.14), min(1, base[2] * 1.1)), ramp(nt, pointy(nt), .53, .6))  # worn edges
+    col = mix_rgb(nt, dark, col, ramp(nt, pointy(nt), .43, .5))                              # concave cavities
+    col = mix_rgb(nt, dark, col, ramp(nt, ao(nt, .08), .35, 1.))                             # AO crevice grime
+    v1 = nt.nodes.new('ShaderNodeTexVoronoi'); v1.feature = 'DISTANCE_TO_EDGE'; v1.inputs['Scale'].default_value = 7
+    v2 = nt.nodes.new('ShaderNodeTexVoronoi'); v2.feature = 'DISTANCE_TO_EDGE'; v2.inputs['Scale'].default_value = 23
+    c1 = ramp(nt, v1.outputs['Distance'], 0, .006); c2 = ramp(nt, v2.outputs['Distance'], 0, .01)
+    col = mix_rgb(nt, mix_rgb(nt, dark, col, .3), col, c1)                                   # hairline cracks
+    col = mix_rgb(nt, mix_rgb(nt, dark, col, .75), col, c2)
     nt.links.new(col, b.inputs['Base Color'])
-    vor = nt.nodes.new('ShaderNodeTexVoronoi'); vor.feature = 'DISTANCE_TO_EDGE'; vor.inputs['Scale'].default_value = 9
-    cracks = ramp(nt, vor.outputs['Distance'], 0, .04)
-    nb = bump(nt, noise(nt, 90, 10), .12, .004); nb = bump(nt, cracks, .25, .004, nb)
+    nb = bump(nt, noise(nt, 25, 8), .18, .008)
+    nb = bump(nt, noise(nt, 110, 12), .16, .003, nb)
+    nb = bump(nt, c1, .35, .003, nb); nb = bump(nt, c2, .15, .002, nb)
     nt.links.new(nb, b.inputs['Normal'])
-    nt.links.new(ramp(nt, noise(nt, 12), .3, .75), b.inputs['Roughness'])
+    r = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(noise(nt, 12), r.inputs['Value']); r.inputs['To Min'].default_value = .45; r.inputs['To Max'].default_value = .85
+    nt.links.new(r.outputs['Result'], b.inputs['Roughness'])
     return m
 def metal_mat(name, base, edge, rough=.42, metal=1.):
     m, nt, b = new_mat(name); b.inputs['Metallic'].default_value = metal
@@ -86,8 +97,8 @@ def wood_mat():
     nt.links.new(bump(nt, grain, .45, .01), b.inputs['Normal'])
     return m
 
-BONE = bone_mat('bone', (.52, .47, .36), (.045, .032, .022))
-BONE_D = bone_mat('bone_dark', (.37, .32, .23), (.035, .025, .018))
+BONE = bone_mat('bone', (.52, .47, .36))
+BONE_D = bone_mat('bone_dark', (.37, .32, .23))
 VOID = new_mat('void')[0]; VOID.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.004, .003, .003, 1); VOID.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1
 IRON = metal_mat('iron', (.035, .034, .036), (.32, .3, .28))
 STEEL_L = metal_mat('rim_steel', (.42, .41, .39), (.75, .73, .7), .35)
@@ -208,14 +219,21 @@ def skull_r(u, v):
     k *= 1 - .1 * max(0, math.cos(u)) ** 2 * max(0, math.sin(v - .9))                      # flatter face
     k *= 1 - .08 * max(0, math.sin(u) ** 2) * math.exp(-((v - 1.35) / .35) ** 2)            # temple hollows
     for sd in (-1, 1):
-        k += .09 * math.exp(-((u - sd * .72) / .22) ** 2 - ((v - 1.82) / .16) ** 2)         # cheekbones
+        k += .035 * math.exp(-((u - sd * .66) / .14) ** 2 - ((v - 1.72) / .1) ** 2)         # narrow cheekbones
         k += .05 * math.exp(-((u - sd * .36) / .3) ** 2 - ((v - 1.2) / .08) ** 2)           # brow ridge
-        k -= .4 * math.exp(-((u - sd * .38) / .25) ** 2 - ((v - 1.47) / .2) ** 2)         # deep eye sockets
+        k -= .5 * math.exp(-((u - sd * .38) / .25) ** 2 - ((v - 1.47) / .2) ** 2)         # deep eye sockets
         k -= .05 * math.exp(-((u - sd * .12) / .05) ** 2 - ((v - .95) / .25) ** 2)          # brow creases
+        k -= .07 * math.exp(-((u - sd * .85) / .2) ** 2 - ((v - 1.95) / .18) ** 2)          # gaunt hollow cheeks
     k -= .26 * math.exp(-(u / .1) ** 2 - ((v - 1.8) / .13) ** 2)                           # nasal cavity
     k -= .06 * math.exp(-(u / .5) ** 2 - ((v - 2.08) / .05) ** 2)                           # mouth line
     return k
 sk = shell('skull', HC, (.097, .118, .122), -PI, PI, .02, 2.18, BONE, nu=72, nv=48, rfun=skull_r, thick=.006, bevel=0)
+def narrow_x(z, strong=False):
+    """width factor: the lower face tapers into a gaunt V"""
+    t = max(0., min(1., (HC.z - .03 - z) / .12)); return 1 - (.55 if strong else .3) * t ** 1.2
+def taper_obj(o, strong=False):
+    for v in o.data.vertices: v.co.x = HC.x + (v.co.x - HC.x) * narrow_x(v.co.z, strong)
+taper_obj(sk)
 # paint the deep dents black (eye sockets / nose) by material index
 sk.data.materials.append(VOID)
 for p in sk.data.polygons:
@@ -227,20 +245,41 @@ def skull_pt(u, v, k):
 for sd in (-1, 1):
     c = skull_pt(sd * .37, 1.47, .7)
     bm = bmesh.new()   # angular socket: flat brow on top, slanted cheek edge below, pointed toward the nose
-    out2 = [(x * 1.02, z * 1.02) for x, z in [(-.034, .012), (.02, .02), (.036, .004), (.022, -.02), (-.006, -.026), (-.03, -.01)]]
+    out2 = [(-.034, -.004), (.018, .022), (.036, .008), (.024, -.018), (-.004, -.026), (-.03, -.016)]
     vs = [bm.verts.new((sd * x, 0, z)) for x, z in out2]; bm.faces.new(vs if sd > 0 else vs[::-1])
     me = bpy.data.meshes.new('socket'); bm.to_mesh(me); bm.free(); so = link(bpy.data.objects.new('socket', me)); so.data.materials.append(VOID)
     sol = so.modifiers.new('s', 'SOLIDIFY'); sol.thickness = .05; sol.offset = 0
     so.location = c; so.rotation_euler = (0, 0, math.radians(sd * 22))
+    rot = Matrix.Rotation(math.radians(sd * 22), 3, 'Z'); fwd = rot @ Vector((0, -1, 0))
+    rim = [c + rot @ Vector((sd * x * 1.12, 0, z * 1.12)) + fwd * .024 for x, z in out2 + out2[:1]]
+    tube('socket_rim', rim, .0022, BONE_D, res=2)                                          # thin dark bone rim
+    tube('brow_rim', [c + rot @ Vector((sd * .046, 0, .03)) + fwd * .028, c + rot @ Vector((sd * .012, 0, .024)) + fwd * .03,
+                      c + rot @ Vector((-sd * .03, 0, .002)) + fwd * .03, skull_pt(0, 1.62, 1.0)], .0055, BONE)  # brow angled down to nasal bridge
 prim('cone', VOID, skull_pt(0, 1.8, .84), (.016, .012, .03), rot=(-10, 0, 0), vertices=3, radius1=1, radius2=0, depth=1)
-# upper teeth + jaw with chin
-for i in range(-5, 6):
-    a = i * .1; p = HC + Vector((math.sin(a) * .088, -math.cos(a) * .104, -.11))
-    t = prim('cube', BONE_D, p, (.007, .006, .012), rot=(0, 0, math.degrees(a)), bevel=.002)
-jaw = shell('jaw', HC + Vector((0, -.005, -.05)), (.085, .1, .1), -1.55, 1.55, 1.95, 2.7, BONE, nu=30, nv=10,
-            rfun=lambda u, v: 1 + .12 * math.exp(-(u / .25) ** 2 - ((v - 2.65) / .1) ** 2) - .06 * math.exp(-((abs(u) - 1.1) / .2) ** 2), thick=.012, bevel=.002)
-for i in range(-4, 5):
-    a = i * .1; p = HC + Vector((math.sin(a) * .08, -math.cos(a) * .096, -.13)); prim('cube', BONE_D, p, (.0065, .006, .01), rot=(0, 0, math.degrees(a)), bevel=.002)
+# uneven tapered teeth with dark root crevices, gaunt V jaw
+def teeth(z, ry, rx, n, down, s0):
+    rnd = random.Random(s0); roots = []
+    for i in range(-n, n + 1):
+        a = i * .1 + rnd.uniform(-.015, .015); p = HC + Vector((math.sin(a) * rx * narrow_x(HC.z + z, True), -math.cos(a) * ry, z))
+        ln = rnd.uniform(.012, .024) * (1 - abs(i) / (n + 3)); w = rnd.uniform(.0055, .008)
+        tip = p + Vector((rnd.uniform(-.002, .002), -.002, -ln if down else ln))
+        cone_spike(p, tip, w, BONE_D, 4); roots.append(p + Vector((0, .002, .002 if down else -.002)))
+    tube('tooth_roots', roots, .0035, VOID, res=2)
+teeth(-.088, .104, .086, 5, True, 3)
+jaw = shell('jaw', HC + Vector((0, -.008, -.032)), (.088, .104, .1), -1.6, 1.6, 1.75, 2.75, BONE, nu=30, nv=12,
+            rfun=lambda u, v: 1 + .16 * math.exp(-(u / .2) ** 2 - ((v - 2.7) / .1) ** 2) - .06 * math.exp(-((abs(u) - 1.1) / .2) ** 2), thick=.012, bevel=.002)
+taper_obj(jaw, True)
+teeth(-.118, .096, .078, 4, False, 5)
+# hairline cracks and notches across skull and helm bowl
+rc = random.Random(9)
+for _ in range(9):
+    u, v = rc.uniform(-2.2, 2.2), rc.uniform(.5, 1.3); pts = []
+    for k in range(5):
+        pts.append(skull_pt(u, v, skull_r(u, v) + .045 if v < 1.05 else skull_r(u, v) + .004)); u += rc.uniform(-.12, .12); v += rc.uniform(.05, .12)
+    tube('crack', pts, .0011, VOID, res=2)
+for k in range(6):   # notches chipped into the brow edge
+    a = -1.1 + k * .44 + rc.uniform(-.1, .1); p = HC + Vector((math.sin(a) * .107, -math.cos(a) * .127 + .012, .075))
+    prim('cube', VOID, p, (.004, .006, .008), rot=(0, 0, math.degrees(a)))
 # helmet bowl over the cranium with a brow band
 shell('helm_bowl', HC + Vector((0, .012, .012)), (.104, .124, .128), -PI, PI, 0, 1.02, BONE, nu=48, nv=10, rfun=lambda u, v: 1 + .04 * math.exp(-(u / .12) ** 2), thick=.008, bevel=.002)
 tube('brow_band', [HC + Vector((math.sin(a) * .103, -math.cos(a) * .122, .07 + .012 * math.cos(a))) for a in [x * .25 - 1.5 for x in range(13)]], .007, BONE_D)
@@ -268,7 +307,7 @@ def crest():
         rb.parent = o
 crest()
 # dark bunched cowl / mail around the neck
-cw = lathe('cowl', [(1.54, .14), (1.59, .112), (1.64, .09), (1.68, .085), (1.71, .095)], DARKCLOTH, 48, thick=.012, bevel=0)
+cw = lathe('cowl', [(1.52, .14), (1.57, .11), (1.61, .086), (1.645, .074), (1.665, .078)], DARKCLOTH, 48, thick=.012, bevel=0)
 bm = bmesh.new(); bm.from_mesh(cw.data)
 for v in bm.verts:
     a = math.atan2(v.co.x, -v.co.y); f = 1 + .07 * math.sin(a * 9 + v.co.z * 40) + .03 * math.sin(a * 23)
@@ -304,9 +343,14 @@ for i in range(4):
     shell('pauldronR', PR + Vector((-i * .028, 0, -i * .055)), (.15 - i * .004, .15, .1), -2.3 - PI / 2 + PI, 2.3 - PI / 2 + PI, .15, 1.6, BONE if i % 2 == 0 else BONE_D,
           nu=36, nv=10, edge=jag, rfun=lambda u, v: 1 + .05 * math.exp(-((u - PI * 1.5) / .3) ** 2), thick=.012, bevel=.0025, xf=rotR)
 tube('goldtrim', [PR + rotR @ Vector((math.sin(a) * .15 * math.sin(.5), -math.cos(a) * .15 * math.sin(.5), .1 * math.cos(.5) + .005)) for a in [PI * .25 + PI * 1.5 * k / 10 for k in range(11)]], .008, GOLD)
-for k in range(5):  # upward-curving spikes
-    a = PI * 1.2 + k * .28; base = PR + rotR @ Vector((math.sin(a) * .13, -math.cos(a) * .13, .03 - k * .012))
-    cone_spike(base, base + Vector((-.07 - k * .01, .02, .15 - k * .02)), .024, BONE_D, 7, curve=(-.03, 0, -.02))
+# spikes: varied tier, length, thickness and angle (no even fork)
+for tier, a, L, r, up, sweep in [(0, 3.55, .2, .03, .85, -.15), (0, 4.35, .12, .019, .55, .25), (1, 3.9, .16, .025, .7, .1), (1, 4.85, .085, .015, .35, .4),
+                                 (2, 3.3, .1, .02, .5, -.3), (2, 4.55, .14, .017, .45, .2), (3, 4.1, .075, .013, .25, .05)]:
+    off = Vector((-tier * .028, 0, -tier * .055)); rr = .13 - tier * .004
+    base = PR + off + rotR @ Vector((math.sin(a) * rr, -math.cos(a) * rr, .03))
+    radial = rotR @ Vector((math.sin(a), -math.cos(a), 0)); tang = Vector((0, 0, 1)).cross(radial).normalized()
+    dirv = (radial * (1 - up) + Vector((0, 0, up)) + tang * sweep).normalized()
+    cone_spike(base, base + dirv * L, r, BONE_D if tier % 2 == 0 else BONE, 7, curve=tuple(radial * L * .12 - Vector((0, 0, L * .18))))
 # bronze medallion on the chest
 MED = Vector((-.11, -.168, 1.47))
 o = prim('cylinder', BRONZE, MED, (.042, .042, .008), align=(0, -1, 0), vertices=32, bevel=.002)
@@ -373,13 +417,21 @@ drape('wrap', .1, .38, 1.6, 1.05, -.04, .06, BEIGE, folds=4, amp=.025, tatter=.1
 # ======================= ARMS: angular couters with fins, ribbed vambraces, gauntlets =======================
 def arm(sd, sh, el, wr, fist_axis):
     sh, el, wr = Vector(sh), Vector(el), Vector(wr)
-    o = lathe('sleeve', [(0, .055), (1, .05)], DARKCLOTH, 16, thick=0, bevel=0); orient_between(o, sh, el); o.scale = (1, 1, (el - sh).length)
-    o = lathe('sleeve2', [(0, .05), (1, .045)], DARKCLOTH, 16, thick=0, bevel=0); orient_between(o, el, wr); o.scale = (1, 1, (wr - el).length)
     L = (el - sh).length
-    reb = lathe('rerebrace', [(.04, .068), (L * .5, .066), (L - .05, .06)], BONE, 28, keel=.008, ridges=1, thick=.009, bevel=.002, th0=-2.2, th1=2.2, closed=False)
-    orient_between(reb, sh, el); reb.rotation_quaternion = reb.rotation_quaternion @ Quaternion((0, 0, 1), PI if sd < 0 else 0)
-    for i in range(3):  # lames at the top of the upper arm
-        lm = lathe('lame', [(.0 + i * .035, .075 - i * .003), (.04 + i * .035, .07 - i * .003)], BONE_D, 28, thick=.007, bevel=.0015); orient_between(lm, sh, el)
+    # dark ribbed undersleeves (circumferential ribs)
+    o = lathe('sleeve', [(t / 14, .052 + (.006 if t % 2 else 0)) for t in range(15)], DARKCLOTH, 18, thick=0, bevel=0); orient_between(o, sh, el); o.scale = (1, 1, L)
+    o = lathe('sleeve2', [(t / 10, .047 + (.005 if t % 2 else 0)) for t in range(11)], DARKCLOTH, 18, thick=0, bevel=0); orient_between(o, el, wr); o.scale = (1, 1, (wr - el).length)
+    # 3 overlapping angled rerebrace plates (upper plate overlaps the one below), open toward the body
+    ctr = sd * PI / 2
+    for i in range(3):
+        z0 = .03 + i * L * .27; h = L * .36
+        pl = lathe('rerebrace', [(0, .066 + i * .002), (h * .5, .07 + i * .002), (h, .074 + i * .002)], BONE if i % 2 == 0 else BONE_D, 28,
+                   keel=.012, keel_p=6, thick=.009, bevel=.0025, th0=ctr - 2.3, th1=ctr + 2.3, closed=False)
+        pl.data.transform(Matrix.Translation((0, 0, z0)))
+        for vv in pl.data.vertices:   # angled lower edge: longer at the outside, pointed at the front
+            th = math.atan2(vv.co.x, -vv.co.y); dz = .018 * math.cos(th - ctr) + .012 * max(0, math.cos(th)) ** 4
+            if vv.co.z > z0 + h * .7: vv.co.z += dz
+        orient_between(pl, sh, el); pl.rotation_quaternion = pl.rotation_quaternion @ Quaternion((0, 1, 0), math.radians(-sd * 6))
     # couter: cup + sharp fin pointing back
     d = (wr - el).normalized(); out = Vector((sd, .25, 0)).normalized()
     cup = shell('couter', el, (.07, .07, .07), -PI, PI, 0, 1.3, BONE, nu=20, nv=6, thick=.01, bevel=.002)
@@ -390,16 +442,25 @@ def arm(sd, sh, el, wr, fist_axis):
     vb = lathe('vambrace', [(.03, .052), ((wr - el).length * .5, .056), ((wr - el).length - .02, .05), ((wr - el).length + .02, .062)], BONE, 36, ridges=5, ridge_amp=.12, ridge_p=16, keel=.01, thick=.009, bevel=.002)
     orient_between(vb, el, wr)
     for k in range(3): cone_spike(el.lerp(wr, .3 + k * .2) + out * .05, el.lerp(wr, .3 + k * .2) + out * .1 + Vector((0, .02, .015)), .011, IRON, 5)
-    # gauntlet: back-of-hand plate + segmented fingers curled round the grip axis
+    # gauntlet: tapered cuff flaring at the wrist, back-of-hand plate, knuckle ridge, dorsal spine plates, claw fingers
     ax = Vector(fist_axis).normalized(); hand = wr + d * .07
-    hb = prim('cube', IRON, hand, (.045, .03, .05), bevel=.006); hb.rotation_mode = 'QUATERNION'; hb.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d)
-    side = ax.cross(d).normalized()
+    side = ax.cross(d).normalized(); back = side * sd
+    cf = lathe('gauntlet_cuff', [(-.045, .068), (-.03, .062), (0, .05), (.03, .044)], IRON, 24, ridges=6, ridge_amp=.08, thick=.006, bevel=.002); orient_between(cf, wr - d * .02, wr + d)
+    hb = lathe('hand_plate', [(0, .042), (.035, .047), (.07, .044), (.085, .036)], IRON, 20, thick=.006, bevel=.002, squash=(1, .7)); orient_between(hb, wr + d * .02, wr + d)
+    hb.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d)
+    kn = [hand + d * .035 + back * .03 + ax * t for t in (-.04, -.02, 0, .02, .04)]
+    tube('knuckle_ridge', kn, .008, IRON, res=3)
+    for t in (-.03, -.01, .01, .03): cone_spike(hand + d * .035 + back * .03 + ax * t, hand + d * .045 + back * .05 + ax * t, .007, BONE_D, 4)
+    for k in range(3):   # dorsal spine plates, graduated
+        b0 = wr + d * (.02 + k * .03) + back * .035; cone_spike(b0, b0 + back * (.03 - k * .006) - d * .02, .012 - k * .002, BONE_D, 4)
     for f in range(4):
-        c = hand + d * .03 + ax * (-.03 + f * .02)
-        for s in range(3):
-            ang = .5 + s * .9; p = c + d * (.035 * math.cos(ang - .5)) + side * (.035 * math.sin(ang - .5) * -sd)
-            seg = prim('cube', IRON, p, (.0095, .011, .009), bevel=.003); seg.rotation_mode = 'QUATERNION'; seg.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(ax)
-    th = prim('cube', IRON, hand + side * .03 * -sd + ax * .03, (.011, .012, .022), bevel=.003)
+        c = hand + d * .03 + ax * (-.03 + f * .02); pts = []
+        for s_ in range(4):
+            ang = .5 + s_ * .75; pts.append(c + d * (.038 * math.cos(ang - .5)) + side * (.038 * math.sin(ang - .5) * -sd))
+        for s_ in range(3): cone_spike(pts[s_], pts[s_ + 1] + (pts[s_ + 1] - pts[s_]) * .25, .0105 - s_ * .0015, IRON, 5)
+        cone_spike(pts[3], pts[3] + (pts[3] - pts[2]).normalized() * .022 - back * .006, .0075, IRON, 4)   # claw tip
+    tb = hand + side * .03 * -sd + ax * .035
+    cone_spike(tb, tb + d * .03 + ax * .012, .011, IRON, 5); cone_spike(tb + d * .028, tb + d * .05 + ax * .02 - back * .01, .008, IRON, 4)
     return hand + d * .04
 hr = arm(-1, (-.28, 0, 1.5), (-.34, .0, 1.22), (-.36, -.06, .99), (0, -.3, -1))
 hl = arm(1, (.28, 0, 1.5), (.37, -.04, 1.25), (.33, -.2, 1.13), (0, 0, 1))
@@ -505,13 +566,23 @@ for sd in (-1, 1):
     g.location = (x, -.005, 0)
     for k in range(4): cone_spike((x + sd * .068, .02, .42 - k * .075), (x + sd * .1, .045, .41 - k * .075), .01, IRON, 5)
     lathe('greave_rim', [(.47, .078), (.5, .078)], BONE_D, 40, keel=.024, keel_p=10, thick=.006, bevel=.0015).location = (x, -.005, 0)
-    # sabaton: overlapping lames down to a pointed toe
-    prim('cube', LEATHER, (x, -.05, .025), (.055, .11, .025), bevel=.01)
-    for i in range(5):
-        y = -.0 - i * .035; s_ = 1 - i * .1
-        shell('sabaton', (x, y - .02, .03), (.065 * s_, .05, .085 * s_), -1.5, 1.5, .2, 1.45, BONE if i % 2 == 0 else BONE_D, nu=16, nv=5,
-              xf=Matrix.Rotation(math.radians(-60 - i * 4), 3, 'X'), thick=.007, bevel=.0015)
-    shell('toe', (x, -.19, .035), (.04, .06, .035), -PI, PI, .2, 1.6, BONE, nu=16, nv=6, xf=Matrix.Rotation(math.radians(-80), 3, 'X'), rfun=keel(.3, .2), thick=.008, bevel=.0015)
+    # angular sabaton: dark armoured sole, 4 V-shaped lames, hooked toe claw + side toes
+    prim('cube', IRON, (x, -.065, .012), (.052, .13, .012), bevel=.006)
+    prim('cube', LEATHER, (x, -.04, .035), (.048, .09, .022), bevel=.01)
+    for i in range(4):
+        y0 = -.035 - i * .038; h = .085 - i * .012; w = .056 - i * .004; V, F = [], []
+        for j in range(13):
+            xx = -w + 2 * w * j / 12; vdip = abs(xx) / w
+            for e in (0, 1):
+                yy = y0 - .045 * e + .03 * vdip; zz = h - .016 * vdip ** 2 - .022 * e - .03 * vdip ** 3
+                V.append(Vector((x + xx, yy, zz)))
+        for j in range(12): a = 2 * j; F.append((a, a + 2, a + 3, a + 1))
+        lo = mesh('sabaton_lame', V, F, BONE if i % 2 == 0 else BONE_D); finish(lo, .007, .002, offset=1)
+    tc = Vector((x, -.19, .04))
+    cone_spike(tc, Vector((x, -.29, .006)), .022, BONE, 6, curve=(0, -.01, .035))           # hooked central toe claw
+    for s2 in (-1, 1): cone_spike(tc + Vector((s2 * .03, .01, -.012)), Vector((x + s2 * .05, -.25, .006)), .013, BONE_D, 5, curve=(0, 0, .015))
+    # ridged instep guard
+    lathe('instep', [(0, .05), (.03, .056), (.06, .05)], BONE_D, 28, ridges=7, ridge_amp=.12, keel=.02, thick=.007, bevel=.002, th0=-1.5, th1=1.5, closed=False).location = (x, -.03, .07)
     lathe('ankle', [(.1, .066), (.14, .074)], BONE_D, 36, keel=.015, thick=.008, bevel=.0015).location = (x, -.01, 0)
 
 # ======================= BACK: long layered tattered cloak =======================
@@ -538,7 +609,10 @@ sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Base Con
 r.film_transparent = False
 if BLEND:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(BLEND)); print('BLEND', BLEND)
-    try: bpy.ops.export_scene.gltf(filepath=os.path.abspath(BLEND)[:-6] + '.glb', export_apply=True); print('GLB ok')
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in sc.objects:
+        if ob.type in ('MESH', 'CURVE') and ob.name != floor.name: ob.select_set(True)
+    try: bpy.ops.export_scene.gltf(filepath=os.path.abspath(BLEND)[:-6] + '.glb', export_apply=True, use_selection=True, export_lights=False, export_cameras=False); print('GLB ok')
     except Exception as ex: print('GLB failed', ex)
 shoot((-1.75, -4.3, 1.45), (.02, 0, 1.02), OUT, SAMPLES)
 if VIEWS:
