@@ -2120,6 +2120,7 @@ function buildCatalogHelmet(H, head) {
   const medial = (r, y0, h, rad = .009, a0 = -.2, a1 = Math.PI + .2) => { const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; pts.push(new V3(0, y0 + Math.sin(a) * h, Math.cos(a) * r)); } return P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, rad, 6, false), st); };
   const flare = (L0, y0, y1, grow, n = 2, mat = mail) => { const a = loftAt(L0, y0); return shell([loftLv(y1, a.ax + grow, a.bf + grow, a.bb + grow, n), loftLv((y0 + y1) / 2, a.ax + grow * .45, a.bf + grow * .45, a.bb + grow * .45, n), loftLv(y0, a.ax, a.bf, a.bb, n)], mat); };
   const ROUND = (y0 = .05, top = .49, a = .19, bf = .2, bb = .21, o) => skullLv(y0, top, a, bf, bb, o);
+  const gold = steelMat(0xc8a048, .28, 1.05), leaM = M(0x5a3a22, { roughness: .8 }), whiteM = M(0xeeeae0, { roughness: .45 });
   // tapering horn along a curve (ribs > 0 adds growth rings)
   const hornT = (pts, r0, r1, mat = st, ribs = 0, seg = 26, rad = 10) => {
     const c = new THREE.CatmullRomCurve3(pts), fr = c.computeFrenetFrames(seg, false), pos = [], idx = [];
@@ -2304,6 +2305,156 @@ function buildCatalogHelmet(H, head) {
       curveOn(L, [[-.46, .2], [-.48, .252], [0, .26], [.48, .252], [.46, .2], [.13, .195], [.12, .0], [.1, -.06]], .008, st, .004);
       curveOn(L, [[-.46, .2], [-.13, .195], [-.12, .0], [-.1, -.06]], .008, st, .004);
       rivRow(L, -.05, .5, 5.78, 16, .008); for (const sd of [-1, 1]) rivRow(L, .245, sd * .55, sd * 1.0, 3, .008);
+      break;
+    }
+    case 'hk24': { // cervelliere: close round skullcap with a riveted rim and leather chin strap
+      const L = ROUND(.24, .47, .2, .212, .222, { peak: 0 }); shell(L);
+      rivRow(L, .27, -Math.PI, Math.PI, 18, .008); ridgeH(L, .255, -Math.PI, Math.PI, .006, 24);
+      for (const sd of [-1, 1]) { P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(sd * .2, .25, -.01), new V3(sd * .17, .05, .03), new V3(sd * .09, -.1, .08), new V3(0, -.13, .1)]), 14, .009, 5, false), leaM); rivet(L, sd * Math.PI / 2, .25, .016); }
+      P(BOX(.03, .025, .01), gold, -.15, .12, .09);
+      break;
+    }
+    case 'hk25': { // nasal helm: tall conical bowl, brow band, long nasal, mail coif around the face
+      const L = ROUND(.24, .62, .2, .212, .222, { peak: 1.5, prow: .02 }); shell(L);
+      ridgeH(L, .27, -Math.PI, Math.PI, .012, 28); rivRow(L, .27, -Math.PI, Math.PI, 14, .008);
+      for (const t of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) ridgeV(L, t, .28, .58, .007);
+      onS(L, BOX(.034, .21, .012), st, 0, .24, .014);
+      shell([loftLv(-.22, .2, .26, .25), loftLv(-.02, .205, .235, .235), loftLv(.18, .205, .222, .23), loftLv(.27, .205, .22, .226)], mail, .75, TAU - .75, 30);
+      flare([loftLv(-.22, .17, .2, .22)], -.22, -.3, .06);
+      break;
+    }
+    case 'hk26': { // pothelm: flat-topped helm with a blue painted face plate, white cross and eye slits, mail aventail
+      const L = [loftLv(-.06, .19, .2, .21, 2.6, .03), loftLv(.2, .2, .212, .21, 2.6, .03), loftLv(.42, .2, .205, .205, 2.6), loftLv(.47, .17, .175, .175, 2.6), loftLv(.49, 0, 0, 0, 2.6)];
+      shell(L);
+      const V = [loftLv(-.06, .196, .208, .21, 2.6, .036), loftLv(.2, .206, .22, .21, 2.6, .036), loftLv(.34, .206, .215, .21, 2.6, .02)], blue = M(0x2c4e9a, { roughness: .55 });
+      shell(V, blue, -1.05, 1.05, 22);
+      for (const sd of [-1, 1]) slit(V, .224, sd * .12, sd * .8, .012);
+      curveOn(V, Array.from({ length: 8 }, (_, i) => [0, -.05 + i * .055]), .024, whiteM, .006); curveOn(V, Array.from({ length: 9 }, (_, i) => [-1.0 + i * .25, .272]), .02, whiteM, .006);
+      ridgeH(L, .35, -Math.PI, Math.PI, .007, 24); rivRow(L, .4, -Math.PI, Math.PI, 16, .007);
+      flare(L, -.06, -.2, .07);
+      break;
+    }
+    case 'hk27': { // heraldic great helm: flat top, sight band, red face plate painted with a white lion, breaths
+      const L = [loftLv(-.06, .2, .205, .205, 2.8, .02), loftLv(.3, .205, .21, .205, 2.8, .02), loftLv(.4, .2, .205, .2, 2.8), loftLv(.45, .18, .185, .18, 2.8), loftLv(.47, 0, 0, 0, 2.8)];
+      shell(L, st, -Math.PI, Math.PI, 44);
+      slit(L, .228, -.9, .9, .014); rivRow(L, .3, -1.3, 1.3, 9, .008); ridgeH(L, .44, -Math.PI, Math.PI, .009, 24);
+      const V = [loftLv(-.06, .207, .214, .21, 2.8, .024), loftLv(.08, .21, .218, .21, 2.8, .024), loftLv(.2, .21, .219, .21, 2.8, .022)];
+      const tex = genCanvas(256, 256, (x, w, h) => { x.fillStyle = '#b81c16'; x.fillRect(0, 0, w, h); HERALD.lion(x, w * .5, h * .58, w * .7, '#f2ece0'); const g2 = x.createLinearGradient(0, 0, 0, h); g2.addColorStop(0, 'rgba(0,0,0,.25)'); g2.addColorStop(.3, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(0, 0, w, h); }, 'helmLion').clone();
+      tex.needsUpdate = true; tex.repeat.set(1 / 3, 1 / (3 * .26)); tex.offset.set(0, .06 / .26);
+      P(makeLoft(V, -1.1, 1.1, 24), new THREE.MeshStandardMaterial({ map: tex, roughness: .5, metalness: .1, side: THREE.DoubleSide }));
+      curveOn(V, [[-1.1, .2], [0, .2], [1.1, .2]], .007, st, .003); for (const sd of [-1, 1]) curveOn(V, [[sd * 1.1, -.06], [sd * 1.1, .2]], .007, st, .003);
+      for (const sd of [-1, 1]) holeGrid(L, .15, 4, sd * 1.25, sd * 1.5, 2, .03, .007);
+      break;
+    }
+    case 'hk28': { // sugarloaf great helm: tall ogival crown, gilt cross on the face, breaths on one cheek
+      const L = [loftLv(-.06, .18, .2, .21, 2.4, .04), loftLv(.2, .2, .215, .21, 2.4, .04), ...skullLv(.3, .7, .2, .21, .21, { peak: 1.7, prow: .02 })];
+      shell(L);
+      for (const sd of [-1, 1]) slit(L, .224, sd * .1, sd * .78, .013);
+      curveOn(L, Array.from({ length: 10 }, (_, i) => [0, -.06 + i * .06]), .022, gold, .006);
+      curveOn(L, Array.from({ length: 9 }, (_, i) => [-.6 + i * .15, .262]), .018, gold, .006);
+      holeGrid(L, .17, 5, -.3, -.75, 5, .03, .007); rivRow(L, .0, -1.4, 1.4, 10, .007);
+      for (const yy of [.262]) for (const sd of [-1, 1]) rivet(L, sd * .62, yy, .014);
+      break;
+    }
+    case 'hk29': { // high-top kettle hat: tall pointed crown, broad brim, painted green-and-white band, chin strap
+      const L = [loftLv(.2, .205, .215, .222), ...skullLv(.24, .66, .205, .215, .222, { peak: 1.3 })]; shell(L);
+      ridgeV(L, 0, .24, .64, .008); ridgeV(L, Math.PI, .24, .64, .008);
+      lathe([[.2, .24], [.3, .19], [.37, .14], [.375, .13], [.3, .175], [.2, .225]], st, 36);
+      const bt = genCanvas(256, 32, (x, w, h) => { x.fillStyle = '#f0ece2'; x.fillRect(0, 0, w, h); x.fillStyle = '#2e7a3a'; for (let i = -2; i < 18; i++) { x.beginPath(); x.moveTo(i * 16, h); x.lineTo(i * 16 + 8, h); x.lineTo(i * 16 + 20, 0); x.lineTo(i * 16 + 12, 0); x.fill(); } }, 'kettleBand');
+      const bm = new THREE.MeshStandardMaterial({ map: bt, roughness: .7, side: THREE.DoubleSide }); P(new THREE.CylinderGeometry(.215, .222, .06, 32, 1, true), bm, 0, .27, 0);
+      for (const sd of [-1, 1]) P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(sd * .2, .24, 0), new V3(sd * .17, .05, .03), new V3(sd * .09, -.1, .08), new V3(0, -.13, .1)]), 14, .009, 5, false), leaM);
+      break;
+    }
+    case 'hk30': { // open bascinet: ogival skull swept back, open face, mail aventail laced with a blue leather band
+      const L = [loftLv(-.1, .17, .2, .22), loftLv(.06, .185, .205, .222), ...ROUND(.2, .6, .19, .2, .22, { peak: 1.4, lean: -.06 })]; shell(L);
+      CUT.poly(L, [[-.95, .31], [-.4, .33], [.4, .33], [.95, .31], [.95, -.12], [-.95, -.12]]);
+      curveOn(L, [[-.95, -.1], [-.95, .3], [-.4, .325], [0, .33], [.4, .325], [.95, .3], [.95, -.1]], .007, st, .003);
+      flare(L, -.1, -.26, .08);
+      ridgeH(L, -.09, -Math.PI, Math.PI, .014, 28).material = M(0x2a4a7a, { roughness: .6 }); rivRow(L, -.08, -Math.PI, Math.PI, 18, .008);
+      break;
+    }
+    case 'hk31': { // klappvisor bascinet: pointed skull, small visor hinged at the brow with a leather strap, breaths, aventail
+      const L = [loftLv(-.04, .17, .19, .21), loftLv(.08, .185, .2, .215), ...ROUND(.2, .6, .19, .2, .22, { peak: 1.3, lean: -.05 })]; shell(L);
+      const V = [loftLv(-.04, .15, .2, .2, 2, .08), loftLv(.06, .18, .21, .2, 2, .12), loftLv(.16, .19, .212, .2, 2, .1), loftLv(.26, .196, .21, .2, 2, .05), loftLv(.32, .197, .2, .2, 2, .015)];
+      shell(V, st, -1.5, 1.5, 30); slit(V, .228, -1.0, 1.0, .011);
+      for (const sd of [-1, 1]) holeGrid(V, .14, 3, sd * .3, sd * .8, 4, .03, .0065);
+      onS(L, BOX(.04, .1, .012), leaM, 0, .36, .01); rivet(L, 0, .37, .012);
+      curveOn(V, [[-1.5, .32], [0, .325], [1.5, .32]], .007, st, .002);
+      flare(L, -.04, -.22, .08);
+      break;
+    }
+    case 'hk32': { // great bascinet: tall rounded skull, gilt visor with breaths, deep plate gorget
+      const L = [loftLv(-.2, .2, .23, .24, 2.2), loftLv(-.06, .18, .2, .215), loftLv(.08, .19, .205, .215), ...ROUND(.2, .62, .19, .2, .215, { peak: 1.0 })]; shell(L);
+      const V = [loftLv(-.06, .17, .22, .2, 2.2, .07), loftLv(.08, .19, .228, .2, 2.2, .08), loftLv(.2, .195, .225, .2, 2.2, .06), loftLv(.3, .197, .214, .2, 2.2, .02)];
+      shell(V, gold, -1.35, 1.35, 28); slit(V, .232, -.95, .95, .011);
+      for (let j = 0; j < 4; j++) for (let i = -4; i <= 4; i++) holeAt(V, i * .12, .17 - j * .045, .0065);
+      curveOn(V, [[-1.35, .3], [0, .305], [1.35, .3]], .007, gold, .002); for (const sd of [-1, 1]) rivet(L, sd * 1.45, .26, .02);
+      rivRow(L, -.18, -Math.PI, Math.PI, 18, .008);
+      break;
+    }
+    case 'hk33': { // frogmouth jousting helm: forward-thrust lower face, sight gap under a sloping crown, gilt trim, long neck plate
+      const V = [loftLv(-.24, .2, .22, .26, 2.2, .03), loftLv(-.04, .2, .25, .24, 2.2, .1), loftLv(.12, .2, .27, .225, 2.2, .14), loftLv(.215, .195, .275, .22, 2.2, .15)];
+      shell(V);
+      const U = [loftLv(.25, .2, .21, .222), ...ROUND(.28, .54, .2, .21, .222, { peak: .1 })]; shell(U);
+      ridgeH(V, .21, -1.4, 1.4, .009, 16).material = gold; ridgeH(V, -.23, -Math.PI, Math.PI, .009, 28).material = gold;
+      medial(.22, .3, .28, .011, .1, Math.PI - .2); rivRow(U, .3, -1.3, 1.3, 9, .008); rivRow(V, .0, 1.6, 4.68, 10, .008);
+      break;
+    }
+    case 'hk34': { // heraldic barred helm: round helm with a wide face opening crossed by gilt bars, gilt frame and crest
+      const L = [loftLv(-.18, .2, .22, .24, 2.2), loftLv(-.04, .19, .215, .225), ...ROUND(.1, .52, .2, .215, .225, { peak: .05 })]; shell(L);
+      CUT.poly(L, [[-.62, .3], [.62, .3], [.62, .04], [-.62, .04]]);
+      for (const yy of [.07, .115, .16, .205, .25]) curveOn(L, Array.from({ length: 9 }, (_, i) => [-.62 + i * .155, yy]), .011, gold, .012);
+      curveOn(L, Array.from({ length: 6 }, (_, i) => [0, .04 + i * .052]), .013, gold, .014);
+      curveOn(L, [[-.64, .03], [-.65, .31], [0, .315], [.65, .31], [.64, .03], [0, .025], [-.64, .03]], .012, gold, .006);
+      medial(.23, .38, .2, .014, .3, Math.PI - .1).material = gold; ridgeH(L, -.16, -Math.PI, Math.PI, .011, 28).material = gold;
+      break;
+    }
+    case 'hk35': { // visored kettle hat: rounded crown, narrow down-turned brim, face visor with a sight and bevor
+      const L = [loftLv(.22, .205, .215, .222), ...skullLv(.26, .6, .205, .215, .222, { peak: .8 })]; shell(L);
+      ridgeV(L, 0, .26, .58, .009); lathe([[.205, .27], [.28, .23], [.33, .19], [.334, .18], [.28, .215], [.205, .255]], st, 36);
+      const V = [loftLv(-.08, .16, .2, .2, 2.2, .06), loftLv(.06, .19, .215, .2, 2.2, .07), loftLv(.18, .2, .218, .2, 2.2, .05), loftLv(.25, .2, .21, .2, 2.2, .02)];
+      shell(V, st, -1.5, 1.5, 28); slit(V, .215, -1.0, 1.0, .012); for (const sd of [-1, 1]) holeGrid(V, .13, 2, sd * .35, sd * .7, 3, .035, .007);
+      curveOn(V, [[-1.5, .04], [0, .045], [1.5, .04]], .007, st, .002); flare([loftLv(-.08, .16, .2, .2)], -.08, -.2, .06, 2, st);
+      break;
+    }
+    case 'hk36': { // one-piece sallet: white painted bowl with red flames along the edge, long tail, eye slit
+      const wp = M(0xece8de, { roughness: .35, metalness: .15 });
+      const L = [loftLv(-.02, .2, .19, .36, 2, 0), loftLv(.06, .2, .2, .29, 2), loftLv(.15, .198, .205, .23, 2), ...ROUND(.24, .47, .19, .205, .215, { peak: .15 })];
+      shell(L, wp); slit(L, .222, -1.1, 1.1, .012);
+      const ft = genCanvas(512, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = '#c8180e'; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 24; i++) { const xx = i / 24 * w; x.quadraticCurveTo(xx - 6, h * (.2 + .25 * Math.sin(i * 2.1)), xx + 4, h * (i % 2 ? .15 : .55)); } x.lineTo(w, h); x.closePath(); x.fill(); x.fillStyle = '#ffd8b0'; for (let i = 0; i < 24; i++) { const xx = (i + .5) / 24 * w; x.beginPath(); x.ellipse(xx, h * .78, 4, 14, 0, 0, TAU); x.fill(); } }, 'sallFlame');
+      const F = [loftLv(-.025, .203, .193, .364, 2), loftLv(.06, .203, .203, .293, 2), loftLv(.13, .201, .207, .245, 2)];
+      const ff = ft.clone(); ff.needsUpdate = true; ff.repeat.set(1 / 3, 1 / (3 * .155)); ff.offset.set(0, .025 / .155);
+      P(makeLoft(F, -Math.PI, Math.PI, 48), new THREE.MeshStandardMaterial({ map: ff, transparent: true, alphaTest: .4, roughness: .4, side: THREE.DoubleSide }));
+      for (const sd of [-1, 1]) rivet(L, sd * 1.55, .27, .018);
+      break;
+    }
+    case 'hk37': { // articulated sallet: pointed snout visor, laminated tail plates at the back
+      const L = [loftLv(.0, .2, .19, .31, 2), loftLv(.08, .2, .2, .26, 2), loftLv(.16, .197, .205, .225, 2), ...ROUND(.24, .48, .19, .205, .215, { peak: .2 })]; shell(L);
+      const T = [loftLv(-.1, .2, .17, .4, 2, 0, -.04), loftLv(-.04, .2, .18, .37, 2, 0, -.03), loftLv(.02, .2, .19, .32, 2)]; shell(T, st, Math.PI - 1.4, Math.PI + 1.4, 18);
+      for (const yy of [-.06, -.02]) ridgeH(T, yy, Math.PI - 1.3, Math.PI + 1.3, .006, 10);
+      const V = [loftLv(.0, .2, .22, .2, 2, .1), loftLv(.1, .203, .228, .2, 2, .15), loftLv(.2, .2, .222, .2, 2, .09), loftLv(.26, .2, .214, .2, 2, .02)];
+      shell(V, st, -1.4, 1.4, 28); slit(V, .228, -1.0, 1.0, .011); curveOn(V, [[-1.4, .26], [0, .265], [1.4, .26]], .007, st, .002);
+      const B = [loftLv(-.12, .14, .2, .2, 2.2, .05), loftLv(-.03, .18, .225, .2, 2.2, .06), loftLv(.04, .2, .224, .2, 2.2, .03)]; shell(B, st, -1.3, 1.3, 24);
+      for (const sd of [-1, 1]) rivet(L, sd * 1.5, .25, .02);
+      break;
+    }
+    case 'hk38': { // bellows sallet: visor pleated into horizontal ribs around a sight slit, tail and bevor
+      const L = [loftLv(.0, .2, .19, .32, 2), loftLv(.08, .2, .2, .27, 2), loftLv(.16, .197, .205, .225, 2), ...ROUND(.24, .48, .19, .205, .215, { peak: .15 })]; shell(L);
+      const V = [loftLv(-.02, .19, .215, .2, 2.2, .05), loftLv(.1, .2, .226, .2, 2.2, .07), loftLv(.2, .2, .222, .2, 2.2, .05), loftLv(.27, .2, .212, .2, 2.2, .02)];
+      shell(V, st, -1.4, 1.4, 28); slit(V, .236, -1.0, 1.0, .01);
+      for (const yy of [.0, .035, .07, .105, .14, .175, .205]) ridgeH(V, yy, -1.3, 1.3, .006, 14);
+      const B = [loftLv(-.13, .14, .2, .2, 2.2, .05), loftLv(-.04, .18, .225, .2, 2.2, .06), loftLv(.02, .2, .224, .2, 2.2, .03)]; shell(B, st, -1.3, 1.3, 24);
+      for (const sd of [-1, 1]) rivet(L, sd * 1.5, .25, .02); rivRow(L, .2, 1.8, 4.48, 10);
+      break;
+    }
+    case 'hk39': { // maximilian armet: fluted skull, comb, bellows visor with sight slit, roped gorget lames
+      const L = [loftLv(-.14, .18, .2, .22, 2.2), loftLv(-.02, .18, .2, .215), loftLv(.08, .19, .205, .215), ...ROUND(.2, .5, .19, .205, .215, { peak: 0 })]; shell(L);
+      for (let i = 0; i < 18; i++) { const t = -Math.PI + i / 18 * TAU; if (Math.abs(t) > .5) ridgeV(L, t, -.1, .5, .006); }
+      medial(.215, .22, .33, .011, -.1, Math.PI + .1);
+      const V = [loftLv(-.06, .17, .215, .2, 2.4, .07), loftLv(.08, .19, .226, .2, 2.4, .1), loftLv(.2, .196, .224, .2, 2.4, .07), loftLv(.3, .197, .214, .2, 2.4, .02)];
+      shell(V, st, -1.3, 1.3, 28); slit(V, .236, -.9, .9, .011);
+      for (const yy of [-.02, .02, .06, .1, .14, .18]) ridgeH(V, yy, -1.2, 1.2, .0055, 14);
+      for (const yy of [-.13, -.09]) ridgeH(L, yy, -Math.PI, Math.PI, .008, 28); flare(L, -.14, -.22, .05, 2, st);
       break;
     }
     case 'hk17': { // horned mask helm: rounded bowl, angular eye cuts under brows sloping to the nose, zigzag engraving, ram horns curling to the cheeks
@@ -3486,7 +3637,7 @@ function makeHumanoid(cfg) {
     for (const sd of [-1, 1]) { const ear = part(new THREE.SphereGeometry(.03, 8, 6), hskin, fh, sd * .12, .2, -.005); ear.scale.set(.45, 1.2, .8); }
     const nose = part(new THREE.ConeGeometry(.018, .05, 4), hskin, fh, 0, .185, .136); nose.rotation.x = -.35; nose.rotation.y = Math.PI / 4; nose.scale.set(1, 1, .9);
     // hair: shells over the skull, each style shaped differently
-    const H0 = cfg.helmet, bareHead = !H0 || H0 === 'band' || H0 === 'monk', openFace = bareHead || ['hk13', 'gBearHood', 'lionpelt', 'horned', 'kettle', 'giant', 'cyclops'].includes(H0);
+    const H0 = cfg.helmet, bareHead = !H0 || H0 === 'band' || H0 === 'monk', openFace = bareHead || ['hk24', 'hk25', 'hk29', 'hk30', 'hk13', 'gBearHood', 'lionpelt', 'horned', 'kettle', 'giant', 'cyclops'].includes(H0);
     const hs = bareHead ? (cfg.hairStyle || pick(['short', 'short', 'crop', 'long', 'curly', 'pony', 'topknot', 'mohawk', 'braid', 'receding', 'bald', 'wavy'])) : 'bald';
     // hair = a cap above the front hairline + a back/side part down to the nape
     const capRows = (y0, off) => { const rows = []; const top = HEAD_L[HEAD_L.length - 1].y; for (let k = 0; k <= 7; k++) { const y = y0 + (top - y0) * k / 7, l = loftAt(HEAD_L, y); rows.push(loftLv(y, l.ax + off, l.bf + off, l.bb + off, l.n)); } return rows; };
@@ -5031,8 +5182,8 @@ function createUnit(key, team, opts = {}) {
   let lookV = a.look;
   if (team === 'enemy' && a.kind === 'human' && !a.boss && !a.myth && !a.fixedLook && !opts.keepLook && a.look) {
     lookV = Object.assign({}, a.look);
-    const HB = { tiro: ['band', 'hk13', 'hk7', 'eques', 'montefort', 'montefort'], rebel: ['band', 'thraex', 'hk13', 'spangen', 'phrygian', 'gjermund', 'jaguar', 'hk22', 'hk23', 'hk20'], murmillo: ['fish', 'hk12', 'fish', 'galea'], dimachaerus: ['full', 'provocator', 'hk16', 'hk5', 'hoplomachus', 'attic', 'phrygian', 'kabuto', 'chichak'], sagittarius: ['band', 'hk13', 'hk8', 'spangen', 'montefort', 'zhou', 'nemes'], poisoner: ['hood'] };
-    const pool = HB[key] || (key.startsWith('h_') ? [a.look.helmet, a.look.helmet, 'hk3', 'hk5', 'hk10', 'hk14', 'hk16', 'hk1', 'hk17', 'hk18', 'hk19', 'hk21'] : null);
+    const HB = { tiro: ['band', 'hk13', 'hk7', 'eques', 'montefort', 'montefort', 'hk24', 'hk25', 'hk29', 'hk30'], rebel: ['band', 'thraex', 'hk13', 'spangen', 'phrygian', 'gjermund', 'jaguar', 'hk22', 'hk23', 'hk20'], murmillo: ['fish', 'hk12', 'fish', 'galea'], dimachaerus: ['full', 'provocator', 'hk16', 'hk5', 'hoplomachus', 'attic', 'phrygian', 'kabuto', 'chichak'], sagittarius: ['band', 'hk13', 'hk8', 'spangen', 'montefort', 'zhou', 'nemes'], poisoner: ['hood'] };
+    const pool = HB[key] || (key.startsWith('h_') ? [a.look.helmet, a.look.helmet, 'hk3', 'hk5', 'hk10', 'hk14', 'hk16', 'hk1', 'hk17', 'hk18', 'hk19', 'hk21', 'hk26', 'hk27', 'hk28', 'hk31', 'hk32', 'hk33', 'hk34', 'hk35', 'hk36', 'hk37', 'hk38', 'hk39'] : null);
     if (pool && Math.random() < .7) lookV.helmet = pick(pool);
     if (Math.random() < .75) lookV.skin = pick(SKINS);
     if (G.wave > 8 && Math.random() < .3) lookV.cape = pick([0x6a1a14, 0x1e2a4a, 0x2a3a1e, 0x3a2a14]);
@@ -5478,7 +5629,7 @@ function updateProjectiles(dt) {
             p.vel.reflect(dirFromTo(u.pos, p.pos).setY(0).normalize()).multiplyScalar(.45); p.vel.y = Math.abs(p.vel.y) + 3; p.spent = true;
             hitSomething = 'glance'; break;
           }
-          const headY = p.pos.y > u.height * .8, hm = u.model, closedH = hm && hm.helmet && hm.helmet.children.length && !u.helmLost && !(u.a && u.a.look && ['band', 'monk', 'hk13'].includes(u.a.look.helmet));
+          const headY = p.pos.y > u.height * .8, hm = u.model, closedH = hm && hm.helmet && hm.helmet.children.length && !u.helmLost && !(u.a && u.a.look && ['band', 'monk', 'hk13', 'hk24', 'hk25', 'hk29', 'hk30'].includes(u.a.look.helmet));
           if (headY && !u.isPlayer && u.a && u.a.kind === 'human' && hm && hm.head && Math.random() < (closedH ? .14 : .3)) {
             u.eyes = (u.eyes === undefined ? 2 : u.eyes) - 1; const sd = u.eyes === 1 ? -1 : 1;
             landed = hit(u, p.dmg * 2.2, ownerRef, { kind: 'arrow', dir: ad, zone: 'head', ignoreGuard: true });
@@ -6506,7 +6657,7 @@ function injure(t, wk, kind, src, zone) {
   t.injN = t.injN || 0; if (t.injN > 9) return;
   const blunt = BLUNT.includes(wk) || wk === 'club' || ['bash', 'stomp', 'charge', 'bite'].includes(kind) || !wk, M2 = injMats();
   const r = Math.random(), head = zone ? zone === 'head' : r < (kind === 'heavy' ? .38 : .26), torso = zone ? zone === 'torso' : !head && r < .72, arm = zone ? zone === 'arms' : !head && !torso && r < .88;
-  const H = (t.a && t.a.look && t.a.look.helmet) || (t.isPlayer && t.cls.look.helmet), openFace = t.helmLost || !H || ['band', 'monk', 'hk13', 'gBearHood', 'lionpelt', 'horned', 'kettle'].includes(H);
+  const H = (t.a && t.a.look && t.a.look.helmet) || (t.isPlayer && t.cls.look.helmet), openFace = t.helmLost || !H || ['band', 'monk', 'hk13', 'hk24', 'hk25', 'hk29', 'hk30', 'gBearHood', 'lionpelt', 'horned', 'kettle'].includes(H);
   if (head && m.head && m.face) {
     if (!openFace) { if (blunt) { sfx.clang(); burst(t.pos.clone().setY(t.height * .92), 'spark', 6, 4); } return; }
     const tt = rand(-.75, .75), yy = rand(.15, .27), s = loftSurf(HEAD_L, tt, yy, .004);
@@ -8414,6 +8565,22 @@ const ARMORY = {
     { id: 'hk21', name: 'Шлем «Вилорог»', desc: 'Наносник, нащёчники-клинки и высокие загнутые назад рога.', price: 420, armor: .12, bonus: 'glory' },
     { id: 'hk22', name: 'Шлем ярла', desc: 'Купол с крестом полос, очковая маска, крутые рога и кольчужная бармица.', price: 320, armor: .12, bonus: 'hp' },
     { id: 'hk23', name: 'Бычий шлем', desc: 'Длинный наносник, нащёчники и широкие рога, загнутые вперёд.', price: 240, armor: .1, bonus: 'glory' },
+    { id: 'hk24', name: 'Цервельер', desc: 'Круглая шапочка-подшлемник с клёпаным ободом и подбородочным ремнём.', price: 45, armor: .035, bonus: 'stam' },
+    { id: 'hk25', name: 'Шлем с наносником', desc: 'Конический купол, длинный наносник и кольчужный капюшон.', price: 110, armor: .07, bonus: 'stam' },
+    { id: 'hk26', name: 'Потхельм', desc: 'Плоский верх, синее забрало с белым крестом и бармица.', price: 190, armor: .1, bonus: 'glory' },
+    { id: 'hk27', name: 'Гербовый топфхельм', desc: 'Ведро с красной лицевой пластиной и белым львом.', price: 260, armor: .11, bonus: 'glory' },
+    { id: 'hk28', name: 'Топфхельм «Сахарная голова»', desc: 'Высокий стрельчатый купол и золочёный крест на лице.', price: 280, armor: .12, bonus: 'hp' },
+    { id: 'hk29', name: 'Высокая шапель', desc: 'Острая тулья, широкие поля и бело-зелёная лента.', price: 120, armor: .065, bonus: 'stam' },
+    { id: 'hk30', name: 'Открытый бацинет', desc: 'Стрельчатый купол без забрала, бармица на синем ремне.', price: 130, armor: .075, bonus: 'stam' },
+    { id: 'hk31', name: 'Бацинет с клапвизором', desc: 'Малое забрало на петле у лба, отдушины и бармица.', price: 230, armor: .1, bonus: 'parry' },
+    { id: 'hk32', name: 'Большой бацинет', desc: 'Высокий купол, золочёное забрало и латный горжет.', price: 380, armor: .13, bonus: 'hp' },
+    { id: 'hk33', name: 'Жабья голова', desc: 'Турнирный шлем: выдвинутая вперёд лицевая часть и смотровой зазор.', price: 400, armor: .14, bonus: 'hp' },
+    { id: 'hk34', name: 'Гербовый шлем с решёткой', desc: 'Широкий вырез лица с золочёными прутьями и гребнем.', price: 340, armor: .11, bonus: 'glory' },
+    { id: 'hk35', name: 'Шапель с забралом', desc: 'Узкие поля, забрало со смотровой щелью и бувигер.', price: 210, armor: .1, bonus: 'parry' },
+    { id: 'hk36', name: 'Салад «Пламя»', desc: 'Цельный белый салад с языками огня по краю и хвостом.', price: 290, armor: .09, bonus: 'glory' },
+    { id: 'hk37', name: 'Наборный салад', desc: 'Острое забрало-клюв и наборный хвост из пластин.', price: 300, armor: .11, bonus: 'parry' },
+    { id: 'hk38', name: 'Гофрированный салад', desc: 'Забрало в рёбрах-«мехах» вокруг смотровой щели.', price: 320, armor: .11, bonus: 'stam' },
+    { id: 'hk39', name: 'Максимилиановский армет', desc: 'Рифлёный купол, гребень и гофрированное забрало.', price: 460, armor: .14, bonus: 'parry' },
     { id: 'gWinged', name: 'Крылатый салад', desc: 'Полированная сталь и крылья из стальных перьев.', price: 460, armor: .11, bonus: 'glory' },
     { id: 'gBear', name: 'Медвежья маска', desc: 'Забрало-морда зверя с клыками — враги дрогнут.', price: 480, armor: .12, bonus: 'hp' },
     { id: 'gSerpent', name: 'Шлем Чёрного Змея', desc: 'Тёмная сталь, перепонки, рога и зелёный плюмаж.', price: 520, armor: .12, bonus: 'parry' },
