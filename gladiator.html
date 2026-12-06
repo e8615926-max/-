@@ -1047,6 +1047,41 @@ const HAIRS = [0x141010, 0x2a1a10, 0x3e2614, 0x5a3a1e, 0x7a4a24, 0x9a5a2a, 0xc8a
 const THRUST = ['katar', 'sai', 'jumonji', 'kamayari', 'qiang', 'spear', 'trident', 'lance', 'rapier', 'iklwa', 'naiza'];
 const BLUNT = ['daitsuchi', 'tetsubo', 'suantou', 'jitte', 'club', 'tree', 'mace', 'hammer', 'staff', 'polehammer'];
 const TWOH = ['nodachi', 'nagamaki', 'masakari', 'daitsuchi', 'tetsubo', 'bisento', 'dadao', 'glaive', 'falx', 'labrys', 'tree', 'greatsword', 'halberd', 'hammer', 'exaxe', 'staff', 'waraxe', 'polehammer', 'scythe', 'flamesword', 'naginata'];
+const DAGGERS = ['dagger', 'sica', 'kukri', 'wakizashi', 'kama', 'jitte', 'butterfly', 'sai', 'katar'];
+const POLES = ['halberd', 'bisento', 'naginata', 'nagamaki', 'scythe', 'polehammer', 'staff', 'glaive'];
+const CURVED = ['katana', 'nodachi', 'ninjato', 'tulwar', 'shamshir', 'dao', 'dadao', 'kylysh', 'falx', 'kopis', 'khopesh', 'zaghnal'];
+function wClass(w) {
+  if (!w) return 'fist';
+  if (THRUST.includes(w)) return DAGGERS.includes(w) ? 'stabber' : 'spear';
+  if (DAGGERS.includes(w)) return 'dagger';
+  if (POLES.includes(w)) return 'pole';
+  if (TWOH.includes(w)) return 'heavy';
+  if (BLUNT.includes(w) || ['mace', 'club', 'shokpar', 'axe', 'macuahuitl'].includes(w)) return 'blunt';
+  if (CURVED.includes(w)) return 'curved';
+  return 'sword';
+}
+// each weapon family chains its own attacks: daggers stab and slash fast, maces and axes chop down, heavy two-handers swing wide, polearms sweep and thrust, curved blades flow in diagonals
+const SWING_SET = {
+  dagger: ['light', 'backhand', 'light2', 'thrust', 'diagUR'],
+  stabber: ['thrust', 'thrust2', 'light', 'thrust', 'backhand'],
+  spear: ['thrust', 'thrust2', 'thrust', 'horizR'],
+  blunt: ['overhead', 'diagDR', 'horizR', 'diagDL', 'overhead'],
+  heavy: ['overhead', 'horizR', 'diagDR', 'horizL', 'diagDL'],
+  pole: ['horizR', 'horizL', 'thrust', 'diagDR', 'overhead'],
+  curved: ['diagDR', 'diagUL', 'diagDL', 'diagUR', 'horizR', 'backhand'],
+  sword: SWINGS_ALL()
+};
+function SWINGS_ALL() { return ['light', 'diagDR', 'light2', 'diagUR', 'horizR', 'overhead', 'diagDL', 'horizL', 'diagUL', 'backhand']; }
+function nextSwing(o, w) { const set = SWING_SET[wClass(w)] || SWING_SET.sword; o.swingN = ((o.swingN || 0) + 1) % set.length; return set[o.swingN]; }
+// guard stance per weapon family, layered over the base pose
+function classStance(pose, w, twoH) {
+  const c = wClass(w);
+  if (c === 'dagger' || c === 'stabber') { pose.shRx = -.8; pose.elRx = -1.35; pose.shRz = .12; pose.torY = -.15; pose.knLx = .32; pose.knRx = .32; pose.bodyY = -.08; pose.torX = .14; }
+  else if (c === 'blunt') { pose.shRx = -1.05; pose.elRx = -1.55; pose.shRz = .1; pose.torY = -.12; }
+  else if (c === 'heavy' && twoH) { pose.shRx = pose.shLx = -.95; pose.elRx = pose.elLx = -1.15; pose.shLz = -.28; pose.torY = .18; pose.knLx = .25; pose.knRx = .25; pose.bodyY = -.07; }
+  else if (c === 'pole') { pose.shRx = -.55; pose.elRx = -.35; pose.shLx = -.95; pose.elLx = -.45; pose.shLz = -.3; pose.torY = -.3; pose.knLx = .3; pose.knRx = .3; pose.bodyY = -.08; }
+  else if (c === 'curved') { pose.shRx = -.9; pose.elRx = -1.15; pose.wrRx = .3; pose.torY = -.1; pose.knLx = .22; pose.knRx = .22; }
+}
 
 /* ---- detailed blades: extruded with bevelled edges (diamond cross-section) ---- */
 function bladeGeo(len, w, th, tipL, o = {}) {
@@ -6325,7 +6360,7 @@ function startWindup(u, action) {
   if (action === 'melee' && u.a.kind === 'human' && !u.legless && !u.a.boss && u.target && u.target.alive && (u.kickCd || 0) < G.time && flatDist(u.pos, u.target.pos) < 1.9 && (u.target.isPlayer ? u.target.blocking : (u.target.guardUp > 0 || u.target.state === 'windup')) ? Math.random() < .55 : Math.random() < .1) { action = 'kick'; u.kickCd = G.time + rand(3, 6); }
   u.state = 'windup'; u.t = 0; u.action = action; u.windDur = u.a.windup; u.hitSet.clear(); if (u.trait) bark(u, .07);
   if (u.fists) { u.punchAlt = !u.punchAlt; u.windDur *= .7; }
-  u.swing = pick(SWINGS); if (u.a.kind === 'human' && !u.fists) u.windDur *= .85 + .15 * wWeight(weaponOf(u));
+  u.swing = u.a.kind === 'human' && !u.fists ? nextSwing(u, (u.a.look || {}).weapon) : pick(SWINGS); if (Math.random() < .2) u.swingN = (u.swingN || 0) + (Math.random() * 3 | 0); if (u.a.kind === 'human' && !u.fists) u.windDur *= .85 + .15 * wWeight(weaponOf(u));
   if (u.a.kind === 'human' && Math.random() < (u.a.boss ? .5 : .22)) sfx.shout(u.pos, u.a.boss);
   if (action === 'lunge' && (u.key === 'lion' || u.key === 'tiger')) sfx.lion();
   if (action === 'swipe') sfx.bear();
@@ -6340,6 +6375,7 @@ function animateHuman(u, dt) {
   const m = u.model, a = u.a, look = a.look || {}, pose = basePose();
   if (THRUST.includes(look.weapon)) { pose.shRx = -.9; pose.elRx = -.5; }
   if (u.model.twoHanded) { pose.shRx = -.7; pose.elRx = -.9; pose.shLx = -.7; pose.elLx = -.9; pose.shLz = -.25; }
+  if (!u.fists && !look.bow && !look.weapon2 && look.weapon !== 'crossbow' && !(look.shield && !u.shieldLost && wClass(look.weapon) !== 'blunt')) classStance(pose, look.weapon, u.model.twoHanded);
   if (look.weapon2) { pose.shLx = -.55; pose.elLx = -.7; }
   if (look.bow) { pose.shLx = -.3; pose.elLx = -.2; }
   if (u.legless) { pose.bodyY -= .5; pose.knLx = 1.7; pose.knRx = 1.7; pose.hipLx = -.2; pose.hipRx = .2; pose.torX += .2; if (look.shield && !u.shieldLost) { pose.shLx = -.25; pose.elLx = .1; } else if (!u.fists) { pose.shRx = -.3; pose.elRx = -.15; } }
@@ -6369,7 +6405,7 @@ function animateHuman(u, dt) {
     else if (u.fists && look.shield && !u.shieldLost) applyCurve(pose, CURVE.shieldBash, p);
     else if (u.fists) applyCurve(pose, (!look.shield || u.shieldLost) && u.punchAlt ? CURVE.punchL : CURVE.punchR, p);
     else if (look.weapon2 && u.comboIdx % 2 === 1) applyCurve(pose, CURVE.lightL, p);
-    else if (THRUST.includes(look.weapon)) applyCurve(pose, u.comboLeft ? CURVE.thrust2 : CURVE.thrust, p);
+    else if (THRUST.includes(look.weapon) && !CURVE[u.swing]) applyCurve(pose, u.comboLeft ? CURVE.thrust2 : CURVE.thrust, p);
     else applyCurve(pose, CURVE[u.swing] || (u.comboLeft ? CURVE.light2 : CURVE.light), p);
     if (u.model.twoHanded) { pose.shLx = pose.shRx; pose.elLx = pose.elRx; pose.shLz = -pose.shRz - .25; }
   }
@@ -7047,8 +7083,8 @@ function startAttack(kind) {
   if (kind === 'heavy') curve = 'heavy';
   else if (kind === 'kick') curve = 'kick';
   else if (C.look.weapon2) curve = ['light', 'lightL', 'light2'][player.combo % 3];
-  else if (THRUST.includes(C.look.weapon)) curve = player.combo % 2 === 1 ? 'thrust2' : 'thrust';
-  else curve = SWINGS[(player.swingN = ((player.swingN || 0) + 1)) % SWINGS.length];
+  else if (player.fists) curve = SWINGS[(player.swingN = ((player.swingN || 0) + 1)) % SWINGS.length];
+  else curve = nextSwing(player, C.look.weapon);
   if (kind === 'heavy' && THRUST.includes(C.look.weapon)) curve = 'thrustH';
   const spd = (kind === 'light' ? C.atkSpeed : 1) * (G.buffs.berserk > 0 ? 1.4 : 1) * (player.gear ? player.gear.atk : 1);
   const punch = player.fists && (kind === 'light' || kind === 'heavy') && !(C.look.shield && !player.shieldLost);
@@ -8945,7 +8981,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__arena = { buildCatalogHelmet, buildGeneralHelmet, bowPose, bowRig, makeArrowMesh, knockPose, kickHit, startWindup, beastWound, makeBeast, makeElephant, inStrike, playerStrikeCheck, cutOff, sever, cutCap, bandageMarks, addMark, bandWrap, faceAtlas, initRag, animateRagHuman, walkPose, applyPose, basePose, CURVE, applyCurve, applyMap, setMap: k => { MAP = k; applyMap(); }, HORSEMEN, makeMounted, CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
+window.__arena = { classStance, wClass, SWING_SET, buildCatalogHelmet, buildGeneralHelmet, bowPose, bowRig, makeArrowMesh, knockPose, kickHit, startWindup, beastWound, makeBeast, makeElephant, inStrike, playerStrikeCheck, cutOff, sever, cutCap, bandageMarks, addMark, bandWrap, faceAtlas, initRag, animateRagHuman, walkPose, applyPose, basePose, CURVE, applyCurve, applyMap, setMap: k => { MAP = k; applyMap(); }, HORSEMEN, makeMounted, CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
   jumpToWave(n) { G.wave = n - 1; for (const u of G.units) if (u.team === 'enemy') { u.alive = false; u.removed = true; scene.remove(u.model.root); u.tag && u.tag.remove(); } G.units = G.units.filter(u => !u.removed); startWave(); } };
 })();
 </script>
