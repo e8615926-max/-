@@ -1,0 +1,70 @@
+const fs = require('fs');
+module.exports = async (p, ev) => {
+  const L = [['hk24','Cervelliere',0],['hk25','Nasal Helm',0],['hk7','Barbute',1],['hk26','Pothelm',2],['hk27','Heraldic Greathelm',1],['hk28','Sugarloaf Greathelm',1],['gKettleLite','Kettle Hat',0],['hk29','High Top Kettle Hat',0],['hk30','Open Bascinet',0],['hk1','Hounskull Bascinet',1],['hk31','Klappvisor Bascinet',2],['hk32','Great Bascinet',1],['hk33','Frogmouth Helm',1],['hk34','Heraldic Barred Helm',1],['hk35','Visored Kettle Hat',1],['hk36','Flame Sallet',1],['hk37','Articulated Sallet',1],['hk38','Bellows Sallet',1],['hk10','Armet',1],['hk39','Maximilian Armet',1]];
+  const only = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : null;
+  const url = await ev(([L, only]) => {
+    const A = __arena, S = 620;
+    const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .95; R.setPixelRatio(1); R.setSize(S, S, false);
+    R.physicallyCorrectLights = false;
+    const sc = new THREE.Scene();
+    // studio environment for reflections
+    const es = new THREE.Scene(); es.background = new THREE.Color(0x060607);
+    const pan = (w, h, c, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+    pan(4, 1.6, 0xffffff, 4, 5, 4); pan(1.2, 5, 0x9aa8c0, -6, 2, 1); pan(6, .6, 0xd8cfc0, 0, -1, 7); pan(10, 10, 0x0c0d10, 0, -6, 0); pan(2.5, 2.5, 0x6a7890, -2, 3, -6); pan(1, 4, 0xffffff, 5, 1, -3);
+    const pm = new THREE.PMREMGenerator(R); sc.environment = pm.fromScene(es, .04).texture;
+    sc.add(new THREE.HemisphereLight(0xf4f0ea, 0x22242a, .35));
+    const key = new THREE.DirectionalLight(0xfff4e6, 1.5); key.position.set(3, 4, 3.5); sc.add(key);
+    const fill = new THREE.DirectionalLight(0xc8d4ff, .45); fill.position.set(-3, 1.5, 2); sc.add(fill);
+    const rim = new THREE.DirectionalLight(0xffffff, .9); rim.position.set(-2, 3, -4); sc.add(rim);
+    const cam = new THREE.PerspectiveCamera(28, 1, .05, 50);
+    const tan = new THREE.MeshLambertMaterial({ color: 0x5a3a22 });
+    const darkH = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 1, metalness: 0, envMapIntensity: 0 });
+    const baseM = new THREE.MeshLambertMaterial({ color: 0x020203 });
+    const baseT = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: .5, metalness: .1, envMapIntensity: .1 });
+    // mail material from the nasal helm
+    let mail = null; { const g = new THREE.Group(); A.buildCatalogHelmet('hk25', g); g.traverse(o => { if (o.material && o.material.userData && o.material.userData.uid === 'mail') mail = o.material; }); }
+    mail = mail.clone(); mail.map = mail.map.clone(); mail.map.needsUpdate = true; mail.map.repeat.set(22, 5); mail.bumpMap = mail.map; mail.bumpScale = .006; mail.color.set(0x5a5d63); mail.metalness = .7; mail.roughness = .42;
+    const V2 = THREE.Vector2;
+    const out = []; const cv = document.createElement('canvas'); const COLS = 4, CW = 560, CH = 640, TOP = 170;
+    cv.width = COLS * CW + 80; cv.height = TOP + 5 * CH + 40; const x2 = cv.getContext('2d');
+    x2.fillStyle = '#1c1e22'; x2.fillRect(0, 0, cv.width, cv.height);
+    x2.fillStyle = '#e4ddcc'; x2.font = '600 64px Georgia, serif'; x2.textAlign = 'center';
+    if (x2.letterSpacing !== undefined) x2.letterSpacing = '10px';
+    x2.fillText('MEDIEVAL HELMETS', cv.width / 2, 108);
+    x2.strokeStyle = '#6d6656'; x2.lineWidth = 2; x2.beginPath(); x2.moveTo(cv.width / 2 - 420, 135); x2.lineTo(cv.width / 2 + 420, 135); x2.stroke();
+    if (x2.letterSpacing !== undefined) x2.letterSpacing = '0px';
+    L.forEach(([id, name, av], i) => {
+      if (only && !only.includes(i + 1)) return;
+      const root = new THREE.Group(); sc.add(root);
+      // display base
+      const b1 = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .05, 64), baseM); b1.position.y = -.415; root.add(b1);
+      const b2 = new THREE.Mesh(new THREE.CylinderGeometry(.3, .32, .03, 64), baseT); b2.position.y = -.375; root.add(b2);
+      // mannequin bust
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(.2, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), tan); sh.scale.set(1.25, .55, .7); sh.position.y = -.36; root.add(sh);
+      const nk = new THREE.Mesh(new THREE.CylinderGeometry(.062, .075, .26, 32), tan); nk.position.set(0, -.17, -.005); root.add(nk);
+      const hm = av ? darkH : tan; const cr = new THREE.Mesh(new THREE.SphereGeometry(.15, 40, 30), hm); cr.scale.set(.93, 1.06, 1.04); cr.position.set(0, .2, .02); root.add(cr);
+      const jw = new THREE.Mesh(new THREE.SphereGeometry(.11, 32, 24), hm); jw.scale.set(.88, 1.05, .95); jw.position.set(0, .07, .055); root.add(jw);
+      if (av === 1) { // mail aventail falling to the shoulders
+        const pts = [[.105, .06], [.11, .0], [.115, -.07], [.15, -.15], [.21, -.23], [.25, -.27], [.255, -.285]].map(q => new V2(q[0], q[1]));
+        const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), mail); m.scale.set(1, 1, .85); root.add(m);
+      }
+      const h = new THREE.Group(); root.add(h);
+      if (id.startsWith('hk')) A.buildCatalogHelmet(id, h); else A.buildGeneralHelmet(id, h, null);
+      root.updateMatrixWorld(true);
+      h.traverse(o => { if (o.material && !o.material.userData.chartEnv) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(mt => { mt.envMapIntensity = mt.metalness > .5 ? 1.4 : .3; mt.userData.chartEnv = 1; }); } });
+      const c = new THREE.Vector3(0, .05, 0), d = new THREE.Vector3(.68, .16, .72).normalize().multiplyScalar(2.3);
+      cam.position.copy(c).add(d); cam.lookAt(c); cam.updateProjectionMatrix();
+      R.setClearColor(0x000000, 0); R.render(sc, cam);
+      const col = i % 4, row = Math.floor(i / 4), ox = 40 + col * CW, oy = TOP + row * CH;
+      const gr = x2.createRadialGradient(ox + CW / 2, oy + 270, 20, ox + CW / 2, oy + 270, 300); gr.addColorStop(0, '#2c2f36'); gr.addColorStop(1, 'rgba(28,30,34,0)');
+      x2.fillStyle = gr; x2.fillRect(ox, oy, CW, CH);
+      x2.drawImage(R.domElement, ox + (CW - 560) / 2, oy, 560, 560);
+      x2.fillStyle = '#e8e2d4'; x2.font = '500 30px Georgia, serif'; x2.textAlign = 'center';
+      x2.fillText(`${i + 1}. ${name}`, ox + CW / 2, oy + 598);
+      sc.remove(root);
+    });
+    return cv.toDataURL('image/png');
+  }, [L, only]);
+  fs.writeFileSync(process.env.OUT || '/home/user/-/previews/helmet_chart_en.png', Buffer.from(url.split(',')[1], 'base64'));
+};
