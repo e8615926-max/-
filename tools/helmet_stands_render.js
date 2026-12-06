@@ -4,7 +4,7 @@ module.exports = async (p, ev) => { await ev(() => { window.__STAND = true; });
   const L = JSON.parse(process.env.LIST || 'null') || L0;
   const BG = process.env.BG || '#1c1e22', TITLE = process.env.TITLE ?? 'MEDIEVAL HELMETS';
   const only = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : null;
-  const url = await ev(([L, only, BG, TITLE]) => {
+  const url = await ev(([L, only, BG, TITLE, ZOOM, VIEW]) => {
     const A = __arena, S = 620;
     const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .95; R.setPixelRatio(1); R.setSize(S, S, false);
@@ -71,7 +71,7 @@ module.exports = async (p, ev) => { await ev(() => { window.__STAND = true; });
       if (STAND && av === 1) { const pts = [[.105, .02], [.112, -.05], [.13, -.12], [.15, -.17]].map(q => new V2(q[0], q[1])); const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), mail); m.scale.set(1, 1, .9); root.add(m); }
       root.updateMatrixWorld(true);
       h.traverse(o => { if (o.material && !o.material.userData.chartEnv) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(mt => { mt.envMapIntensity = mt.metalness > .5 ? 1.4 : .3; mt.userData.chartEnv = 1; }); } });
-      const c = new THREE.Vector3(0, .05, 0), d = new THREE.Vector3(.68, .16, .72).normalize().multiplyScalar(2.3);
+      const c = new THREE.Vector3(0, ZOOM < 1 ? .16 : .05, 0), d = (VIEW === 'front' ? new THREE.Vector3(.12, .1, 1) : VIEW === 'side' ? new THREE.Vector3(1, .12, .25) : new THREE.Vector3(.68, .16, .72)).normalize().multiplyScalar(2.3 * ZOOM);
       cam.position.copy(c).add(d); cam.lookAt(c); cam.updateProjectionMatrix();
       R.setClearColor(0x000000, 0); R.render(sc, cam);
       const col = i % 4, row = Math.floor(i / 4), inRow = Math.min(4, L.length - row * 4), ox = 40 + col * CW + (4 - inRow) * CW / 2, oy = TOP + row * CH;
@@ -83,6 +83,6 @@ module.exports = async (p, ev) => { await ev(() => { window.__STAND = true; });
       sc.remove(root);
     });
     return cv.toDataURL('image/png');
-  }, [L, only, BG, TITLE]);
+  }, [L, only, BG, TITLE, +(process.env.ZOOM || 1), process.env.VIEW || '']);
   fs.writeFileSync(process.env.OUT || '/home/user/-/previews/helmet_chart_en.png', Buffer.from(url.split(',')[1], 'base64'));
 };
