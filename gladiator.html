@@ -1212,6 +1212,399 @@ function drawPose(u, pose) {
   pose.shRx = lerp(pose.shRx, -.32, reach); pose.shRz = lerp(pose.shRz, .7, reach); pose.elRx = lerp(pose.elRx, -1.3, reach); pose.torY = lerp(pose.torY, .42, reach); pose.headX = lerp(pose.headX, .28, reach * .7); pose.headY = lerp(pose.headY || 0, .3, reach * .6);
   pose.shRx = lerp(pose.shRx, -2.35, pull); pose.shRz = lerp(pose.shRz, -.6, pull); pose.elRx = lerp(pose.elRx, -.3, pull); pose.torY = lerp(pose.torY, -.28, pull); pose.torX = lerp(pose.torX, -.12, pull);
 }
+// ===== weapon forge: blades lofted from true cross-sections with distal taper and crisp ridge lines, forged plates with ground bevels,
+// individually wrapped hilts (tsuka-ito over ray-skin, leather strips, cord), turned and moulded fittings, wood with real grain =====
+const WF_KINDS = ['nodachi', 'nagamaki', 'wakizashi', 'ninjato', 'tulwar', 'kukri', 'katar', 'sai', 'kama', 'zaghnal', 'masakari', 'daitsuchi', 'tetsubo', 'bisento', 'jumonji', 'kamayari', 'dadao', 'qiang'];
+const WF_GEO = {};
+function woodGrainMat(color, gloss = 0) {
+  const key = 'wg' + color + ':' + gloss; if (STEEL.mat[key]) return STEEL.mat[key];
+  let sd = 7 + (color % 97); const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const tx = genCanvas(128, 512, (x, w, h) => { const c = new THREE.Color(color); x.fillStyle = '#' + c.getHexString(); x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { const x0 = r() * w, dk = r() < .62, a = .05 + r() * .13, ph = r() * 6, amp = .6 + r() * 2.6; x.strokeStyle = dk ? `rgba(24,12,4,${a})` : `rgba(255,236,204,${a * .22})`; x.lineWidth = .4 + r() * 1.5; x.beginPath(); for (let y = 0; y <= h; y += 8) { const xx = x0 + Math.sin(y / h * TAU * 2 + ph) * amp; y ? x.lineTo(xx, y) : x.moveTo(xx, y); } x.stroke(); }
+    for (let k = 0; k < 3; k++) { const kx = r() * w, ky = r() * h, gr = x.createRadialGradient(kx, ky, 0, kx, ky, 9); gr.addColorStop(0, 'rgba(30,16,6,.4)'); gr.addColorStop(1, 'rgba(30,16,6,0)'); x.fillStyle = gr; x.beginPath(); x.ellipse(kx, ky, 4, 11, 0, 0, TAU); x.fill(); } }, 'wgT' + color);
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(2, 1);
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tx, bumpMap: tx, bumpScale: .0006, roughness: gloss ? .34 : .82, metalness: 0 }); m.userData.uid = key; return STEEL.mat[key] = m;
+}
+function lacquerMat(color, rough = .42) { const key = 'lq' + color + ':' + rough; if (STEEL.mat[key]) return STEEL.mat[key];
+  const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), roughness: rough, metalness: 0, clearcoat: .85, clearcoatRoughness: .14 }); m.userData.uid = key; return STEEL.mat[key] = m; }
+function sameMat(color) { const key = 'same' + color; if (STEEL.mat[key]) return STEEL.mat[key]; // ray-skin: pebbled white hide
+  let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const tx = genCanvas(128, 128, (x, w, h) => { const c = new THREE.Color(color); x.fillStyle = '#' + c.getHexString(); x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 520; i++) { const px = r() * w, py = r() * h, rr = 1.2 + r() * 2.4, gr = x.createRadialGradient(px - rr * .3, py - rr * .3, 0, px, py, rr); const dk = c.getHSL({}).l < .3; gr.addColorStop(0, dk ? 'rgba(92,90,86,.9)' : 'rgba(255,255,250,.9)'); gr.addColorStop(.7, dk ? 'rgba(52,50,48,.6)' : 'rgba(220,214,196,.5)'); gr.addColorStop(1, dk ? 'rgba(0,0,0,.4)' : 'rgba(120,110,90,.35)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, rr, 0, TAU); x.fill(); } }, 'sameT' + color);
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(3, 5);
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tx, bumpMap: tx, bumpScale: .0012, roughness: .55 }); m.userData.uid = key; return STEEL.mat[key] = m; }
+function silkMat(color) { const key = 'silk' + color; if (STEEL.mat[key]) return STEEL.mat[key]; // flat braided silk cord: fine twill
+  const tx = genCanvas(64, 64, (x, w, h) => { const c = new THREE.Color(color); x.fillStyle = '#' + c.getHexString(); x.fillRect(0, 0, w, h);
+    for (let i = -h; i < w + h; i += 4) { x.strokeStyle = 'rgba(255,255,255,.11)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h * .6, h); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = .8; x.beginPath(); x.moveTo(i + 2, 0); x.lineTo(i + 2 + h * .6, h); x.stroke(); } }, 'silkT' + color);
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tx, bumpMap: tx, bumpScale: .0005, roughness: .62, side: THREE.DoubleSide }); m.userData.uid = key; return STEEL.mat[key] = m; }
+function weaponForge(kind, g) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), X = Math.PI / 2;
+  const C = WF_GEO[kind] || (WF_GEO[kind] = []); let ci = 0;
+  const cache = fn => { if (C[ci] === undefined) C[ci] = fn(ci); return C[ci++]; };
+  const mkR = s0 => { let s = 1 + (s0 * 7919) % 2147483646; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+  const add = (geo, mat, x = 0, y = 0, z = 0) => part(geo, mat, g, x, y, z);
+  const F = { V, cache, add, mkR };
+  // build geometry from triangles; flips every triangle if the closed mesh came out inside-out
+  const build = (pos, uv, idx, closed = true) => { if (closed) { let vol = 0; for (let i = 0; i < idx.length; i += 3) { const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3; vol += pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c]); } if (vol < 0) for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return geo; };
+  F.build = build;
+  // ---- cross-sections: half profiles [u across the width (0 back/one edge .. 1 edge), v fraction of half thickness] ----
+  F.SEC = {
+    shinogi: [[0, 0], [.05, .74], [.3, 1], [.52, .8], [.76, .46], [.93, .14], [1, 0]],                                              // iori-mune, shinogi ridge, niku on the ji, ground edge
+    shinogiHi: [[0, 0], [.05, .74], [.08, .8], [.125, .84], [.175, .88], [.225, .93], [.27, .97], [.3, 1], [.52, .8], [.76, .46], [.93, .14], [1, 0]], // with bo-hi
+    saber: [[0, .58], [.025, .93], [.12, 1], [.45, .85], [.8, .42], [.95, .1], [1, 0]],
+    saberF: [[0, .58], [.025, .93], [.1, 1], [.17, .99], [.25, .97], [.33, .95], [.4, .93], [.6, .72], [.82, .38], [.95, .1], [1, 0]],
+    diamond: [[0, 0], [.07, .16], [.5, 1], [.93, .16], [1, 0]],
+    diamondF: [[0, 0], [.07, .16], [.18, .42], [.24, .53], [.3, .63], [.36, .74], [.42, .86], [.5, 1], [.58, .86], [.64, .74], [.7, .63], [.76, .53], [.82, .42], [.93, .16], [1, 0]],
+    leaf: [[0, 0], [.08, .17], [.3, .7], [.5, 1], [.7, .7], [.92, .17], [1, 0]],
+    saberC: [[0, .58], [.025, .93], [.1, 1], [.17, .99], [.25, .97], [.33, .95], [.4, .93], [.48, .88], [.56, .81], [.64, .71], [.72, .59], [.8, .46], [.87, .32], [.93, .18], [.97, .07], [1, 0]] };
+  // blade from a drawn outline: the spine follows the back line, the width is cast along the normal to the edge line
+  F.outlineBlade = (back, edge, o, mat) => { const cv = new THREE.CatmullRomCurve3(back.map(p => V(0, p[1], p[0])), false, 'centripetal'), es = o.edge ?? 1;
+    const dir = s => { const t = cv.getTangentAt(Math.min(1, Math.max(0, s))), th = (o.fan || 0) * Math.pow(Math.min(1, Math.max(0, (s - (o.fanS ?? .7)) / (1 - (o.fanS ?? .7)))), 1.5), c = Math.cos(th), sn = Math.sin(th); return [-t.z * es * c + t.y * sn, t.y * es * c + t.z * sn]; };
+    const cast = s => { const p = cv.getPointAt(s), [ny, nz] = dir(s); let best = 0; for (let i = 0; i < edge.length - 1; i++) { const A = edge[i], B = edge[i + 1], ex = B[1] - A[1], ez = B[0] - A[0], den = ny * ez - nz * ex; if (Math.abs(den) < 1e-9) continue; const qy = A[1] - p.y, qz = A[0] - p.z, d = (qy * ez - qz * ex) / den, u = (qy * nz - qz * ny) / den; if (d > 0 && u >= -1e-6 && u <= 1 + 1e-6 && (!best || d < best)) best = d; } return best; };
+    const NS = 200, WT = []; for (let i = 0; i <= NS; i++) WT.push(cast(i / NS)); WT[NS] = 0; for (let i = 0; i < NS; i++) if (!WT[i]) { let j = i + 1; while (j < NS && !WT[j]) j++; const p0 = i ? WT[i - 1] : WT[j]; for (let k = i; k < j; k++) WT[k] = p0 + (WT[j] - p0) * (k - i + 1) / (j - i + 1); i = j; }
+    const w = s => { const f = s * NS, i = Math.min(NS - 1, Math.floor(f)), k = f - i; return WT[i] * (1 - k) + WT[i + 1] * k; };
+    return F.blade(Object.assign({ len: cv.getLength(), dir, spine: s => { const p = cv.getPointAt(Math.min(1, Math.max(0, s))); return [p.y, p.z]; }, w }, o), mat); };
+  // ---- blade loft: sections swept along a spine (back line, or centre line for double edges) in the y-z plane, thickness along x ----
+  // o: len, z0, spine(s)->[y,z], w(s), th(s), sec | sec(s), center, edge (+1: edge toward -y), fuller:[{s0,s1,u0,u1,d}], N, swapXY, edgeMat, hamon:{s0,s1,u(s)}
+  F.blade = (o, mat, edgeMat) => { const G = cache(() => {
+    const N = o.N || 60, R = mkR(Math.round(o.len * 977) + (o.N || 0)), ph1 = R() * 6, ph2 = R() * 6, es = o.edge ?? 1, sp = o.spine || (s => [0, s * o.len]);
+    const secAt = s => typeof o.sec === 'function' ? o.sec(s) : o.sec, fz = (s, u) => { let k = 1; for (const f of o.fuller || []) { if (u <= f.u0 || u >= f.u1 || s <= f.s0 || s >= f.s1) continue; const r0 = Math.min(1, (s - f.s0) / (f.r0 || .03)), r1 = Math.min(1, (f.s1 - s) / (f.r1 || .05)); k *= 1 - f.d * Math.pow(Math.sin(Math.PI * (u - f.u0) / (f.u1 - f.u0)), .4) * Math.min(r0, r1); } return k; };
+    const rings = [], us = [];
+    for (let i = 0; i <= N; i++) { const s = i / N, a = sp(Math.max(0, s - .002)), b = sp(Math.min(1, s + .002)), ty = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(ty, tz) || 1, [ny, nz] = o.dir ? o.dir(s) : [-tz / tl * es, ty / tl * es];
+      const c = sp(s), w = o.w(s), th = o.th(s) * (1 + (o.wob ?? .025) * Math.sin(s * 23 + ph1) * Math.sin(s * 9 + ph2)), sec = secAt(s), top = [], bot = [];
+      for (const [u, v] of sec) { const uu = o.center ? u - .5 : u, vv = v * fz(s, u), sg = o.sag ? o.sag(s, u) : 0, y = c[0] + ny * uu * w + ty / tl * sg, z = (o.z0 || 0) + c[1] + nz * uu * w + tz / tl * sg; top.push([vv * th / 2, y, z]); bot.push([-vv * th / 2, y, z]); }
+      const ring = [...top, ...bot.reverse()]; rings.push(ring); if (!i) for (const [u] of sec) us.push(u); }
+    const M2 = rings[0].length, nS = us.length, uOf = j => j < nS ? us[j] : us[2 * nS - 1 - j], isEdge = j => { const u0 = uOf(j), u1 = uOf((j + 1) % M2); return o.center ? (Math.min(u0, u1) >= .9 || Math.max(u0, u1) <= .1) : Math.min(u0, u1) >= .9; };
+    const out = [[], []]; // [body, edge]
+    for (const want of [0, 1]) { const pos = [], uv = [], idx = [];
+      for (let j = 0; j < M2; j++) { if (isEdge(j) !== !!want) continue; const j2 = (j + 1) % M2, base = pos.length / 3;
+        for (let i = 0; i <= N; i++) { const A = rings[i][j], B = rings[i][j2]; let ax = A[0], ay = A[1], bx = B[0], by = B[1]; if (o.swapXY) { [ax, ay] = [ay, ax]; [bx, by] = [by, bx]; } pos.push(ax, ay, A[2], bx, by, B[2]); uv.push(i / N * o.len * 3, j / M2, i / N * o.len * 3, (j + 1) / M2); }
+        for (let i = 0; i < N; i++) { const a = base + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      if (!want) for (const [r0, fl] of [[rings[0], 0], [rings[N], 1]]) { const c0 = r0.reduce((s, p) => [s[0] + p[0] / M2, s[1] + p[1] / M2, s[2] + p[2] / M2], [0, 0, 0]), b0 = pos.length / 3; // base and end caps
+        pos.push(...(o.swapXY ? [c0[1], c0[0], c0[2]] : c0)); uv.push(0, 0); for (const p of r0) { pos.push(...(o.swapXY ? [p[1], p[0], p[2]] : p)); uv.push(0, 0); } for (let j = 0; j < M2; j++) if (fl) idx.push(b0, b0 + 1 + j, b0 + 1 + (j + 1) % M2); else idx.push(b0, b0 + 1 + (j + 1) % M2, b0 + 1 + j); }
+      out[want] = pos.length ? build(pos, uv, idx, false) : null; }
+    // fix winding from the body's signed volume (the body plus edge strips form the closed blade)
+    const vb = g2 => { if (!g2) return 0; const p = g2.attributes.position.array, ix = g2.index.array; let v = 0; for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3; v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); } return v; };
+    if (vb(out[0]) + vb(out[1]) < 0) for (const g2 of out) if (g2) { const ix = g2.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g2.index.needsUpdate = true; g2.computeVertexNormals(); }
+    // hamon: the frosted hardened zone along the edge, on both faces, with its own wavy boundary
+    let ham = null; if (o.hamon) { const H = o.hamon, pos = [], uv = [], idx = [], K = 4;
+      const vAt = (sec, u) => { for (let k = 0; k < sec.length - 1; k++) if (u >= sec[k][0] && u <= sec[k + 1][0]) { const f = (u - sec[k][0]) / (sec[k + 1][0] - sec[k][0] || 1); return sec[k][1] + (sec[k + 1][1] - sec[k][1]) * f; } return 0; };
+      for (const sd of [1, -1]) { const base = pos.length / 3, n = Math.round(N * (H.s1 - H.s0));
+        for (let i = 0; i <= n; i++) { const s = H.s0 + (H.s1 - H.s0) * i / n, a = sp(Math.max(0, s - .002)), b = sp(Math.min(1, s + .002)), ty = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(ty, tz) || 1, ny = -tz / tl * es, nz = ty / tl * es, c = sp(s), w = o.w(s), th = o.th(s), sec = secAt(s), uh = H.u(s);
+          for (let k = 0; k <= K; k++) { const u = uh + (.975 - uh) * k / K, v = vAt(sec, u) * fz(s, u), uu = o.center ? u - .5 : u; pos.push(sd * (v * th / 2 + .00022), c[0] + ny * uu * w, (o.z0 || 0) + c[1] + nz * uu * w); uv.push(s * 4, k / K); } }
+        for (let i = 0; i < n; i++) for (let k = 0; k < K; k++) { const a = base + i * (K + 1) + k, b = a + K + 1; if (sd > 0) idx.push(a, b, a + 1, a + 1, b, b + 1); else idx.push(a, a + 1, b, a + 1, b + 1, b); } }
+      ham = build(pos, uv, idx, false); const hp = ham.attributes.position, hn = ham.attributes.normal; for (let i = 0; i < hp.count; i++) if (Math.sign(hn.getX(i)) !== Math.sign(hp.getX(i))) { ham.index.array.reverse(); ham.computeVertexNormals(); break; } }
+    return { body: out[0], edge: out[1], ham, ring0: o.swapXY ? rings[0].map(p => [p[1], p[0], p[2]]) : rings[0] }; });
+    const b = add(G.body, mat); if (G.edge) add(G.edge, edgeMat || mat); if (G.ham) add(G.ham, o.hamonMat || F.hamonM); return G; };
+  F.mat = (key, fn) => { if (STEEL.mat[key]) return STEEL.mat[key]; const m = fn(); m.userData.uid = key; return STEEL.mat[key] = m; };
+  F.hamonM = F.mat('hamonF', () => M(0xeef2f6, { metalness: .25, roughness: .34, emissive: 0x1c2026 }));
+  // ---- collar around a blade's base section (habaki): the section grown outward, a short sleeve with a slanted front ----
+  F.habaki = (ring0, z0, len, grow, mat, front = .45) => add(cache(() => { const M2 = ring0.length, cx = ring0.reduce((s2, p) => s2 + p[0], 0) / M2, cy = ring0.reduce((s2, p) => s2 + p[1], 0) / M2;
+    const nb = (j, d) => { for (let k = 1; k < M2; k++) { const q = ring0[(j + d * k + M2 * 4) % M2]; if (Math.hypot(q[0] - ring0[j][0], q[1] - ring0[j][1]) > 1e-6) return q; } return ring0[j]; };
+    const nrm = ring0.map((p, j) => { const a = nb(j, -1), b = nb(j, 1); let nx = b[1] - a[1], ny = -(b[0] - a[0]); const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (nx * (p[0] - cx) + ny * (p[1] - cy) < 0) { nx = -nx; ny = -ny; } return [nx, ny]; });
+    const gr = (j, k) => [ring0[j][0] + nrm[j][0] * grow * k, ring0[j][1] + nrm[j][1] * grow * k];
+    const zs = [z0 - len, z0 - len * .1, z0], ks = [1, 1, front], pos = [], uv = [], idx = [];
+    for (let j = 0; j < M2; j++) { const j2 = (j + 1) % M2, base = pos.length / 3; for (let r = 0; r < 3; r++) { const A = gr(j, ks[r]), B = gr(j2, ks[r]); pos.push(A[0], A[1], zs[r], B[0], B[1], zs[r]); uv.push(r / 2, j / M2, r / 2, (j + 1) / M2); } for (let r = 0; r < 2; r++) { const a = base + r * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    for (const [zz, k] of [[zs[0], 1], [zs[2], front]]) { const b0 = pos.length / 3; pos.push(cx, cy, zz); uv.push(0, 0); for (let j = 0; j < M2; j++) { const A = gr(j, k); pos.push(A[0], A[1], zz); uv.push(0, 0); } for (let j = 0; j < M2; j++) idx.push(b0, b0 + 1 + j, b0 + 1 + (j + 1) % M2); }
+    return build(pos, uv, idx); }), mat);
+  // ---- forged plate: outline [a, b, edge(0/1), corner] in the (z, y) plane, ground bevel rings toward cutting edges, rounded spine, wedge thickness ----
+  // o: T (spine thickness), Te (thickness at the bevel shoulder on edge side), bev (bevel width), taper(a), map(a,b,t)->[x,y,z], z0, y0, x0, sub, grooves
+  const smoothOutline = (pts, sub) => { // Catmull-Rom between corners, keeping corners and edge flags
+    const n = pts.length, out = []; for (let i = 0; i < n; i++) { const P0 = pts[(i - 1 + n) % n], P1 = pts[i], P2 = pts[(i + 1) % n], P3 = pts[(i + 2) % n], c1 = P1[3], c2 = P2[3];
+      const q0 = c1 ? P1 : P0, q3 = c2 ? P2 : P3; for (let k = 0; k < sub; k++) { const t = k / sub, t2 = t * t, t3 = t2 * t, f = (a0, a1, a2, a3) => .5 * (2 * a1 + (-a0 + a2) * t + (2 * a0 - 5 * a1 + 4 * a2 - a3) * t2 + (-a0 + 3 * a1 - 3 * a2 + a3) * t3);
+        out.push([f(q0[0], P1[0], P2[0], q3[0]), f(q0[1], P1[1], P2[1], q3[1]), P1[2] && P2[2] ? 1 : (k === 0 && P1[2] ? 1 : 0), k === 0 && P1[3] ? 1 : 0]); } } return out; };
+  F.plate = (pts0, o, mat, edgeMat) => { const G = cache(() => {
+    let pts = smoothOutline(pts0, o.sub || 4); { let ar = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; ar += p[0] * q[1] - q[0] * p[1]; } if (ar < 0) pts = pts.reverse(); } // CCW
+    const n = pts.length, bev = o.bev || .008, ds = [0, Math.min(.0012, bev * .2), bev * .55, bev], fe = [.07, .2, .62, 1], fs = [.6, .93, 1, 1];
+    const inN = pts.map((p, i) => { const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n], e1 = [p[0] - a[0], p[1] - a[1]], e2 = [b[0] - p[0], b[1] - p[1]], l1 = Math.hypot(...e1) || 1, l2 = Math.hypot(...e2) || 1, n1 = [-e1[1] / l1, e1[0] / l1], n2 = [-e2[1] / l2, e2[0] / l2]; let nx = n1[0] + n2[0], ny = n1[1] + n2[1]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; const mit = 1 / Math.max(.4, nx * n2[0] + ny * n2[1]); return [nx * mit, ny * mit]; });
+    const reach = pts.map((p, i) => { const d = inN[i], dl = Math.hypot(...d); let best = 1; for (let j = 0; j < n; j++) { if (j === i || (j + 1) % n === i || j === (i + 1) % n || (j + 1) % n === (i - 1 + n) % n) continue; const A = pts[j], B = pts[(j + 1) % n], ex = B[0] - A[0], ey = B[1] - A[1], den = d[0] / dl * ey - d[1] / dl * ex; if (Math.abs(den) < 1e-9) continue; const t = ((A[0] - p[0]) * ey - (A[1] - p[1]) * ex) / den, u = ((A[0] - p[0]) * d[1] / dl - (A[1] - p[1]) * d[0] / dl) / den; if (t > 1e-5 && u >= 0 && u <= 1) best = Math.min(best, t); } return best * .46; });
+    const spineP = pts.filter(p => !p[2]), edgeP = pts.filter(p => p[2]), dmin = (P, a, b) => { let m = 1e9; for (const q of P) m = Math.min(m, Math.hypot(q[0] - a, q[1] - b)); return m; };
+    const thAt = (a, b, ef, k) => { if (o.Tf) return o.Tf(a, b, ef) * (fe[k] * ef + fs[k] * (1 - ef)); const dS = spineP.length ? dmin(spineP, a, b) : 1, dE = edgeP.length ? dmin(edgeP, a, b) : 1, f = dE / (dE + dS + 1e-9), T = ((o.Te ?? o.T * .5) + (o.T - (o.Te ?? o.T * .5)) * (edgeP.length ? Math.pow(f, o.wedgeP || 1) : 1)) * (o.taper ? o.taper(a, b) : 1); return T * (fe[k] * ef + fs[k] * (1 - ef)); };
+    const rings = ds.map((d, k) => pts.map((p, i) => { const dd = Math.min(d, reach[i]), a = p[0] + inN[i][0] * dd, b = p[1] + inN[i][1] * dd; return [a, b, thAt(a, b, p[2], k)]; }));
+    const mp = o.map || ((a, b, t) => [(o.x0 || 0) + t, (o.y0 || 0) + b, (o.z0 || 0) + a]);
+    const parts = [[[], [], []], [[], [], []]]; // body / edge : pos, uv, idx
+    // every quad carries an outward hint in (a, b, t) space; its winding is chosen so the mapped normal agrees with the mapped hint
+    const quad = (tgt, P4, hint) => { const [pos, uv, idx] = tgt, b0 = pos.length / 3, Q = P4.map(q => mp(q[0], q[1], q[2])); for (let k = 0; k < 4; k++) { pos.push(...Q[k]); uv.push(P4[k][0] * 3, P4[k][1] * 3); }
+      const c = P4.reduce((s2, q) => [s2[0] + q[0] / 4, s2[1] + q[1] / 4, s2[2] + q[2] / 4], [0, 0, 0]), e = .0005, c3 = mp(c[0], c[1], c[2]), h3 = mp(c[0] + hint[0] * e, c[1] + hint[1] * e, c[2] + hint[2] * e), H = V(h3[0] - c3[0], h3[1] - c3[1], h3[2] - c3[2]);
+      const A3 = V(...Q[0]), nn = V(...Q[1]).sub(A3).cross(V(...Q[2]).sub(A3)).add(V(...Q[2]).sub(A3).cross(V(...Q[3]).sub(A3)));
+      if (nn.dot(H) >= 0) idx.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3); else idx.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2); };
+    const outN = i => [-inN[i][0], -inN[i][1]];
+    for (const sd of [1, -1]) {
+      for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const i2 = (i + 1) % n, A = rings[k][i], B = rings[k][i2], C2 = rings[k + 1][i2], D = rings[k + 1][i], ed = pts[i][2] && pts[i2][2] && k < 2, on = outN(i), on2 = outN(i2);
+        quad(parts[ed ? 1 : 0], [[A[0], A[1], sd * A[2] / 2], [B[0], B[1], sd * B[2] / 2], [C2[0], C2[1], sd * C2[2] / 2], [D[0], D[1], sd * D[2] / 2]], [(on[0] + on2[0]) * .5, (on[1] + on2[1]) * .5, sd * 1.2]); }
+      const inner = rings[3], tri = THREE.ShapeUtils.triangulateShape(inner.map(p => new THREE.Vector2(p[0], p[1])), []), [pos, uv, idx] = parts[0], b0 = pos.length / 3;
+      for (const p of inner) { pos.push(...mp(p[0], p[1], sd * p[2] / 2)); uv.push(p[0] * 3, p[1] * 3); }
+      for (const t of tri) { const P = t.map(j => V(...mp(inner[j][0], inner[j][1], sd * inner[j][2] / 2))), c = inner[t[0]], c3 = mp(c[0], c[1], sd * c[2] / 2), h3 = mp(c[0], c[1], sd * c[2] / 2 + sd * .0005), H = V(h3[0] - c3[0], h3[1] - c3[1], h3[2] - c3[2]), nn = P[1].clone().sub(P[0]).cross(P[2].clone().sub(P[0]));
+        if (nn.dot(H) >= 0) idx.push(b0 + t[0], b0 + t[1], b0 + t[2]); else idx.push(b0 + t[0], b0 + t[2], b0 + t[1]); } }
+    for (let i = 0; i < n; i++) { const i2 = (i + 1) % n, A = rings[0][i], B = rings[0][i2], on = outN(i), on2 = outN(i2); quad(parts[pts[i][2] && pts[i2][2] ? 1 : 0], [[A[0], A[1], A[2] / 2], [B[0], B[1], B[2] / 2], [B[0], B[1], -B[2] / 2], [A[0], A[1], -A[2] / 2]], [(on[0] + on2[0]) * .5, (on[1] + on2[1]) * .5, 0]); }
+    return parts.map(([pos, uv, idx]) => idx.length ? build(pos, uv, idx, false) : null); });
+    if (G[0]) add(G[0], mat); if (G[1]) add(G[1], edgeMat || mat); return G; };
+  // ---- turned work about the weapon axis (z): profile [[r, z]], optional oval squash on x ----
+  F.lathe = (prof, mat, z = 0, seg = 20, sx = 1, x = 0, y = 0) => { const m = add(cache(() => new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(Math.max(0, p[0]), p[1])), seg).rotateX(X)), mat, x, y, z); m.scale.x = sx; return m; };
+  // ---- faceted prism lathe (octagonal shafts, sockets): crisp facet edges, smooth along the profile ----
+  F.prism = (prof, nf, mat, z = 0, rot = 0, sx = 1) => add(cache(() => { const pos = [], uv = [], idx = [], ap = Math.cos(Math.PI / nf);
+    for (let f = 0; f < nf; f++) { const a0 = (f / nf) * TAU + rot, a1 = ((f + 1) / nf) * TAU + rot, base = pos.length / 3; for (let i = 0; i < prof.length; i++) { const [r, zz] = prof[i], rr = r / ap; pos.push(Math.cos(a0) * rr * sx, Math.sin(a0) * rr, zz, Math.cos(a1) * rr * sx, Math.sin(a1) * rr, zz); uv.push(0, zz * 3, .5, zz * 3); }
+      for (let i = 0; i < prof.length - 1; i++) { const a = base + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    for (const end of [0, prof.length - 1]) { const [r, zz] = prof[end]; if (r < 1e-4) continue; const b0 = pos.length / 3; pos.push(0, 0, zz); uv.push(0, 0); for (let f = 0; f < nf; f++) { const a = f / nf * TAU + rot; pos.push(Math.cos(a) * r / ap * sx, Math.sin(a) * r / ap, zz); uv.push(0, 0); } for (let f = 0; f < nf; f++) idx.push(b0, b0 + 1 + f, b0 + 1 + (f + 1) % nf); }
+    return build(pos, uv, idx); }), mat, 0, 0, z);
+  // ---- tube of varying radius along a curve (tines, hooks, horsehair) ----
+  F.taper = (pts, rf, mat, rad = 8, seg = 24, oct = false) => add(cache(() => { const cv = new THREE.CatmullRomCurve3(pts), fr = cv.computeFrenetFrames(seg, false), pos = [], uv = [], idx = [];
+    for (let i = 0; i <= seg; i++) { const u = i / seg, p = cv.getPointAt(u), N = fr.normals[i], B = fr.binormals[i], r = rf(u); for (let k = 0; k <= rad; k++) { const a = k / rad * TAU, c = Math.cos(a), s = Math.sin(a); pos.push(p.x + (N.x * c + B.x * s) * r, p.y + (N.y * c + B.y * s) * r, p.z + (N.z * c + B.z * s) * r); uv.push(u * 3, k / rad); } }
+    for (let i = 0; i < seg; i++) for (let k = 0; k < rad; k++) { const a = i * (rad + 1) + k, b = a + rad + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    let geo = build(pos, uv, idx, false); { const pp = geo.attributes.position, nn = geo.attributes.normal, b1 = rad + 1; let cx = 0, cy = 0, cz = 0; for (let k = 0; k < rad; k++) { cx += pp.getX(b1 + k) / rad; cy += pp.getY(b1 + k) / rad; cz += pp.getZ(b1 + k) / rad; } if ((pp.getX(b1) - cx) * nn.getX(b1) + (pp.getY(b1) - cy) * nn.getY(b1) + (pp.getZ(b1) - cz) * nn.getZ(b1) < 0) { geo.index.array.reverse(); geo.computeVertexNormals(); } }
+    if (oct) { const ng = geo.toNonIndexed(); ng.computeVertexNormals(); return ng; } return geo; }), mat);
+  // ---- ribbon helix over an elliptical core: tsuka-ito, leather strips; crowned cross-section so overlaps read ----
+  F.ribbon = (o, mat) => add(cache(() => { const pos = [], uv = [], idx = [], N = Math.max(24, Math.round(Math.abs(o.z1 - o.z0) / (o.pitch) * (o.perTurn || 36))), cs = o.cs || [[-.5, 0], [-.38, .7], [0, 1], [.38, .7], [.5, 0]], nc = cs.length;
+    const at = t => { const z = o.z0 + (o.z1 - o.z0) * t, ph = o.phase + o.hand * TAU * (z - o.z0) / o.pitch, rx = o.rx(z), ry = o.ry(z), off = (o.off || 0) + (o.lap ? o.lap * (.5 + .5 * Math.sin(ph * 2 + (o.lapPh || 0))) : 0); return { p: V(Math.cos(ph) * (rx + off), Math.sin(ph) * (ry + off), z), n: V(Math.cos(ph) / rx, Math.sin(ph) / ry, 0).normalize(), z }; };
+    for (let i = 0; i <= N; i++) { const t = i / N, A = at(Math.max(0, t - .002)), B = at(Math.min(1, t + .002)), P = at(t), T = B.p.clone().sub(A.p).normalize(), W = P.n.clone().cross(T).normalize();
+      for (let k = 0; k < nc; k++) { const q = P.p.clone().addScaledVector(W, cs[k][0] * o.W).addScaledVector(P.n, cs[k][1] * o.H); pos.push(q.x, q.y, q.z); uv.push(t * (o.uvL || 20), k / (nc - 1)); } }
+    for (let i = 0; i < N; i++) for (let k = 0; k < nc - 1; k++) { const a = i * nc + k, b = a + nc; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const geo = build(pos, uv, idx, false), nn = geo.attributes.normal, pp = geo.attributes.position; let dot = 0; for (let i = 0; i < pp.count; i++) dot += nn.getX(i) * pp.getX(i) + nn.getY(i) * pp.getY(i); if (dot < 0) { geo.index.array.reverse(); geo.computeVertexNormals(); } return geo; }), mat);
+  // ---- tight cord coil (sai, rattan bindings) ----
+  F.coil = (z0, z1, r, cr, mat, sx = 1) => F.taper(Array.from({ length: Math.round((z1 - z0) / (cr * 2.1) * 10) + 1 }, (_, i) => { const z = z0 + i * cr * 2.1 / 10, a = i / 10 * TAU; return V(Math.cos(a) * (r + cr) * sx, Math.sin(a) * (r + cr), z); }), () => cr, mat, 5, Math.round((z1 - z0) / (cr * 2.1) * 14));
+  // ---- leather grip of individually wound, lapped strips ----
+  F.strips = (z0, z1, r, mat, o = {}) => { const W = o.w || .016, pitch = W * .82; F.ribbon({ z0, z1, rx: () => r * (o.sx || 1), ry: () => r, pitch, hand: o.hand || 1, phase: 0, W, H: o.h || .0022, off: .0004, lap: .0009, lapPh: 0, cs: [[-.5, 0], [-.36, .85], [.28, 1], [.5, 0]], perTurn: 18, uvL: 8 }, mat);
+    for (const zz of [z0, z1]) F.lathe([[r * 1.005, -.002], [r + .0034, -.001], [r + .0034, .001], [r * 1.005, .002]], mat, zz, 18, o.sx || 1); };
+  // ---- raised metal band around a shaft with rounded edges ----
+  F.band = (z, r, w, mat, sx = 1, h = .0035) => F.lathe([[r * .99, -w / 2], [r + h * .7, -w / 2 + h * .3], [r + h, -w * .2], [r + h, w * .2], [r + h * .7, w / 2 - h * .3], [r * .99, w / 2]], mat, z, 28, sx);
+  // ---- horsehair / silk tassel: n strands tied at z0, falling back along the shaft and flaring, each a thin tapered tri-prism ----
+  F.tassel = (z0, len, r0, flare, n, mat, seed = 1) => add(cache(() => { const R = mkR(seed), pos = [], uv = [], idx = [], S = 7;
+    for (let k = 0; k < n; k++) { const a = (k + R() * .8) / n * TAU, rr = r0 * (.75 + R() * .4), L = len * (.72 + R() * .4), fl = flare * (.6 + R() * .7), tw = (R() - .5) * .5, th = .0016 + R() * .0012, base = pos.length / 3;
+      for (let i = 0; i <= S; i++) { const t = i / S, r = rr + fl * Math.pow(t, 1.25) * L, ang = a + tw * t, cx = Math.cos(ang) * r, cy = Math.sin(ang) * r, z = z0 - L * t * (1 - .1 * t), w = th * (1 - .75 * t);
+        for (let q = 0; q < 3; q++) { const b = ang + q / 3 * TAU; pos.push(cx + Math.cos(b) * w, cy + Math.sin(b) * w, z); uv.push(q / 3, t); } }
+      for (let i = 0; i < S; i++) for (let q = 0; q < 3; q++) { const a0 = base + i * 3 + q, a1 = base + i * 3 + (q + 1) % 3; idx.push(a0, a0 + 3, a1, a1, a0 + 3, a1 + 3); } }
+    return build(pos, uv, idx, false); }), mat);
+  // ---- small domed rivet seated on a surface point with a normal ----
+  F.rivet = (p, n, r, mat) => { const m = add(cache(() => new THREE.SphereGeometry(1, 8, 4, 0, TAU, 0, Math.PI / 2)), mat, p.x, p.y, p.z); m.quaternion.setFromUnitVectors(V(0, 1, 0), n.clone().normalize()); m.scale.set(r, r * .55, r); return m; };
+  // ---- Japanese hilt: oval core in ray-skin, two counter-wound silk braids crossing on the edge and back, twist knots, menuki, fuchi, kashira, mekugi ----
+  F.tsuka = (z0, z1, o) => { const ry = o.ry, rx = o.rx, L = z1 - z0, pr = z => { const t = (z - z0) / L; return 1 - .05 * Math.sin(Math.PI * t) + .035 * t; }, RX = z => rx * pr(z), RY = z => ry * pr(z);
+    const core = [[0, 0]]; for (let i = 0; i <= 10; i++) core.push([ry * pr(z0 + L * i / 10), L * i / 10]); core.push([0, L]); F.lathe(core, o.core, z0, 24, rx / ry);
+    const za = z0 + (o.kashiraL || .02) * .2, zb = z1 - (o.fuchiL || .016) + .001, nP = Math.max(2, Math.round((zb - za) / (o.pitch || .055))), P = (zb - za) / nP, Cc = Math.PI * (rx + ry), W = o.W || (o.cover || .62) * Cc * P / (2 * Math.hypot(Cc, P)), H = .0022, ito = o.ito;
+    for (const [hand, off] of [[1, .0006], [-1, 0]]) F.ribbon({ z0: za, z1: zb, rx: RX, ry: RY, pitch: P, hand, phase: 0, W, H, off: off + .0003, perTurn: 24, uvL: nP * 5 }, ito);
+    for (let k = 1; k < nP * 2; k++) { const z = za + k * P / 2, side = k % 2 ? -1 : 1, m = add(cache(() => new THREE.SphereGeometry(1, 9, 6)), ito, side * (RX(z) + .0022), 0, z); m.scale.set(H * 1.25, W * .56, W * .72); m.rotation.x = .35 * side; }
+    if (o.menuki) for (const sd of [1, -1]) { const k = sd > 0 ? Math.floor(nP * .3) : Math.ceil(nP * .62), zc = za + (k + (sd > 0 ? .5 : 0)) * P; for (let i = -1; i <= 1; i++) { const m = add(cache(() => new THREE.SphereGeometry(1, 10, 7)), o.menuki, sd * (RX(zc) + .0004), i * .0035, zc + i * .007); m.scale.set(.0026, .0046 - Math.abs(i) * .001, .0062 - Math.abs(i) * .0012); } }
+    for (const sd of [1, -1]) { const zm = zb - P * .5, m = add(cache(() => new THREE.CylinderGeometry(1, .9, 1, 12)), o.peg || F.mat('pegF', () => M(0x6a5232, { roughness: .7 })), sd * (RX(zm) + .0016), 0, zm); m.rotation.z = X; m.scale.set(.0032, .0034, .0032); }
+    const fl = o.fuchiL || .016; F.lathe([[ry * 1.0, 0], [ry * 1.1, .0015], [ry * 1.1, fl - .003], [ry * 1.15, fl - .0015], [ry * 1.15, fl], [0, fl]], o.fuchi, z1 - fl, 28, rx / ry);
+    const kl = o.kashiraL || .02; F.lathe([[0, -kl * .78], [ry * .6, -kl * .76], [ry * .95, -kl * .62], [ry * 1.1, -kl * .36], [ry * 1.12, -kl * .1], [ry * 1.08, kl * .2], [ry * .99, kl * .2]], o.kashira, z0, 28, rx / ry);
+    for (const sd of [1, -1]) { const t = add(cache(() => new THREE.TorusGeometry(.0032, .0011, 6, 12)), o.shitodome || o.fuchi, sd * (rx * 1.1 + .0006), 0, z0 - kl * .35); t.rotation.y = X; }
+    for (const sd of [1, -1]) { const k2 = add(cache(() => new THREE.TorusGeometry(1, .1, 6, 18, Math.PI)), ito, 0, 0, z0 - kl * .35); k2.rotation.order = 'ZXY'; k2.rotation.set(-X, 0, sd * .42); k2.scale.set(rx * 1.13, kl * .6, W * 4.2); } };
+  // ---- tsuba: plate with raised rim, hitsu-ana, seppa washers on both faces ----
+  F.tsuba = (z, o) => { const G = cache(() => { const s = new THREE.Shape(), n = 64, rr = a => o.shape === 'kaku' ? Math.min(o.r / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), o.r * 1.32) * (1 - .06 * Math.pow(Math.abs(Math.sin(2 * a)), 8)) : o.shape === 'mokko' ? o.r * (1 - .09 * Math.pow(Math.abs(Math.cos(2 * a)), 3)) : o.r;
+      const P2 = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, r = rr(a); P2.push([Math.cos(a) * r * (o.sx || 1), Math.sin(a) * r]); } if (o.shape === 'kaku') { for (let i = 0; i < n; i++) { const a = i / n * TAU, c = Math.cos(a), sn = Math.sin(a), m = Math.max(Math.abs(c), Math.abs(sn)); const rc = o.r / m, k = Math.min(1, (rc - o.r) / (o.r * .35)); P2[i] = [c * o.r / m - c * k * o.r * .03, sn * o.r / m - sn * k * o.r * .03]; } }
+      P2.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
+      for (const sd of [1, -1]) if (o.hitsu !== false) { const h = new THREE.Path(), cx = sd * o.r * .5 * (o.sx || 1), hh = o.r * .26, hw = o.r * .085; h.moveTo(cx, -hh); h.quadraticCurveTo(cx + sd * hw * 2.2, 0, cx, hh); h.quadraticCurveTo(cx - sd * hw * .6, 0, cx, -hh); s.holes.push(h); }
+      const geo = new THREE.ExtrudeGeometry(s, { depth: o.th * .6, bevelEnabled: true, bevelThickness: o.th * .2, bevelSize: .0009, bevelSegments: 2, curveSegments: 12 }); geo.translate(0, 0, -o.th * .3);
+      const rim = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P2.map(p => V(p[0], p[1], 0)), true), 96, o.th * .62, 6, true);
+      return [geo, rim]; });
+    add(G[0], o.mat, 0, 0, z); if (o.rimMat) { const r = add(G[1], o.rimMat, 0, 0, z); r.scale.set(1.002, 1.002, 1); }
+    if (o.seppa) for (const sd of [1, -1]) F.lathe([[0, -.0012], [o.seppa[0], -.0012], [o.seppa[0] * 1.03, 0], [o.seppa[0], .0012], [0, .0012]], o.seppaM || o.rimMat || o.mat, z + sd * (o.th * .5 + .0012), 28, o.seppa[1] / o.seppa[0]); };
+  return F;
+}
+// ===== the eighteen eastern weapons, each forged from real construction: lofted blades, fitted hilts, socketed heads, wound grips =====
+function forgeWeapon(kind, g, glowMat, wood) {
+  const F = weaponForge(kind, g), ud = g.userData, X = Math.PI / 2, V = F.V, blade = glowMat;
+  const stl = steelMat(0x6e727a, .32), stlD = steelMat(0x3a3d43, .34, .9), brs = steelMat(0xa8864e, .3);
+  const iron = steelMat(0x403f40, .46, .8), shak = steelMat(0x2a2622, .3, .85), gold = steelMat(0xc9a14e, .24), polS = steelMat(0x8e949c, .22, 1.1);
+  const woodHex = wood && wood.color ? wood.color.clone().convertLinearToSRGB().getHex() : 0x4a301b, woodG = woodGrainMat(woodHex);
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const rot = (m, rx, ry, rz, x, y, z) => { m.rotation.set(rx, ry, rz); if (x !== undefined) m.position.set(x, y, z); return m; };
+  const hair = c => F.mat('hair' + c, () => M(c, { roughness: .95 }));
+  const cord = c => F.mat('cord' + c, () => M(c, { roughness: .9 }));
+  // Japanese blade: shinogi-zukuri loft with sori, distal taper, yokote, fukura, optional bo-hi and a hamon
+  const jblade = o => { const sk = o.sk, kp = o.kisP || 'arc';
+    const w = s => { const b = o.w0 + (o.w1 - o.w0) * s, t = (s - sk) / (1 - sk); return s < sk ? b : b * (kp === 'line' ? Math.max(0, 1 - t) : Math.sqrt(Math.max(0, 1 - t * t))); };
+    const sp = s => { const t = Math.max(0, (s - sk) / (1 - sk)); return [o.w0 / 2 + o.sori * Math.pow(s, o.soriP || 2) - o.w1 * (kp === 'line' ? .02 : .12) * t * t, s * o.len]; };
+    const base = o.hi ? F.SEC.shinogiHi : F.SEC.shinogi, kis = base.map(([u, v]) => u <= .3 ? [u * .2 / .3, v] : [u, v]);
+    const th = s => s < sk ? o.th0 + (o.th1 - o.th0) * s / sk : o.th1 * (1 - .86 * Math.pow((s - sk) / (1 - sk), 1.4));
+    const hu = { gunome: s => .66 + .07 * Math.pow(Math.abs(Math.sin(s * Math.PI * 16)), .6) - .025 * Math.sin(s * 37), suguha: s => .77 + .008 * Math.sin(s * 40), notare: s => .68 + .05 * Math.sin(s * Math.PI * 5 + 1) }[o.hamon];
+    return F.blade({ len: o.len, z0: o.z0, spine: sp, w, th, sec: s => s < sk ? base : kis, edge: 1, N: Math.round(o.len * 46) + 20,
+      fuller: o.hi ? [{ s0: .04, s1: o.hiEnd || .74, u0: .065, u1: .285, d: .5, r1: .04 }] : [], hamon: hu ? { s0: .04, s1: .985, u: s => s > sk ? Math.max(hu(s), .72) : hu(s) } : null }, blade); };
+  // shared polearm parts
+  const ishizuki = (z, r, mat, sx = 1, pointed = false) => F.lathe(pointed ? [[0, z - .05], [r * .25, z - .047], [r * .65, z - .03], [r * 1.12, z - .012], [r * 1.14, z], [r * 1.06, z + .004], [r * .98, z + .006]] : [[0, z - .03], [r * .8, z - .029], [r * 1.08, z - .024], [r * 1.12, z - .01], [r * 1.12, z + .02], [r * 1.18, z + .024], [r * 1.18, z + .03], [r * .98, z + .034]], mat, 0, 24, sx);
+  const tachiuchi = (z0, z1, r, mat, sx = 1) => F.lathe([[r * .98, z0], [r * 1.14, z0 + .004], [r * 1.14, z0 + .014], [r * 1.07, z0 + .019], [r * 1.07, z1 - .02], [r * 1.16, z1 - .015], [r * 1.16, z1 - .004], [r * .9, z1], [0, z1 + .001]], mat, 0, 24, sx);
+  const rivets = (z, r, n, mat, rr = .0034, sx = 1, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, n3 = V(Math.cos(a) / sx, Math.sin(a), 0).normalize(); F.rivet(V(Math.cos(a) * r * sx, Math.sin(a) * r, z), n3, rr, mat); } };
+
+  if (kind === 'nodachi') { // field sword: long, deep torii-zori, gunome hamon with bo-hi, long double-crossed tsuka, broad round iron tsuba with brass rim
+    const tz = .285, bz = tz + .0079;
+    F.tsuba(tz, { r: .095, th: .011, mat: iron, rimMat: brs, seppa: [.036, .026], seppaM: brs });
+    const G = jblade({ z0: bz, len: 1.425, w0: .066, w1: .047, th0: .0165, th1: .011, sori: .14, sk: .93, hi: true, hamon: 'gunome' });
+    F.habaki(G.ring0, bz + .05, .05, .003, brs, .52);
+    F.tsuka(-.22, tz - .0079, { rx: .022, ry: .03, pitch: .055, core: sameMat(0xe8e0d0), ito: silkMat(0x16161c), menuki: gold, fuchi: shak, kashira: shak, kashiraL: .028, fuchiL: .018 });
+    ud.reach = 2.75; ud.base.position.z = .4; ud.tip.position.set(0, .1, 1.7);
+  } else if (kind === 'nagamaki') { // long-hilted battle blade: hilt as long as the blade, broad saki-zori blade with o-kissaki and naginata-hi, lobed tsuba
+    const tz = .41, bz = tz + .0074;
+    F.tsuba(tz, { r: .07, th: .0098, shape: 'mokko', mat: iron, rimMat: shak, seppa: [.032, .023], seppaM: brs });
+    const G = jblade({ z0: bz, len: .875, w0: .072, w1: .068, th0: .0175, th1: .0115, sori: .13, soriP: 2.6, sk: .84, hi: true, hiEnd: .6, hamon: 'notare' });
+    F.habaki(G.ring0, bz + .052, .052, .0032, brs, .5);
+    F.tsuka(-.4, tz - .0074, { rx: .022, ry: .028, pitch: .057, core: lacquerMat(0x3a1a12, .5), ito: silkMat(0x1c1c22), menuki: gold, fuchi: brs, kashira: brs, kashiraL: .04, fuchiL: .022 });
+    ud.reach = 2.6; ud.base.position.z = .5; ud.tip.position.set(0, .09, 1.3);
+  } else if (kind === 'wakizashi') { // companion short sword: shallow sori, straight suguha hamon, small round tsuba
+    const tz = .12, bz = tz + .0069;
+    F.tsuba(tz, { r: .065, th: .009, mat: iron, rimMat: brs, seppa: [.027, .02], seppaM: brs });
+    const G = jblade({ z0: bz, len: .615, w0: .055, w1: .041, th0: .0145, th1: .0095, sori: .06, sk: .91, hamon: 'suguha' });
+    F.habaki(G.ring0, bz + .038, .038, .0026, brs, .5);
+    F.tsuka(-.12, tz - .0069, { rx: .019, ry: .025, pitch: .05, core: sameMat(0xe8e0d0), ito: silkMat(0x16161c), menuki: gold, fuchi: shak, kashira: shak, kashiraL: .022 });
+    ud.reach = 1.95; ud.base.position.z = .18; ud.tip.position.set(0, .04, .74);
+  } else if (kind === 'ninjato') { // straight sword: no sori, chisel-line kissaki, full bo-hi, big square black tsuba, black hilt
+    const tz = .12, bz = tz + .0084;
+    F.tsuba(tz, { r: .065, th: .012, shape: 'kaku', hitsu: false, mat: stlD, rimMat: iron, seppa: [.026, .019], seppaM: iron });
+    const G = jblade({ z0: bz, len: .61, w0: .05, w1: .045, th0: .0155, th1: .0115, sori: 0, sk: .89, kisP: 'line', hi: true, hiEnd: .8, hamon: 'suguha' });
+    F.habaki(G.ring0, bz + .036, .036, .0026, stlD, .55);
+    F.tsuka(-.12, tz - .0084, { rx: .019, ry: .025, pitch: .05, core: sameMat(0x1a1a1a), ito: silkMat(0x0c0c0e), fuchi: stlD, kashira: stlD, kashiraL: .022, peg: shak });
+    ud.reach = 1.95; ud.base.position.z = .18; ud.tip.position.set(0, 0, .74);
+  } else if (kind === 'tulwar') { // talwar: curved saber with ricasso, fuller and false edge; iron disc hilt with bulbous grip, bud quillons, langets
+    const sk = .82, w = s => { const b = .058 - .01 * s + .008 * smooth(.6, .82, s), t = (s - sk) / (1 - sk); return s < sk ? b : b * Math.sqrt(Math.max(0, 1 - t * t)); };
+    const sp = s => { const t = Math.max(0, (s - sk) / (1 - sk)); return [.029 + .14 * Math.pow(s, 2.2) - .02 * t * t, s * .82]; };
+    const SF = F.SEC.saberF, sec = s => { const k = smooth(.8, .86, s), r = 1 - smooth(.035, .075, s); return SF.map(([u, v], i) => [u, i === 0 ? .58 + (.1 - .58) * k : i === 1 ? .93 + (.55 - .93) * k : i >= SF.length - 2 ? v + (.38 - v) * r * (i === SF.length - 1 ? 1 : .6) : v]); };
+    F.blade({ len: .82, z0: .1, spine: sp, w, th: s => s < sk ? .0125 - .0045 * s / sk : .008 * (1 - .82 * Math.pow((s - sk) / (1 - sk), 1.3)), sec, edge: 1, N: 70, fuller: [{ s0: .07, s1: .72, u0: .09, u1: .41, d: .5, r1: .06 }] }, blade);
+    // quillon block with langets running up both blade faces
+    F.lathe([[.012, .058], [.019, .061], [.025, .066], [.026, .072], [.022, .077], [.014, .08], [0, .081]], stlD, 0, 24, .5);
+    for (const sd of [1, -1]) F.plate([[0, -.011, 0, 1], [.03, -.0085], [.048, -.003], [.055, 0, 0, 1], [.048, .003], [.03, .0085], [0, .011, 0, 1]], { T: .0028, bev: .0016, map: (a, b, t) => [sd * .0076 + t, b, .068 + a] }, stlD);
+    for (const sd of [1, -1]) { F.taper([V(0, sd * .016, .07), V(0, sd * .035, .0705), V(0, sd * .054, .072)], u => .0088 - .0025 * u, stlD, 10, 10);
+      rot(F.lathe([[0, 0], [.0062, .001], [.0098, .006], [.0101, .011], [.0076, .016], [.0035, .021], [.0018, .024], [0, .026]], stlD, 0, 18), sd > 0 ? -X : X, 0, 0, 0, sd * .052, .072); }
+    // bulbous oval grip with brass koftgari rings, disc pommel with dome and button
+    F.lathe([[0, -.065], [.0145, -.065], [.0172, -.058], [.016, -.052], [.0192, -.04], [.0228, -.02], [.0245, 0], [.0228, .02], [.0192, .04], [.016, .052], [.0172, .058], [.0145, .062], [0, .062]], stlD, 0, 26, .78);
+    for (const z of [-.054, 0, .054]) F.band(z, z ? .0162 : .0245, .006, brs, .78, .0013);
+    F.lathe([[.0135, -.063], [.015, -.066], [.019, -.071], [.035, -.0745], [.043, -.0775], [.0436, -.081], [.04, -.0835], [.025, -.0855], [.017, -.089], [.0105, -.095], [.0066, -.099], [.0072, -.1015], [.0052, -.1045], [.0024, -.1075], [0, -.1085]], brs, 0, 30);
+    ud.reach = 2.1; ud.base.position.z = .15; ud.tip.position.set(0, .12, .92);
+  } else if (kind === 'kukri') { // kukri: bent blade with a thick wedge spine, wide convex grind, cho notch; horn handle with raised rings, brass bolster and butt plate
+    const kS = [[0, .7], [.035, 1], [.07, .99], [.1, .97], [.13, .96], [.16, .95], [.2, .93], [.5, .62], [.86, .2], [.96, .06], [1, 0]];
+    F.outlineBlade([[-.004, .016], [.06, .026], [.12, .03], [.2, .018], [.26, 0], [.32, -.025], [.38, -.05], [.43, -.083], [.446, -.1]].map(p => [p[0] + .1, p[1]]),
+      [[-.01, -.017], [.027, -.019], [.033, -.027], [.037, -.019], [.043, -.016], [.049, -.019], [.058, -.031], [.08, -.037], [.12, -.046], [.16, -.058], [.22, -.076], [.28, -.099], [.34, -.121], [.37, -.129], [.41, -.132], [.436, -.121], [.446, -.1]].map(p => [p[0] + .1, p[1]]),
+      { sec: s => { const r = 1 - smooth(.1, .14, s); return kS.map(([u, v], i) => [u, i >= kS.length - 2 ? v + (.42 - v) * r : v]); }, th: s => s < .9 ? .0148 - .0088 * s / .9 : .006 * (1 - .7 * (s - .9) / .1), edge: 1, N: 120, fan: 1.05, fanS: .62, fuller: [{ s0: .16, s1: .6, u0: .06, u1: .21, d: .45 }] }, blade);
+    F.lathe([[0, .084], [.021, .084], [.0255, .088], [.0265, .094], [.023, .1], [.019, .104], [0, .104]], brs, 0, 24, .62);
+    F.lathe([[0, -.046], [.02, -.046], [.028, -.04], [.0305, -.03], [.027, -.013], [.0215, .004], [.0205, .022], [.0236, .027], [.0238, .031], [.0214, .036], [.0204, .04], [.0236, .045], [.0238, .049], [.0214, .054], [.0202, .058], [.0192, .07], [.0204, .082], [.0215, .086], [0, .086]], lacquerMat(0x2a1e16, .36), 0, 26, .74);
+    F.lathe([[0, -.052], [.006, -.0515], [.02, -.0505], [.029, -.048], [.031, -.045], [.028, -.0435], [0, -.0435]], brs, 0, 24, .74);
+    F.lathe([[0, -.058], [.004, -.0575], [.0065, -.054], [.006, -.051], [0, -.051]], brs, 0, 12);
+    ud.reach = 1.85; ud.base.position.z = .15; ud.tip.position.set(0, -.1, .52);
+  } else if (kind === 'katar') { // katar: H-frame push dagger; lenticular double-fullered blade thickening to an armour-piercing point, moulded side bars, twin bulbed grips
+    const us = [0, .05, .12, .2, .26, .32, .38, .44, .5, .56, .62, .68, .74, .8, .88, .95, 1], lens = u => Math.pow(Math.sin(Math.PI * u), .55), dia = u => 1 - Math.abs(2 * u - 1);
+    const sec = s => { const k = smooth(.7, .86, s); return us.map(u => [u, lens(u) * (1 - k) + dia(u) * k]); };
+    F.blade({ len: .365, z0: .085, center: true, swapXY: true, w: s => s < .78 ? .075 - .033 * s / .78 : .042 * Math.pow(Math.max(0, 1 - (s - .78) / .22), .8), th: s => s < .7 ? .0135 - .003 * s / .7 : s < .9 ? .0105 + .0065 * smooth(.7, .86, s) : .017 * (1 - .9 * (s - .9) / .1), sec, N: 44,
+      fuller: [{ s0: .06, s1: .64, u0: .19, u1: .45, d: .55 }, { s0: .06, s1: .64, u0: .55, u1: .81, d: .55 }] }, blade);
+    F.plate([[0, -.056, 0, 1], [.01, -.056], [.016, -.05], [.014, -.04], [.02, -.03], [.026, -.018], [.032, -.008], [.037, 0, 0, 1], [.032, .008], [.026, .018], [.02, .03], [.014, .04], [.016, .05], [.01, .056], [0, .056, 0, 1]], { T: .025, bev: .004, map: (a, b, t) => [b, t, .066 + a] }, brs);
+    for (const sd of [1, -1]) { F.plate([[.085, -.0115, 0, 1], [.06, -.0105], [.02, -.009], [.003, -.0115], [-.012, -.009], [-.06, -.0078], [-.075, -.0102], [-.09, -.0076], [-.13, -.0068], [-.146, -.009], [-.156, 0, 0, 1], [-.146, .009], [-.13, .0068], [-.09, .0076], [-.075, .0102], [-.06, .0078], [-.012, .009], [.003, .0115], [.02, .009], [.06, .0105], [.085, .0115, 0, 1]], { T: .0105, bev: .003, map: (a, b, t) => [sd * .049 + t, b, a] }, brs);
+      F.lathe([[0, -.176], [.006, -.175], [.0095, -.17], [.0098, -.164], [.0068, -.158], [.0055, -.152], [0, -.152]], brs, 0, 16, 1, sd * .049, 0); }
+    for (const z of [-.04, .02]) { rot(F.lathe([[0, -.044], [.0078, -.044], [.0086, -.04], [.0074, -.034], [.0112, -.023], [.0118, -.016], [.0094, -.008], [.008, 0], [.0094, .008], [.0118, .016], [.0112, .023], [.0074, .034], [.0086, .04], [.0078, .044], [0, .044]], stlD, 0, 18), 0, X, 0, 0, 0, z);
+      for (const sd of [1, -1]) F.rivet(V(sd * .0545, 0, z), V(sd, 0, 0), .0042, brs); }
+    ud.reach = 1.75; ud.base.position.z = .12; ud.tip.position.z = .45;
+  } else if (kind === 'sai') { // sai: octagonal monouchi with a rounded point, forged moto hub, octagonal yoku tines, cord-wound tsuka, tsukagashira knob
+    F.prism([[.0108, .058], [.0105, .2], [.0094, .38], [.0078, .46], [.0042, .492], [.0012, .503], [0, .505]], 8, polS, 0, Math.PI / 8);
+    F.lathe([[.0105, .043], [.0145, .046], [.0175, .052], [.0182, .06], [.0165, .068], [.0118, .074], [0, .075]], polS, 0, 20, .72);
+    for (const sd of [1, -1]) F.taper([V(0, sd * .008, .06), V(0, sd * .03, .061), V(0, sd * .05, .068), V(0, sd * .062, .086), V(0, sd * .067, .12), V(0, sd * .066, .16), V(0, sd * .062, .188), V(0, sd * .059, .199)], u => .0074 * (1 - .8 * Math.pow(u, 1.8)), polS, 8, 32, true);
+    F.lathe([[0, -.072], [.0118, -.072], [.0122, .042], [0, .042]], stlD, 0, 16);
+    F.coil(-.068, .039, .0122, .0021, cord(0x2a1e14));
+    F.band(.0425, .0128, .006, polS, 1, .0022);
+    F.lathe([[0, -.104], [.006, -.103], [.0135, -.099], [.0185, -.092], [.0196, -.085], [.0172, -.078], [.0128, -.074], [.0128, -.07], [0, -.07]], polS, 0, 22);
+    ud.reach = 1.8; ud.base.position.z = .12; ud.tip.position.z = .5;
+  } else if (kind === 'kama') { // kama: sickle blade let through the head of an oak handle, iron collar and pin, flared butt
+    F.lathe([[0, -.142], [.0175, -.142], [.0215, -.136], [.0228, -.12], [.0215, -.095], [.0205, 0], [.021, .15], [.0222, .25], [.0218, .29], [.018, .3], [.008, .303], [0, .303]], woodG, 0, 24, .9);
+    for (const z of [-.112, -.104]) F.band(z, .022, .003, cord(0x2a1c10), .9, .0009);
+    F.band(.268, .022, .034, iron, .9, .0026); for (const sd of [1, -1]) F.rivet(V(sd * .0222, 0, .256), V(sd, 0, 0), .0036, iron);
+    const bk = [[.02, .006]], ed = [[-.012, .006], [-.011, -.02]]; for (let i = 1; i <= 9; i++) { const t = i / 10; bk.push([.02 + .07 * Math.sin(t * 2.4), -.3 * t]); } bk.push([.062, -.3], [.042, -.32]);
+    for (let i = 1; i <= 10; i++) { const t = i / 10 * .97; ed.push([-.012 + .05 * Math.sin(t * 2.2) + (i === 10 ? .006 : 0), -.27 * t - (i === 10 ? .016 : 0)]); } ed.push([.042, -.32]);
+    const kmS = [[0, .62], [.04, 1], [.4, .8], [.62, .56], [.82, .28], [.95, .07], [1, 0]];
+    F.outlineBlade(bk.map(p => [p[0] + .28, p[1]]), ed.map(p => [p[0] + .28, p[1]]), { sec: s => { const r = 1 - smooth(.06, .1, s); return kmS.map(([u, v], i) => [u, i >= kmS.length - 2 ? v + (.4 - v) * r : v]); }, th: s => .0098 - .0058 * s - .0025 * smooth(.85, 1, s), edge: 1, N: 70 }, blade);
+    ud.reach = 1.85; ud.base.position.z = .2; ud.tip.position.set(0, -.25, .32);
+  } else if (kind === 'zaghnal') { // zaghnal: crow's-beak blade with a ridged back on a faceted socket, hammer poll, riveted langets, leather-wound haft
+    F.lathe([[0, -.222], [.021, -.222], [.0225, .3], [.0248, .52], [.024, .6], [0, .6]], woodG, 0, 24, .9);
+    F.strips(-.2, .06, .0228, leatherMat(0x3a2414), { w: .014, sx: .9 });
+    F.lathe([[0, -.252], [.008, -.251], [.017, -.245], [.0235, -.232], [.0238, -.215], [.0226, -.21]], iron, 0, 22, .9);
+    for (const sd of [1, -1]) { F.plate([[.355, 0, 0, 1], [.375, -.0062], [.515, -.0085], [.53, 0, 0, 1], [.515, .0085], [.375, .0062]], { T: .0034, bev: .0015, map: (a, b, t) => [sd * .0236 + t, b, a] }, iron);
+      for (const z of [.39, .47]) F.rivet(V(sd * .0253, 0, z), V(sd, 0, 0), .0034, polS); }
+    F.prism([[.026, .505], [.0315, .515], [.0325, .585], [.0285, .598], [.02, .604], [0, .605]], 8, stl, 0, Math.PI / 8, .85);
+    F.lathe([[.019, .603], [.012, .614], [.0085, .628], [.0105, .638], [.006, .648], [0, .652]], stl, 0, 16);
+    const zs = s => .58 + .07 * s - .1 * s * s;
+    F.blade({ len: .34, spine: s => [-.018 - .322 * s, zs(s)], w: s => (.055 + .1 * s - .14 * s * s) * (s < .8 ? 1 : Math.sqrt(Math.max(0, 1 - ((s - .8) / .2) ** 2))), th: s => .0165 - .0085 * s - .006 * smooth(.8, 1, s), sec: [[0, .58], [.03, .95], [.34, 1], [.6, .68], [.84, .3], [.95, .08], [1, 0]], edge: 1, N: 44 }, blade);
+    rot(F.prism([[.0155, 0], [.0175, .008], [.0158, .03], [.019, .036], [.019, .051], [.0168, .054], [0, .055]], 8, stl, 0, Math.PI / 8), -X, 0, 0, 0, .016, .56);
+    ud.reach = 2.1; ud.base.position.z = .35; ud.tip.position.set(0, -.32, .56);
+  } else if (kind === 'masakari') { // masakari: broad flaring axe on a long faceted eye with toothed back, wedge-thick cheeks, iron-banded oval haft
+    F.lathe([[0, -.6], [.03, -.6], [.032, -.58], [.031, .3], [.034, .95], [.033, 1.0], [0, 1.0]], woodG, 0, 26, .85);
+    ishizuki(-.6, .031, iron, .85);
+    for (const z of [-.55, .1, .6]) { F.band(z, .033, .036, iron, .85, .003); for (const sd of [1, -1]) F.rivet(V(sd * .0306, 0, z), V(sd, 0, 0), .0042, polS); }
+    F.strips(-.5, -.1, .0322, leatherMat(0x2e1c10), { w: .02, sx: .85 });
+    F.prism([[.036, .7], [.0445, .708], [.0475, .73], [.0475, .91], [.0445, .932], [.036, .94]], 8, iron, 0, Math.PI / 8, .8);
+    F.lathe([[.033, .94], [.0355, .946], [.0355, .988], [.03, .997], [0, 1.002]], iron, 0, 24, .85);
+    const mS = Array.from({ length: 15 }, (_, i) => { const u = i / 14; return [u, .3 + .7 * Math.pow(1 - Math.pow(Math.abs(2 * u - 1), 2.2), .6)]; });
+    F.blade({ len: .35, spine: s => [-.03 - .35 * s, .82], center: true, w: s => .2 + .244 * (1 - Math.pow(1 - s, 1.6)), th: s => s < .86 ? .036 - .022 * Math.pow(s / .86, .8) : .014 * Math.pow(1 - (s - .86) / .14, .9) + .0012, sec: mS, sag: (s, u) => .025 * Math.pow(s, 4) * Math.pow(Math.abs(2 * u - 1), 3), N: 44, wob: .015 }, blade);
+    for (let i = 0; i < 3; i++) rot(F.prism([[.014, 0], [.0125, .012], [.0045, .044], [.0012, .05], [0, .051]], 4, iron, 0, Math.PI / 4), -X, 0, 0, 0, .034, .74 + i * .08);
+    ud.reach = 2.65; ud.base.position.z = .6; ud.tip.position.set(0, -.4, .85);
+  } else if (kind === 'daitsuchi') { // great mallet: bulged keyaki barrel with iron hoops, dished striking plates, haft through the head with a wedge
+    F.lathe([[0, -.55], [.028, -.55], [.031, -.53], [.03, .4], [.033, .85], [.032, 1.104], [.029, 1.11], [0, 1.112]], woodG, 0, 26, .9);
+    F.strips(-.5, -.1, .0312, leatherMat(0x2e1c10), { w: .02, sx: .9 });
+    F.band(-.535, .03, .03, iron, .9, .0026);
+    const barrel = woodGrainMat(0x5a3a22), rB = y => .118 - .4 * y * y;
+    rot(F.lathe([[0, -.17], [.1, -.17], [.108, -.158], [.114, -.12], [.117, -.06], [.118, 0], [.117, .06], [.114, .12], [.108, .158], [.1, .17], [0, .17]], barrel, 0, 40), -X, 0, 0, 0, 0, .98);
+    for (const y of [-.148, .148]) { rot(F.band(0, rB(y) - .001, .018, iron, 1, .003), -X, 0, 0, 0, y, .98); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, r = rB(y) + .003; F.rivet(V(Math.cos(a) * r, y, .98 + Math.sin(a) * r), V(Math.cos(a), 0, Math.sin(a)), .0032, polS); } }
+    for (const sd of [1, -1]) { rot(F.lathe([[0, 0], [.095, 0], [.0985, .004], [.094, .01], [.06, .0135], [0, .0145]], iron, 0, 36), sd > 0 ? -X : X, 0, 0, 0, sd * .169, .98);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; F.rivet(V(Math.cos(a) * .078, sd * .181, .98 + Math.sin(a) * .078), V(0, sd, 0), .0042, polS); } }
+    F.band(.862, .032, .02, iron, .9, .003);
+    F.add(F.cache(() => BOX(.0045, .05, .012)), F.mat('wedgeW', () => M(0x3a2414, { roughness: .8 })), 0, 0, 1.108);
+    ud.reach = 2.5; ud.blunt = true; ud.base.position.z = .6; ud.tip.position.set(0, .17, .98);
+  } else if (kind === 'tetsubo') { // tetsubo: crisp octagonal oak club swelling to the head, iron hoops, rows of square iron studs, iron cap, wound grip with hand ring
+    const prof = [[.027, -.4], [.028, -.1], [.029, .1], [.033, .3], [.048, .45], [.058, .6], [.064, .8], [.066, .95], [.065, 1.035]], rAt = z => { for (let i = 0; i < prof.length - 1; i++) if (z <= prof[i + 1][1]) { const f = (z - prof[i][1]) / (prof[i + 1][1] - prof[i][1]); return prof[i][0] + (prof[i + 1][0] - prof[i][0]) * f; } return prof[prof.length - 1][0]; };
+    F.prism(prof.map(p => [p[0], p[1]]), 8, woodGrainMat(0x4e4238));
+    F.strips(-.38, -.02, .0305, leatherMat(0x2a1a10), { w: .016 });
+    F.band(0, .031, .016, iron, 1, .0035);
+    F.prism([[0, -.432], [.02, -.43], [.0288, -.42], [.0305, -.402], [.0305, -.372], [.0285, -.366]], 8, iron);
+    for (const z of [.43, 1.0]) F.prism([[rAt(z - .014), z - .014], [rAt(z - .012) + .0035, z - .012], [rAt(z + .012) + .0035, z + .012], [rAt(z + .014), z + .014]], 8, iron);
+    F.prism([[.0655, 1.03], [.069, 1.034], [.069, 1.062], [.055, 1.1], [.025, 1.13], [0, 1.14]], 8, iron);
+    for (let f = 0; f < 8; f++) for (let r = 0; r < 6; r++) { const z = .5 + (r + (f % 2) * .5) * .08, a = (f + .5) / 8 * TAU, ap = rAt(z), n3 = V(Math.cos(a), Math.sin(a), 0);
+      const s = F.prism([[.0118, 0], [.011, .005], [.0042, .017], [.0019, .0195], [0, .0197]], 4, stl, 0, Math.PI / 4); s.position.copy(n3.clone().multiplyScalar(ap - .0008)).setZ(z); s.quaternion.setFromUnitVectors(V(0, 0, 1), n3); }
+    ud.reach = 2.45; ud.blunt = true; ud.base.position.z = .5; ud.tip.position.z = 1.1;
+  } else if (kind === 'bisento') { // bisento: broad deep-bellied blade with grooved back and spur, habaki, cord-bound neck under an iron collar, lacquered oval shaft
+    F.lathe([[0, -.6], [.024, -.6], [.025, -.55], [.026, .5], [.026, 1.0], [.025, 1.205], [0, 1.205]], lacquerMat(0x2a1a12, .45), 0, 26, .85);
+    ishizuki(-.6, .025, iron, .85, true);
+    for (const z of [-.56, .3]) F.band(z, .026, .03, brs, .85, .0028);
+    F.coil(1.06, 1.198, .0252, .0019, F.mat('urushiCord', () => M(0x141210, { roughness: .4 })), .85);
+    F.lathe([[.025, 1.198], [.0305, 1.203], [.0305, 1.214], [.028, 1.219], [.0285, 1.3], [.0335, 1.305], [.0335, 1.318], [.028, 1.322], [0, 1.323]], stlD, 0, 26, .85);
+    const bz = 1.316, yb = s => .05 + .045 * s - 2.15 * Math.max(0, s - .84) ** 2;
+    const G = F.blade({ len: .66, z0: bz, spine: s => [yb(s), .66 * s], w: s => (.08 + .2442 * s - .2209 * s * s) * (s < .8 ? 1 : Math.sqrt(Math.max(0, 1 - ((s - .8) / .2) ** 2))), th: s => s < .85 ? .0165 - .0075 * s / .85 : .009 * (1 - .82 * (s - .85) / .15), sec: F.SEC.saberC, edge: 1, N: 64, fuller: [{ s0: .05, s1: .74, u0: .09, u1: .41, d: .5, r1: .06 }] }, blade);
+    F.habaki(G.ring0, bz + .042, .042, .003, brs, .55);
+    F.plate([[.235, .058, 0, 1], [.27, .094], [.292, .126, 0, 1], [.306, .121], [.33, .092], [.36, .062, 0, 1]], { T: .0105, bev: .003, z0: bz }, blade);
+    ud.reach = 2.95; ud.base.position.z = 1.2; ud.tip.position.set(0, .05, 1.96);
+  } else if (kind === 'jumonji') { // jumonji-yari: flat cross of ryo-shinogi blades, side blades sweeping forward, brass tachiuchi sleeve on a lacquered shaft
+    F.lathe([[0, -.6], [.023, -.6], [.025, .4], [.024, 1.0], [.023, 1.226], [0, 1.226]], lacquerMat(0x2a1410, .42), 0, 26, .88);
+    ishizuki(-.6, .023, iron, .88, true); F.band(-.56, .0235, .03, brs, .88, .0026);
+    tachiuchi(1.222, 1.352, .0235, brs, .88);
+    F.lathe([[.0175, 1.35], [.0165, 1.358], [.0125, 1.372], [.0145, 1.382], [0, 1.384]], iron, 0, 18, .7);
+    const D = F.SEC.diamond, G = F.blade({ len: .36, z0: 1.38, center: true, w: s => (s < .74 ? .046 - .008 * s / .74 : .038 * Math.sqrt(Math.max(0, 1 - ((s - .74) / .26) ** 2))), th: s => s < .74 ? .0165 - .004 * s / .74 : .0125 * (1 - .85 * (s - .74) / .26), sec: D, N: 34 }, blade);
+    F.habaki(G.ring0, 1.405, .026, .0024, brs, .6);
+    for (const sd of [1, -1]) F.blade({ len: .21, spine: s => [sd * (.004 + .19 * s), 1.426 + .022 * s + .045 * s * s], center: true, w: s => s < .72 ? .034 - .01 * s / .72 : .024 * Math.sqrt(Math.max(0, 1 - ((s - .72) / .28) ** 2)), th: s => .013 - .011 * Math.pow(s, 1.5), sec: D, N: 26 }, blade);
+    ud.reach = 2.95; ud.thrust = true; ud.base.position.z = 1.2; ud.tip.position.z = 1.74;
+  } else if (kind === 'kamayari') { // kama-yari: sasaho leaf head with one forward-curving sickle blade in the same plane, socket sleeve and pin
+    F.lathe([[0, -.55], [.023, -.55], [.025, .4], [.024, 1.0], [.023, 1.226], [0, 1.226]], woodG, 0, 26, .88);
+    ishizuki(-.55, .023, iron, .88, true);
+    tachiuchi(1.222, 1.345, .0235, stl, .88); for (const sd of [1, -1]) F.rivet(V(sd * .0237, 0, 1.3), V(sd, 0, 0), .0036, brs);
+    F.lathe([[.0175, 1.343], [.0165, 1.35], [.0125, 1.358], [.0145, 1.366], [0, 1.368]], iron, 0, 18, .7);
+    const G = F.blade({ len: .34, z0: 1.36, center: true, w: s => .056 * Math.pow(Math.max(0, 1 - ((s - .35) / (s < .35 ? .55 : .65)) ** 2), .6), th: s => .0155 - .0135 * Math.pow(s, 1.6), sec: F.SEC.diamond, N: 36 }, blade);
+    F.habaki(G.ring0, 1.385, .026, .0024, brs, .6);
+    const P0 = [.004, 1.392], P1 = [.17, 1.398], P2 = [.15, 1.53], bz = s => [(1 - s) ** 2 * P0[0] + 2 * s * (1 - s) * P1[0] + s * s * P2[0], (1 - s) ** 2 * P0[1] + 2 * s * (1 - s) * P1[1] + s * s * P2[1]];
+    F.blade({ len: .24, spine: bz, center: true, w: s => s < .7 ? .036 - .014 * s / .7 : .022 * Math.sqrt(Math.max(0, 1 - ((s - .7) / .3) ** 2)), th: s => .0125 - .0105 * Math.pow(s, 1.4), sec: F.SEC.diamond, N: 30 }, blade);
+    ud.reach = 2.9; ud.thrust = true; ud.base.position.z = 1.1; ud.tip.position.z = 1.7;
+  } else if (kind === 'dadao') { // pole dadao: heavy single-edged blade sweeping up to the point, fullered back with a spur, mouth-piece collar, moulded disc guard, red tassel
+    F.lathe([[0, -.62], [.025, -.62], [.027, .4], [.026, 1.0], [.025, 1.205], [0, 1.205]], lacquerMat(0x5a1410, .4), 0, 26, .88);
+    F.lathe([[0, -.765], [.006, -.76], [.016, -.74], [.026, -.7], [.03, -.66], [.03, -.63], [.0265, -.618]], brs, 0, 24, .88);
+    F.lathe([[.025, 1.2], [.03, 1.205], [.03, 1.215], [.0275, 1.22], [.03, 1.25], [.036, 1.272], [.04, 1.282], [.038, 1.29], [0, 1.29]], brs, 0, 26, .88);
+    F.lathe([[0, 1.284], [.05, 1.285], [.06, 1.288], [.0625, 1.292], [.0585, 1.296], [.04, 1.298], [0, 1.299]], brs, 0, 40, .86);
+    const bz = 1.296, G = F.blade({ len: .7, z0: bz, spine: s => [.035 + .02 * s, .7 * s], w: s => (.07 + .09 * s - .045 * s * s) * (s < .72 ? 1 : Math.sqrt(Math.max(0, 1 - ((s - .72) / .28) ** 2))), th: s => s < .72 ? .016 - .006 * s / .72 : .01 * (1 - .84 * (s - .72) / .28), sec: F.SEC.saberC, edge: 1, N: 66, fuller: [{ s0: .04, s1: .62, u0: .09, u1: .41, d: .5, r1: .06 }] }, blade);
+    F.habaki(G.ring0, bz + .036, .036, .0028, brs, .55);
+    F.plate([[.43, .046, 0, 1], [.47, .062], [.5, .086, 0, 1], [.515, .083], [.54, .066], [.565, .047, 0, 1]], { T: .0098, bev: .003, z0: bz }, blade);
+    F.coil(1.172, 1.198, .0255, .0021, cord(0x7a1210), .88);
+    F.tassel(1.18, .2, .026, .24, 72, hair(0xa01a14), 3);
+    ud.reach = 2.95; ud.base.position.z = 1.2; ud.tip.position.set(0, .03, 2.0);
+  } else if (kind === 'qiang') { // qiang: tapering waxwood shaft, leaf head with a raised midrib and hollowed flats on a ringed socket, full red horsehair tassel
+    F.lathe([[0, -.62], [.022, -.62], [.0225, -.4], [.022, .5], [.02, 1.1], [.018, 1.44], [0, 1.44]], woodGrainMat(0x7a5a34), 0, 24);
+    F.lathe([[0, -.645], [.012, -.643], [.02, -.636], [.0232, -.625], [.0232, -.6], [.0222, -.596]], iron, 0, 20);
+    F.lathe([[.0175, 1.418], [.0215, 1.423], [.0215, 1.433], [.019, 1.438], [.0172, 1.48], [.0202, 1.485], [.0202, 1.492], [.016, 1.497], [.012, 1.505], [.0092, 1.512], [0, 1.513]], brs, 0, 24);
+    F.blade({ len: .3, z0: 1.505, center: true, swapXY: true, w: s => .06 * Math.pow(Math.max(0, 1 - ((s - .3) / (s < .3 ? .5 : .7)) ** 2), .55), th: s => .0165 - .0145 * Math.pow(s, 1.5), sec: [[0, 0], [.06, .14], [.3, .5], [.44, .82], [.5, 1], [.56, .82], [.7, .5], [.94, .14], [1, 0]], N: 34 }, blade);
+    F.coil(1.424, 1.446, .0185, .0019, cord(0x7a1210));
+    F.tassel(1.44, .22, .02, .45, 110, hair(0xb01a14), 5);
+    ud.reach = 3.0; ud.thrust = true; ud.base.position.z = 1.2; ud.tip.position.z = 1.8;
+  }
+}
 function buildWeapon(kind, metal, wood, glowMat) {
   const g = new THREE.Group(), ud = g.userData;
   ud.kind = kind; ud.base = new THREE.Object3D(); ud.tip = new THREE.Object3D(); g.add(ud.base, ud.tip);
@@ -1251,7 +1644,8 @@ function buildWeapon(kind, metal, wood, glowMat) {
     const pommelPear = (z, r, mat) => { latheZ([[0, 0], [r * .5, -.004], [r, -r * .6], [r * .9, -r * 1.3], [r * .4, -r * 1.7], [r * .25, -r * 1.95], [0, -r * 2]], mat, z, 16); };
     // flat profile blade: shape x runs along the weapon (z), shape y across it (y), extruded thin with bevelled edges
     const prof = (pts, th, z0, mat = glowMat, bev = .005) => { const s = new THREE.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); const geo = new THREE.ExtrudeGeometry(s, { depth: th * .3, bevelEnabled: true, bevelThickness: th * .35, bevelSize: bev, bevelSegments: 1, curveSegments: 6 }); geo.translate(0, 0, -th * .15); geo.rotateY(-X); return part(geo, mat, g, 0, 0, z0); };
-    if (kind === 'sword') { // gladius: leaf blade with central ridge, bone guard & grip, bronze-capped pommel
+    if (WF_KINDS.includes(kind)) forgeWeapon(kind, g, glowMat, wood);
+    else if (kind === 'sword') { // gladius: leaf blade with central ridge, bone guard & grip, bronze-capped pommel
       const bone = M(0xe8dcc0, { roughness: .55, flatShading: false });
       part(bladeGeo(.7, .08, .022, .14, { leaf: .14, taper: .7 }), glowMat, g, 0, 0, .16);
       edgeLine(.2, .74, .036, .022); fuller(.2, .62, .008, .022);
@@ -1375,113 +1769,6 @@ function buildWeapon(kind, metal, wood, glowMat) {
       const bg = new THREE.ExtrudeGeometry(sh, { depth: .004, bevelEnabled: true, bevelThickness: .007, bevelSize: .006, bevelSegments: 1 }); bg.translate(0, 0, -.002); bg.rotateX(Math.PI / 2);
       part(bg, glowMat, g, 0, 0, 1.55); part(BOX(.012, .014, .5), blk, g, -.03, 0, 1.82);
       ud.reach = 2.95; ud.base.position.z = 1.2; ud.tip.position.set(0, 0, 2.4);
-    } else if (kind === 'nodachi') { // field katana: very long curved blade, long wrapped tsuka, broad round tsuba
-      const wrapM = M(0x16161c);
-      const kb = curvedBladeGeo(1.42, .066, .02, .14); kb.rotateZ(X); part(kb, glowMat, g, 0, 0, .3);
-      const hm = curvedBladeGeo(1.36, .01, .022, .14); hm.rotateZ(X); part(hm, M(0xf4f8ff, { emissive: 0x9aa8b8 }), g, 0, -.013, .31);
-      latheZ([[0, 0], [.026, 0], [.03, .25], [.026, .5], [0, .5]], M(0xe8e0d0), -.22, 10);
-      for (let i = 0; i < 9; i++) for (const sd of [-1, 1]) { const d = part(BOX(.054, .012, .02), wrapM, g, 0, 0, -.2 + i * .053); d.rotation.set(0, sd * .7, Math.PI / 4); }
-      const ts = part(CYL(.095, .095, .016, 24), stlD, g, 0, 0, .285); ts.rotation.x = X; part(new THREE.TorusGeometry(.095, .006, 5, 24), brs, g, 0, 0, .285);
-      part(BOX(.03, .07, .05), brs, g, 0, 0, .315); latheZ([[.032, 0], [.032, .03], [0, .03]], stlD, -.25, 12);
-      ud.reach = 2.75; ud.base.position.z = .4; ud.tip.position.set(0, .1, 1.7);
-    } else if (kind === 'nagamaki') { // long-hilted blade: wrapped hilt as long as the blade, small tsuba, broad curved blade
-      const wrapM = M(0x1c1c22);
-      latheZ([[0, 0], [.026, 0], [.028, .4], [.026, .8], [0, .8]], M(0x3a1a12), -.4, 10);
-      for (let i = 0; i < 14; i++) for (const sd of [-1, 1]) { const d = part(BOX(.054, .012, .02), wrapM, g, 0, 0, -.37 + i * .054); d.rotation.set(0, sd * .7, Math.PI / 4); }
-      latheZ([[.034, 0], [.034, .04], [0, .04]], brs, -.44, 12);
-      const ts = part(CYL(.07, .07, .014, 20), stlD, g, 0, 0, .41); ts.rotation.x = X; part(BOX(.03, .07, .05), brs, g, 0, 0, .44);
-      const nb = curvedBladeGeo(.86, .075, .02, .13); nb.rotateZ(X); part(nb, glowMat, g, 0, 0, .44);
-      ud.reach = 2.6; ud.base.position.z = .5; ud.tip.position.set(0, .09, 1.3);
-    } else if (kind === 'wakizashi' || kind === 'ninjato') { // short companion sword / straight blade with a square guard
-      const wrapM = M(kind === 'ninjato' ? 0x0c0c0e : 0x16161c), wz = kind === 'wakizashi';
-      if (wz) { const kb = curvedBladeGeo(.62, .055, .018, .06); kb.rotateZ(X); part(kb, glowMat, g, 0, 0, .13); }
-      else { part(bladeGeo(.6, .05, .016, .08, { taper: .85 }), glowMat, g, 0, 0, .13); fuller(.16, .55, .008, .016); }
-      latheZ([[0, 0], [.023, 0], [.026, .12], [.023, .24], [0, .24]], wz ? M(0xe8e0d0) : M(0x1a1a1a), -.12, 10);
-      for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { const d = part(BOX(.048, .011, .018), wrapM, g, 0, 0, -.1 + i * .052); d.rotation.set(0, sd * .7, Math.PI / 4); }
-      if (wz) { const ts = part(CYL(.065, .065, .012, 20), stlD, g, 0, 0, .12); ts.rotation.x = X; part(new THREE.TorusGeometry(.065, .004, 5, 20), brs, g, 0, 0, .12); }
-      else part(BOX(.13, .13, .012), stlD, g, 0, 0, .12);
-      latheZ([[.028, 0], [.028, .025], [0, .025]], stlD, -.14, 10);
-      ud.reach = 1.95; ud.base.position.z = .18; ud.tip.position.set(0, wz ? .04 : 0, .74);
-    } else if (kind === 'tulwar') { // indian tulwar: curved blade, short quillons with langets, bulbous grip, disc pommel
-      const tb = curvedBladeGeo(.82, .058, .016, .14); tb.rotateZ(X); part(tb, glowMat, g, 0, 0, .1);
-      latheZ([[0, 0], [.018, 0], [.025, .06], [.018, .12], [0, .12]], stlD, -.06, 12);
-      quillon(.07, .009, .075, brs); for (const sd of [-1, 1]) part(BOX(.01, .014, .05), brs, g, 0, sd * .016, .1);
-      const dp = part(CYL(.042, .042, .008, 18), brs, g, 0, 0, -.075); dp.rotation.x = X; part(new THREE.SphereGeometry(.012, 8, 6), brs, g, 0, 0, -.088);
-      ud.reach = 2.1; ud.base.position.z = .15; ud.tip.position.set(0, .12, .92);
-    } else if (kind === 'kukri') { // gurkha kukri: blade bent forward and widening toward the tip, horn hilt
-      prof([[0, .018], [.12, .03], [.26, .0], [.38, -.05], [.44, -.09], [.42, -.13], [.34, -.12], [.22, -.075], [.12, -.045], [.06, -.03], [.04, -.012], [0, -.018]], .016, .1);
-      latheZ([[0, 0], [.022, 0], [.026, .04], [.02, .07], [.025, .11], [0, .11]], M(0x2a1e16, { roughness: .5 }), -.03, 10);
-      part(BOX(.03, .05, .02), brs, g, 0, 0, .09); latheZ([[.026, 0], [.026, .012], [0, .012]], brs, -.045, 10);
-      ud.reach = 1.85; ud.base.position.z = .15; ud.tip.position.set(0, -.1, .52);
-    } else if (kind === 'katar') { // indian push dagger: broad triangular blade between two side bars, twin cross grips
-      part(bladeGeo(.36, .075, .022, .14, { taper: .55 }), glowMat, g, 0, 0, .09); fuller(.12, .36, .01, .022);
-      for (const sd of [-1, 1]) { part(BOX(.012, .022, .24), brs, g, sd * .048, 0, -.02); part(new THREE.SphereGeometry(.012, 6, 5), brs, g, sd * .048, 0, -.14); }
-      for (const z of [-.03, .03]) { const b = part(CYL(.011, .011, .1, 8), stlD, g, 0, 0, z); b.rotation.z = X; latheZ([[.016, 0], [.016, .012], [0, .012]], brs, z - .006, 8).scale.set(.6, .6, 1); }
-      part(BOX(.11, .03, .022), brs, g, 0, 0, .085);
-      ud.reach = 1.75; ud.base.position.z = .12; ud.tip.position.z = .45;
-    } else if (kind === 'sai') { // okinawan sai: long round prong, two forward tines, cord-wrapped grip
-      latheZ([[0, 0], [.011, 0], [.009, .32], [.006, .4], [0, .44]], stl, .07, 8);
-      for (const sd of [-1, 1]) part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0, 0, .07), new V3(0, sd * .05, .07), new V3(0, sd * .068, .12), new V3(0, sd * .062, .19)]), 12, .007, 6, false), stl, g);
-      latheZ([[0, 0], [.014, 0], [.016, .07], [.014, .14], [0, .14]], gripM, -.07, 8); helix(-.06, .06, .016, 9, M(0x1a1410), .003);
-      latheZ([[0, 0], [.02, .005], [.016, .02], [0, .025]], stl, -.095, 10);
-      ud.reach = 1.8; ud.base.position.z = .12; ud.tip.position.z = .5;
-    } else if (kind === 'kama') { // farmer's sickle: short wooden handle with a hooked blade set at a right angle
-      latheZ([[0, 0], [.02, 0], [.022, .3], [.02, .44], [0, .44]], wood, -.14, 10);
-      latheZ([[.024, 0], [.024, .03], [0, .03]], stl, .26, 10);
-      { const pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10; pts.push([.02 + .07 * Math.sin(a * 2.4), -a * .3]); } for (let i = 10; i >= 0; i--) { const a = i / 10; pts.push([-.012 + .05 * Math.sin(a * 2.2), -a * .27]); } prof(pts, .01, .28); }
-      ud.reach = 1.85; ud.base.position.z = .2; ud.tip.position.set(0, -.25, .32);
-    } else if (kind === 'zaghnal') { // persian zaghnal: long knife-shaped beak on a war hammer haft, small hammer back
-      latheZ([[0, 0], [.022, 0], [.022, .5], [.026, .8], [0, .8]], wood, -.22, 10); helix(-.2, .06, .025, 7, gripM, .005);
-      part(BOX(.05, .06, .1), stl, g, 0, 0, .55); for (const sd of [-1, 1]) part(BOX(.008, .014, .18), stl, g, sd * .027, 0, .44);
-      prof([[-.03, -.02], [.03, -.02], [.05, -.12], [.03, -.26], [-.01, -.34], [-.015, -.24], [-.025, -.12]], .014, .55);
-      { const hb = part(CYL(.024, .03, .06, 8), stl, g, 0, .06, .55); }
-      ud.reach = 2.1; ud.base.position.z = .35; ud.tip.position.set(0, -.32, .56);
-    } else if (kind === 'masakari') { // japanese great axe: broad flaring blade, toothed back lugs, long bound haft
-      latheZ([[0, 0], [.032, 0], [.03, .9], [.034, 1.6], [0, 1.6]], wood, -.6, 10);
-      for (const z of [-.55, .1, .6]) latheZ([[.038, 0], [.038, .04], [0, .04]], stlD, z, 10); helix(-.5, -.1, .035, 9, gripM, .006);
-      { const pts = [[-.1, -.04], [.1, -.04], [.17, -.18], [.22, -.34], [.2, -.4], [.08, -.37], [0, -.36], [-.08, -.37], [-.2, -.4], [-.22, -.34], [-.17, -.18]]; prof(pts, .02, .82, glowMat, .008); }
-      part(BOX(.08, .1, .24), stlD, g, 0, -.01, .82); for (let i = 0; i < 3; i++) { const t = part(new THREE.ConeGeometry(.025, .09, 5), stlD, g, 0, .08, .74 + i * .08); }
-      ud.reach = 2.65; ud.base.position.z = .6; ud.tip.position.set(0, -.4, .85);
-    } else if (kind === 'daitsuchi') { // great wooden mallet: iron-banded barrel head on a long haft
-      latheZ([[0, 0], [.03, 0], [.028, .9], [.032, 1.5], [0, 1.5]], wood, -.55, 10); helix(-.5, -.1, .033, 9, gripM, .006);
-      const bh = part(CYL(.115, .115, .34, 18), M(0x5a3a22, { roughness: .8 }), g, 0, 0, .98);
-      for (const y of [-.16, -.1, .1, .16]) { const b = part(new THREE.TorusGeometry(.117, .01, 5, 22), stlD, g, 0, y, .98); b.rotation.x = X; }
-      for (const y of [-.171, .171]) { const c = part(CYL(.09, .09, .008, 16), stlD, g, 0, y, .98); }
-      ud.reach = 2.5; ud.blunt = true; ud.base.position.z = .6; ud.tip.position.set(0, .17, .98);
-    } else if (kind === 'tetsubo') { // iron-shod war club: octagonal staff thickening to a head studded with iron spikes
-      latheZ([[0, 0], [.026, 0], [.03, .5], [.055, .8], [.066, 1.35], [.05, 1.48], [0, 1.5]], M(0x4e4238, { roughness: .6 }), -.4, 8);
-      helix(-.38, .0, .03, 8, gripM, .006); latheZ([[.03, 0], [.03, .04], [0, .04]], stlD, -.42, 8);
-      for (let r = 0; r < 6; r++) for (let i = 0; i < 8; i++) { const a = (i + (r % 2) * .5) / 8 * TAU, z = .5 + r * .1, rr = .045 + Math.min(1, r / 3) * .02, c = part(new THREE.ConeGeometry(.014, .045, 5), stl, g, Math.cos(a) * rr, Math.sin(a) * rr, z); c.rotation.z = a - X; }
-      ud.reach = 2.45; ud.blunt = true; ud.base.position.z = .5; ud.tip.position.z = 1.1;
-    } else if (kind === 'bisento') { // broad-bladed polearm: heavy wide curved blade with a back notch on a long shaft
-      latheZ([[0, 0], [.024, 0], [.026, 1.0], [.025, 1.95], [0, 1.95]], M(0x2a1a12, { roughness: .5 }), -.65, 10);
-      for (const z of [-.6, .3]) latheZ([[.03, 0], [.03, .04], [0, .04]], brs, z, 10);
-      latheZ([[.036, 0], [.036, .08], [0, .08]], stlD, 1.24, 12);
-      prof([[0, -.03], [.4, -.07], [.56, -.04], [.66, .04], [.6, .09], [.36, .08], [.3, .12], [.26, .08], [0, .05]], .02, 1.32, glowMat, .006);
-      ud.reach = 2.95; ud.base.position.z = 1.2; ud.tip.position.set(0, .05, 1.96);
-    } else if (kind === 'jumonji') { // cross-bladed spear: straight head with two side blades curving forward
-      latheZ([[0, 0], [.023, 0], [.025, 1.0], [.023, 1.95], [0, 1.95]], M(0x2a1410, { roughness: .45 }), -.6, 10);
-      for (const z of [-.58, 1.28]) latheZ([[.03, 0], [.03, .05], [0, .05]], brs, z, 10);
-      part(bladeGeo(.36, .05, .02, .1, { taper: .75 }), glowMat, g, 0, 0, 1.38); latheZ([[.026, 0], [.018, .06], [0, .06]], stl, 1.33, 10);
-      for (const sd of [-1, 1]) { const b = part(bladeGeo(.2, .036, .015, .07, { taper: .7 }), glowMat, g, 0, 0, 1.4); b.rotation.x = -sd * (X - .4); }
-      ud.reach = 2.95; ud.thrust = true; ud.base.position.z = 1.2; ud.tip.position.z = 1.74;
-    } else if (kind === 'kamayari') { // sickle spear: leaf head with a single hooked side blade
-      latheZ([[0, 0], [.023, 0], [.025, 1.0], [.023, 1.9], [0, 1.9]], wood, -.55, 10);
-      part(bladeGeo(.34, .055, .02, .12, { leaf: .14, taper: .7 }), glowMat, g, 0, 0, 1.36); latheZ([[.026, 0], [.018, .06], [0, .06]], stl, 1.3, 10);
-      prof([[-.02, 0], [.02, 0], [.06, .08], [.14, .15], [.2, .14], [.1, .1], [.04, .04]], .012, 1.34);
-      ud.reach = 2.9; ud.thrust = true; ud.base.position.z = 1.1; ud.tip.position.z = 1.7;
-    } else if (kind === 'dadao') { // chinese pole saber: heavy single-edged blade with a notched spine and red tassel
-      latheZ([[0, 0], [.025, 0], [.027, 1.0], [.026, 1.9], [0, 1.9]], M(0x5a1410, { roughness: .5 }), -.62, 10);
-      latheZ([[0, 0], [.034, .02], [.03, .1], [0, .12]], brs, -.74, 10); latheZ([[.036, 0], [.036, .07], [0, .07]], brs, 1.22, 12);
-      const ts = part(CYL(.06, .06, .014, 16), brs, g, 0, 0, 1.29); ts.rotation.x = X;
-      prof([[0, -.035], [.5, -.06], [.64, -.03], [.7, .05], [.56, .055], [.5, .08], [.44, .055], [0, .035]], .02, 1.3, glowMat, .006);
-      const hr = M(0xa01a14, { roughness: 1 }); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; const t = part(new THREE.ConeGeometry(.012, .18, 4), hr, g, Math.cos(a) * .026, Math.sin(a) * .026, 1.14); t.rotation.set(-X + Math.cos(a) * .12, 0, 0); }
-      ud.reach = 2.95; ud.base.position.z = 1.2; ud.tip.position.set(0, .03, 2.0);
-    } else if (kind === 'qiang') { // chinese spear: whippy shaft, leaf head and a thick red horsehair tassel
-      latheZ([[0, 0], [.02, 0], [.022, 1.0], [.018, 2.05], [0, 2.05]], M(0x7a5a34), -.62, 10);
-      part(bladeGeo(.3, .06, .018, .12, { leaf: .2, taper: .6 }), glowMat, g, 0, 0, 1.5); latheZ([[.022, 0], [.016, .08], [0, .08]], brs, 1.43, 10);
-      const hr = M(0xb01a14, { roughness: 1 }); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; const t = part(new THREE.ConeGeometry(.016, .2, 4), hr, g, Math.cos(a) * .024, Math.sin(a) * .024, 1.32); t.rotation.set(-X + Math.cos(a) * .25, Math.sin(a) * .25, 0); }
-      ud.reach = 3.0; ud.thrust = true; ud.base.position.z = 1.2; ud.tip.position.z = 1.8;
     } else if (kind === 'suantou') { // garlic-head mace: long iron handle with a ribbed bulb head and spike
       latheZ([[0, 0], [.018, 0], [.016, .55], [.022, .62], [0, .62]], stlD, -.12, 10); grip(-.15, .08, .024);
       latheZ([[0, 0], [.035, .01], [.062, .07], [.058, .13], [.03, .17], [.012, .19], [0, .2]], stl, .49, 14);
@@ -10016,7 +10303,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-window.__arena = { setHelmHQ: v => { HELM_HQ = v; }, romanHelmet, ROMAN_H, classStance, wClass, SWING_SET, buildCatalogHelmet, buildGeneralHelmet, bowPose, bowRig, makeArrowMesh, knockPose, kickHit, startWindup, beastWound, makeBeast, makeElephant, inStrike, playerStrikeCheck, cutOff, sever, cutCap, bandageMarks, addMark, bandWrap, faceAtlas, initRag, animateRagHuman, walkPose, applyPose, basePose, CURVE, applyCurve, applyMap, setMap: k => { MAP = k; applyMap(); }, HORSEMEN, makeMounted, CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
+window.__arena = { setHelmHQ: v => { HELM_HQ = v; }, forgeWeapon, weaponForge, WF_KINDS, M, romanHelmet, ROMAN_H, classStance, wClass, SWING_SET, buildCatalogHelmet, buildGeneralHelmet, bowPose, bowRig, makeArrowMesh, knockPose, kickHit, startWindup, beastWound, makeBeast, makeElephant, inStrike, playerStrikeCheck, cutOff, sever, cutCap, bandageMarks, addMark, bandWrap, faceAtlas, initRag, animateRagHuman, walkPose, applyPose, basePose, CURVE, applyCurve, applyMap, setMap: k => { MAP = k; applyMap(); }, HORSEMEN, makeMounted, CAPTAINS, openGate, GATE_OBJ, amputate, helmetOff, execTarget, scratchMark, strikePoint, sever, injure, setFaceFrame, GENERALS, buildShield, PROPS, disarm, FX, steelMat, bladeSteel, itemObject, thumbRenderer, ARMORY, makeHumanoid, Bank, King, renderer, itemThumb, buildWeapon, buildShield, VM, SND, playSample, epicStep, Music, AUD: A, initAudio, hit, scene, Post, Q, applyQuality, CLASSES, ARCH, buildPlayerModel, G, player, sun, todCur, setTod, startGame, input, spawnAlly, createUnit, crowdThrow, openIntermission,
   jumpToWave(n) { G.wave = n - 1; for (const u of G.units) if (u.team === 'enemy') { u.alive = false; u.removed = true; scene.remove(u.model.root); u.tag && u.tag.remove(); } G.units = G.units.filter(u => !u.removed); startWave(); } };
 })();
 </script>
