@@ -2161,7 +2161,7 @@ function helmCutter() {
   };
 }
 let HELM_HQ = true;
-const HX_MAP = { hk8: 'hx1', hk11: 'hx2', hk2: 'hx3', hk17: 'hx4' };
+const HX_MAP = { hk8: 'hx1', hk11: 'hx2', hk2: 'hx3', hk17: 'hx4', hk18: 'hx5', hk3: 'hx6', hk4: 'hx7', hk19: 'hx8' };
 function buildCatalogHelmet(H, head) {
   H = HX_MAP[H] || H;
   const hg = new THREE.Group(), V2 = THREE.Vector2;
@@ -2271,7 +2271,7 @@ function buildCatalogHelmet(H, head) {
     const grid = off => { const pos = [], uv = [], rows = []; for (let r = 0; r <= nr; r++) { const row = []; for (let c = 0; c <= nc; c++) { const t = t0 + (t1 - t0) * c / nc, b = bot(t), y = b + (top(t) - b) * r / nr, p = loftSurf(L, t, y, off + dsp(t, y)).p; row.push(p); pos.push(p.x, p.y, p.z); uv.push(3 * c / nc, 0); } rows.push(row); }
       const idx = []; for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) { const a = r * (nc + 1) + c, b2 = a + 1, dd = a + nc + 1, e = dd + 1; idx.push(a, b2, dd, b2, e, dd); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return { g, rows }; };
-    const Lg = grow(L, d), O = grid(d), I = grid(d - th); if (HQ) hammer(O.g, .0008); const mo = P(O.g, mat), mi = P(I.g, innerM); CUT.reg(Lg, mo, t0, t1); CUT.reg(Lg, mi, t0, t1); Lg.meshes = [mo, mi]; Lg.th = th;
+    const Lg = grow(L, d), O = grid(d), I = grid(d - th); if (HQ) hammer(O.g, .0008); const mo = P(O.g, mat), mi = P(I.g, innerM); CUT.reg(Lg, mo, t0, t1); CUT.reg(Lg, mi, t0, t1); Lg.meshes = [mo, mi]; Lg.th = th; if (o.disp) Lg.disp = (t, y) => (L.disp ? L.disp(t, y) : 0) + dsp(t, y);
     const col = (rows, c) => rows.map(r => r[c]), edges = [[O.rows[0], I.rows[0]], [O.rows[nr], I.rows[nr]], [col(O.rows, 0), col(I.rows, 0)], [col(O.rows, nc), col(I.rows, nc)]];
     for (const [A, B] of edges) { strip(A, B, mat); if (HQ || o.border) { const mids = A.map((a, i) => a.clone().lerp(B[i], .5)); P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mids), mids.length * 2, th * .62 + .0007, 6, false), o.edgeM || mat); } }
     if (o.border) { const k = 24, ts = Array.from({ length: k }, (_, i) => t0 + (t1 - t0) * (i + .5) / k), e = o.inset || .007; bead(L, ts.map(t => [t, bot(t) + e]), o.br || .0028, trimM, d + .0008); bead(L, ts.map(t => [t, top(t) - e]), o.br || .0028, trimM, d + .0008); }
@@ -2280,6 +2280,11 @@ function buildCatalogHelmet(H, head) {
   const fang = (L, a, b, w0, w1, bulge, n = 10, hook = 0) => { const C = u => [a[0] + (b[0] - a[0]) * u + bulge * Math.sin(Math.PI * u) + hook * u * u * u, a[1] + (b[1] - a[1]) * u], left = [], right = [];
     for (let i = 0; i <= n; i++) { const u = i / n, p = C(u), q = C(Math.min(1, u + .01)), pp = C(Math.max(0, u - .01)), ax = Math.max(.05, loftAt(L, p[1]).ax), dx = (q[0] - pp[0]) * ax, dy = q[1] - pp[1], l = Math.hypot(dx, dy) || 1, w = w0 + (w1 - w0) * u, nx = -dy / l * w, ny = dx / l * w; left.push([p[0] + nx / ax, p[1] + ny]); right.push([p[0] - nx / ax, p[1] - ny]); }
     return left.concat(right.reverse()); };
+  const rectP = (L, t, y, w, h, ang = 0) => { const ax = axAt(L, y), c = Math.cos(ang), sn = Math.sin(ang); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const x = i * w / 2, yy = j * h / 2; return [t + (x * c - yy * sn) / ax, y + x * sn + yy * c]; }); };
+  // gothic cross: needle-thin upright, broad flaring swallow-tailed arms
+  const crossP = (L, tc, yc, k = 1) => { const ax = axAt(L, yc);
+    return [[-.004, .032], [.004, .032], [.0065, .008], [.052, .019], [.042, 0], [.052, -.019], [.0065, -.008], [.005, -.04], [0, -.05], [-.005, -.04], [-.0065, -.008], [-.052, -.019], [-.042, 0], [-.052, .019], [-.0065, .008]].map(([x, y]) => [tc + x * k / ax, yc + y * k]); };
+  const knot = (L, tc, yc, sz, mat, r = .0013) => { const ax = axAt(L, yc); for (const ph of [0, Math.PI]) bead(L, Array.from({ length: 49 }, (_, i) => { const u = ph + i / 48 * Math.PI * 1.02, x = (Math.sin(u) + 2 * Math.sin(2 * u)) * sz / 3, y = (Math.cos(u) - 2 * Math.cos(2 * u)) * sz / 3; return [tc + x / ax, yc + y]; }), r, mat, .0005); };
   const octo = (L, t, y, r) => { const ax = Math.max(.05, loftAt(L, y).ax); return Array.from({ length: 10 }, (_, k) => [t + Math.cos(k / 10 * TAU) * r / ax, y + Math.sin(k / 10 * TAU) * r]); };
   // chain mail: dark backing loft + thousands of instanced riveted rings laid over it
   const mailLinks = (L0, t0 = -Math.PI, t1 = Math.PI, o = {}) => {
@@ -2348,9 +2353,9 @@ function buildCatalogHelmet(H, head) {
       const cen = FG.map(g => Array.from({ length: 12 }, (_, i) => { const u = i / 11; return [g.a[0] + (g.b[0] - g.a[0]) * u + g.sd * .035 * Math.sin(Math.PI * u) - g.sd * .05 * u * u * u, g.a[1] + (g.b[1] - g.a[1]) * u]; }));
       const groove = (t, y) => { const ax = axAt(F, y); let dm = 1; for (const c of cen) for (const [ct, cy] of c) { const dx = (t - ct) * ax, dy = y - cy, d2 = dx * dx + dy * dy; if (d2 < dm) dm = d2; } return -.009 * Math.exp(-dm / (.013 * .013)); };
       const Pn = shapedPlate(F, -1.05, 1.05, pBot, t => bBot(t) + .004, .014, gm, { border: true, inset: .006, br: .0034, th: .006, nc: HQ ? 150 : 20, nr: HQ ? 50 : 4, disp: HQ ? groove : undefined });
-      FG.forEach(g => opening(Pn, fang(Pn, g.a, g.b, .0105 - g.k * .0006, .0022, g.sd * .035, 12, -g.sd * .05), .0014, gm, { depth: .045, frame: false, off: HQ ? -.006 : 0 }));
+      FG.forEach(g => opening(Pn, fang(Pn, g.a, g.b, .0105 - g.k * .0006, .0022, g.sd * .035, 12, -g.sd * .05), .0014, gm, { depth: .045, frame: false }));
       const K = shapedPlate(F, -.05, .05, t => eBot(t) + .004, t => bBot(t) + .01, .014, gm, { border: true, br: .0022, nc: 24, nr: HQ ? 30 : 3, disp: t => .016 * tent(t, .05) });
-      bead(K, Array.from({ length: 16 }, (_, i) => { const y = -.18 + i * (bBot(0) + .004 + .18) / 15; return [0, y]; }), .0035, trimM, .03);
+      bead(K, Array.from({ length: 16 }, (_, i) => { const y = -.18 + i * (bBot(0) + .004 + .18) / 15; return [0, y]; }), .0035, trimM, .003);
       for (const sd of [-1, 1]) { const top = t => Math.max(eBot(t) + .03, .065 + .12 * Math.abs(t) / 1.55), bt = t => eBot(t) + .003;
         const ch = shapedPlate(F, sd > 0 ? .05 : -1.55, sd > 0 ? 1.55 : -.05, bt, top, .006, gm, { border: true, nr: HQ ? 16 : 3, disp: (t, y) => .013 * tent((y - bt(t)) / (top(t) - bt(t)) - .5, .5) });
         rv(ch, sd * .35, .02, .006); rv(ch, sd * .8, .09, .006); rv(ch, sd * 1.25, .15, .006); bolt(sk, sd * 1.62, .25, .015); hinge(sk, sd * 2.55, .15, .03); }
@@ -2360,8 +2365,8 @@ function buildCatalogHelmet(H, head) {
     case 'hx3': { // massive crowned bucket: waisted body flaring to a wide open crown, bladed bow front with folded facets, sunken visor band under a brow bulge, swept vented cheek plates, spikes, thick mail collar
       const L3 = [loftLv(-.095, .232, .262, .236, 2.4, .07), loftLv(-.04, .218, .248, .226, 2.3, .075), loftLv(.06, .212, .244, .222, 2.3, .085), loftLv(.18, .222, .258, .23, 2.3, .1), loftLv(.32, .242, .279, .244, 2.4, .1), loftLv(.44, .262, .296, .258, 2.5, .09), loftLv(.5, .284, .316, .276, 2.6, .085), loftLv(.535, .296, .326, .286, 2.6, .085)];
       L3.disp = (t, y) => { const a = axAt(L3, y), m = Math.abs(t) * a, kl = tent(t * a, .045); let d = .02 * kl + .008 * tent(m - .15, .028) * sstep(-.09, -.05, y) * (1 - sstep(.44, .49, y));
-        const rec = sstep(.19, .212, y) * (1 - sstep(.285, .305, y)) * (1 - sstep(.15, .19, m)) * (1 - tent(t * a, .055)); d -= .024 * rec;
-        d += .013 * Math.exp(-Math.pow((y - .32) / .017, 2)) * (1 - sstep(.15, .2, m)) * (1 - .6 * kl); return d; };
+        const rec = sstep(.19, .212, y) * (1 - sstep(.285, .305, y)) * (1 - sstep(.1, .26, m)) * (1 - tent(t * a, .055)); d -= .024 * rec;
+        d += .013 * Math.exp(-Math.pow((y - .32) / .017, 2)) * (1 - sstep(.1, .27, m)) * (1 - .6 * kl); return d; };
       const L = forge(L3, gm, -Math.PI, Math.PI, { th: .014, topLip: true, seg: HQ ? 160 : 48, rows: HQ ? 70 : 14 });
       const li = loftAt(L, .47); forge([loftLv(.47, li.ax - .014, li.bf - .014, li.bb - .014, 2.5, li.prow), loftLv(.49, (li.ax - .014) * .5, (li.bf - .014) * .5, (li.bb - .014) * .5, 2.5, li.prow * .5), loftLv(.495, 0, 0, 0, 2.5)], gmD, -Math.PI, Math.PI, { th: .004, rollBot: false });
       beadH(L, .533, -Math.PI, Math.PI, .011, trimM, 96); beadH(L, .5, -Math.PI, Math.PI, .006, trimM, 96); beadH(L, -.092, -Math.PI, Math.PI, .009, trimM, 96); rvRow(L, .517, -Math.PI, Math.PI, 32, .0055);
@@ -2370,7 +2375,7 @@ function buildCatalogHelmet(H, head) {
         opening(L, [[sd * .07, .222], [sd * .58, .262], [sd * .58, .284], [sd * .07, .248]], .004, trimM, { depth: .035, fw: .008 });
         const top = t => .16 + .16 * Math.pow(Math.abs(t) / 1.45, 1.2), bt = () => -.085;
         const C = shapedPlate(L, sd > 0 ? .055 : -1.45, sd > 0 ? 1.45 : -.055, bt, top, .01, gm, { border: true, nr: HQ ? 18 : 3, disp: (t, y) => .008 * Math.sin(Math.PI * Math.min(1, Math.max(0, (y + .085) / (top(t) + .085)))) });
-        for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - j; i++) { const t = sd * (.17 + i * .085 + j * .042), y = .115 - j * .033 + i * .006; opening(C, octo(C, t, y, .0085), .0018, trimM, { depth: .03, frame: false, off: .008 * Math.sin(Math.PI * Math.min(1, Math.max(0, (y + .085) / (top(t) + .085)))) }); }
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - j; i++) { const t = sd * (.17 + i * .085 + j * .042), y = .115 - j * .033 + i * .006; opening(C, octo(C, t, y, .0085), .0018, trimM, { depth: .03, frame: false }); }
         shapedPlate(L, sd > 0 ? .055 : -1.0, sd > 0 ? 1.0 : -.055, t => top(t) + .005, t => top(t) + .042, .007, gmD, { border: true, br: .0022 });
         spike(L, sd * 1.57, .38, .075, .014); for (const e of [-1, 1]) rv(L, sd * 1.57 + e * .12, .38, .006); rv(L, sd * 1.57, .42, .006); rv(L, sd * 1.57, .34, .006);
       }
@@ -2393,13 +2398,13 @@ function buildCatalogHelmet(H, head) {
       cutEdge(F, eBot, true, -1.5, 1.5); cutEdge(F, eTop, false, -1.5, 1.5);
       const N = shapedPlate(F, -.075, .075, t => eBot(t) + .004, () => .31, .006, gm, { border: true, br: .0024, nc: 24, nr: HQ ? 36 : 3, disp: t => .01 * tent(t, .075) }); rv(N, 0, .29, .006);
       for (const sd of [-1, 1]) {
-        const tA = sd > 0 ? .06 : -1.38, tB = sd > 0 ? 1.38 : -.06, bb = t => .25 + .105 * Math.abs(t) / 1.38;
-        const Bw = shapedPlate(F, tA, tB, bb, t => bb(t) + .058 - .018 * Math.abs(t) / 1.38, .02, gm, { border: true, inset: .009, th: .006, nr: HQ ? 14 : 3, disp: (t, y) => .01 * Math.pow(1 - (y - bb(t)) / (.058 - .018 * Math.abs(t) / 1.38), 2) });
-        rv(Bw, sd * .5, bb(.5) + .03, .0055); rv(Bw, sd * 1.0, bb(1) + .026, .0055);
+        const tA = sd > 0 ? .06 : -1.38, tB = sd > 0 ? 1.38 : -.06, bb = t => .272 + .1 * Math.abs(t) / 1.38;
+        const Bw = shapedPlate(F, tA, tB, bb, t => bb(t) + .05 - .014 * Math.abs(t) / 1.38, .016, gm, { border: true, inset: .009, th: .006, nr: HQ ? 14 : 3, disp: (t, y) => .007 * Math.pow(1 - (y - bb(t)) / (.05 - .014 * Math.abs(t) / 1.38), 2) });
+        rv(Bw, sd * .5, bb(.5) + .026, .0055); rv(Bw, sd * 1.0, bb(1) + .023, .0055);
         opening(F, [[sd * .085, .228], [sd * .26, .245], [sd * .5, .272], [sd * .64, .284], [sd * .57, .25], [sd * .32, .216], [sd * .12, .212]], .0045, trimM, { depth: .035, fw: .008 });
         const top = t => Math.max(eBot(t) + .03, .155), bt = t => eBot(t) + .003;
         const ch = shapedPlate(F, sd > 0 ? .08 : -1.42, sd > 0 ? 1.42 : -.08, bt, top, .007, gm, { border: true, nr: HQ ? 16 : 3, disp: (t, y) => .01 * tent((y - bt(t)) / (top(t) - bt(t)) - .5, .5) });
-        for (const tc of [.22, .44]) for (let k = 0; k < 3; k++) { const y = .13 - k * .038, t = sd * tc, ax = .2, ro = .01 * tent((y - bt(t)) / (top(t) - bt(t)) - .5, .5); for (const e of [-1, 1]) opening(ch, bandOf(ch, [t - sd * .022 / ax, y + e * .01], [t + sd * .006 / ax, y], .0036), .0011, gm, { depth: .012, frame: false, off: ro }); }
+        for (const tc of [.22, .44]) for (let k = 0; k < 3; k++) { const y = .13 - k * .038, t = sd * tc, ax = .2; for (const e of [-1, 1]) opening(ch, bandOf(ch, [t - sd * .022 / ax, y + e * .01], [t + sd * .006 / ax, y], .0036), .0011, gm, { depth: .012, frame: false }); }
         rvCol(ch, sd * 1.3, .04, .14, 3, .005);
         const tp = shapedPlate(sk, sd > 0 ? 1.15 : -1.75, sd > 0 ? 1.75 : -1.15, () => .26, () => .42, .008, gmD, { border: true, disp: (t, y) => .006 * Math.sin(Math.PI * (y - .26) / .16) });
         // socketed boss the horn grows out of
@@ -2411,6 +2416,88 @@ function buildCatalogHelmet(H, head) {
         hornHQ([p0.clone().addScaledVector(tg, .01), P1, new V3(sd * .31, .425, .01), new V3(sd * .4, .425, -.012), new V3(sd * .46, .35, -.01), new V3(sd * .475, .23, .01), new V3(sd * .445, .1, .04), new V3(sd * .385, .0, .07), new V3(sd * .33, -.05, .09)], .06, .011, hornMat(0x2c241c), 9, [.1]);
       }
       mailLinks([loftLv(-.23, .25, .27, .27), loftLv(-.17, .225, .245, .245), loftLv(-.1, .198, .215, .215), loftLv(-.035, .172, .19, .19)], 1.25, TAU - 1.25, { s: .0072 });
+      break;
+    }
+    case 'hx5': { // ornate black full-face helm: tall domed shell with riveted crest band running into a flared nasal, T-shaped sight band, long central slot between two engraved cheek plates, sharp pointed chin
+      const bk = steelMat(0x1b1c20, .36, 1.05), bkT = steelMat(0x4a4e56, .18, 1.15), band = (x, w) => 1 - sstep(w - .004, w + .001, Math.abs(x));
+      const eBot = t => -.18 + .2 * Math.pow(Math.min(1, Math.abs(t) / 1.5), 1.15);
+      const LV = [loftLv(-.19, .15, .2, .2, 2.5, .075), loftLv(-.1, .18, .216, .212, 2.5, .06), loftLv(.02, .2, .229, .22, 2.4, .05), loftLv(.15, .21, .237, .226, 2.3, .035), loftLv(.28, .212, .236, .226, 2.2, .02), ...ROUND(.34, .54, .212, .234, .226, { peak: .06 })];
+      LV.disp = (t, y) => { const a = axAt(LV, y), x = t * a, m = Math.abs(x), xb = (Math.PI - Math.abs(t)) * a, xs = (Math.abs(t) - Math.PI / 2) * a;
+        let d = .006 * band(x, .022) * sstep(.33, .35, y) + .005 * band(xb, .02) + .0045 * band(xs, .016) * sstep(-.03, .01, y);
+        d -= .012 * sstep(.185, .2, y) * (1 - sstep(.262, .278, y)) * (1 - sstep(.15, .21, m));
+        d += .011 * Math.exp(-Math.pow((y - .292) / .014, 2)) * (1 - sstep(.15, .22, m)); return d; };
+      const L = forge(LV, bk, -Math.PI, Math.PI, { th: .008, rollBot: false, seg: HQ ? 160 : 48, rows: HQ ? 72 : 14 });
+      cutEdge(L, eBot, true);
+      rvCol(L, 0, .37, .5, 6, .0055); rvCol(L, Math.PI, .02, .48, 9, .005); for (const sd of [-1, 1]) rvCol(L, sd * Math.PI / 2, .02, .45, 9, .005);
+      for (const sd of [-1, 1]) opening(L, [[sd * .06, .203], [sd * .58, .203], [sd * .72, .214], [sd * .77, .236], [sd * .68, .258], [sd * .06, .262]], .004, bkT, { depth: .032, fw: .007 });
+      const slot = [[-.055, .125], [.055, .125], [.055, -.2], [-.055, -.2]]; CUT.polyOn(L.meshes, slot); if (HQ) for (const sd of [-1, 1]) { strip(Array.from({ length: 14 }, (_, i) => loftSurf(L, sd * .055, eBot(0) + .003 + i * (.125 - eBot(0)) / 13, .0005).p), Array.from({ length: 14 }, (_, i) => loftSurf(L, sd * .055, eBot(0) + .003 + i * (.125 - eBot(0)) / 13, -.03).p), innerM); }
+      const N = shapedPlate(L, -.068, .068, () => .15, () => .345, .006, bk, { border: true, br: .0024, nc: 16, nr: 24, disp: t => .007 * tent(t, .068) }); rvCol(N, 0, .19, .32, 4, .0045);
+      const Nt = shapedPlate(L, -.16, .16, t => .085 + .065 * Math.abs(t) / .16, () => .158, .008, bk, { border: true, br: .0024, nc: 28, nr: 12, disp: (t, y) => .006 * tent(t, .16) }); rv(Nt, 0, .125, .0055);
+      for (const sd of [-1, 1]) { const top = t => .19 - .03 * Math.abs(t) / 1.5, bt = t => eBot(t) + .003, rel = (t, y) => Math.min(1, Math.max(0, (y - bt(t)) / (top(t) - bt(t))));
+        const C = shapedPlate(L, sd > 0 ? .06 : -1.52, sd > 0 ? 1.52 : -.06, bt, top, .008, bk, { border: true, inset: .008, nr: HQ ? 18 : 3, disp: (t, y) => .008 * Math.sin(Math.PI * rel(t, y)) + .004 * tent(Math.abs(t) - .1, .05) });
+        for (let i = 0; i < 9; i++) { const t = sd * (.13 + i * .16); rv(C, t, top(t) - .016, .0034); } for (let i = 0; i < 8; i++) { const y = .16 - i * .036; if (y > eBot(.11) + .01) rv(C, sd * .11, y, .0034); }
+        if (HQ) { knot(C, sd * .5, .095, .03, bkT); knot(C, sd * .98, .07, .024, bkT); bead(C, Array.from({ length: 30 }, (_, i) => [sd * (.18 + i * .042), .145 - .03 * Math.sin(i * .7) - i * .002]), .0012, bkT, .0005); }
+        bolt(L, sd * 1.75, .23, .013); }
+      for (let k = 0; k < 2; k++) forge([loftLv(-.06 - k * .06, .205 + k * .022, .2, .235 + k * .025), loftLv(.0 - k * .06, .2 + k * .018, .2, .228 + k * .02)], k ? gm : bk, 1.75, TAU - 1.75, { th: .005 });
+      break;
+    }
+    case 'hx6': { // spiked conical great helm: tall ogival skull with blade comb and finial, two-part keeled visor with sight slit, raked grids of rectangular breaths, folded flanks, layered bevor and flared gorget
+      const SK = [loftLv(.235, .2, .215, .215), ...ROUND(.29, .63, .203, .218, .218, { peak: 1.1 })];
+      SK.disp = (t, y) => { const a = axAt(SK, y), g = sstep(.3, .36, y); return g * (.017 * tent(t * a, .018) + .014 * tent((Math.PI - Math.abs(t)) * a, .018)) + .012 * Math.pow(Math.max(0, Math.cos(t)), .8) * (1 - sstep(.235, .3, y)); };
+      const sk = forge(SK, gm, -Math.PI, Math.PI, { th: .007, seg: HQ ? 180 : 48, rows: HQ ? 54 : 14 });
+      { const g2 = new THREE.ConeGeometry(.011, .075, HQ ? 14 : 6); g2.translate(0, .037, 0); P(g2, trimM, 0, .628, 0); P(new THREE.TorusGeometry(.014, .004, 8, 20).rotateX(Math.PI / 2), trimM, 0, .628, 0); }
+      const back = forge([loftLv(-.07, .19, .2, .222), loftLv(.1, .196, .205, .222), loftLv(.25, .2, .21, .217)], gm, 1.35, TAU - 1.35, { th: .006 });
+      const VL = [loftLv(.0, .17, .2, .2, 2.1, .06), loftLv(.08, .19, .222, .2, 2.1, .12), loftLv(.16, .205, .236, .2, 2.1, .155), loftLv(.21, .21, .238, .2, 2.1, .135), loftLv(.248, .212, .234, .2, 2.1, .1)];
+      VL.disp = (t, y) => { const a = axAt(VL, y), m = Math.abs(t) * a; return .011 * tent(t * a, .02) + .006 * tent(y - (.215 - .5 * Math.max(0, m - .03)), .014) * sstep(.02, .04, m) * (1 - sstep(.16, .2, m)); };
+      const V = forge(VL, gm, -1.5, 1.5, { th: .007, seg: HQ ? 140 : 40, rows: HQ ? 50 : 10 });
+      const UL = [loftLv(.268, .214, .238, .2, 2.1, .1), loftLv(.305, .214, .233, .2, 2.1, .065), loftLv(.35, .21, .226, .2, 2.1, .025)]; UL.disp = (t, y) => .01 * tent(t * axAt(UL, y), .02);
+      forge(UL, gm, -1.5, 1.5, { th: .007, seg: HQ ? 140 : 40, rows: HQ ? 14 : 4 });
+      for (const sd of [-1, 1]) { for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) { const t = sd * (.26 + i * .105 + j * .028), y = .198 - j * .031 - i * .009; opening(V, rectP(V, t, y, .017, .0075, sd * .3), .0014, trimM, { depth: .03, frame: false }); }
+        bolt(sk, sd * 1.48, .25, .016); rosette(sk, sd * 1.48, .25, .026, 8); rvCol(V, sd * 1.3, .03, .22, 4, .005); }
+      const B1L = [loftLv(-.11, .16, .19, .18, 2.2, .04), loftLv(-.04, .18, .209, .19, 2.2, .06), loftLv(.035, .192, .222, .198, 2.2, .07)]; B1L.disp = (t, y) => .01 * tent(t * axAt(B1L, y), .022);
+      const B1 = forge(B1L, gm, -1.95, 1.95, { th: .007, seg: HQ ? 140 : 40, rows: HQ ? 20 : 6 }); rvRow(B1, -.095, -1.6, 1.6, 9, .005);
+      for (let k = 0; k < 2; k++) { const Lk = forge([loftLv(-.2 - k * .05, .225 + k * .03, .25 + k * .03, .24 + k * .03, 2.1, .03), loftLv(-.12 - k * .05, .18 + k * .025, .205 + k * .025, .2 + k * .025, 2.1, .03)], k ? gmD : gm, -Math.PI, Math.PI, { th: .006 }); rvRow(Lk, -.185 - k * .05, -2.8, 2.8, 14, .0048); }
+      break;
+    }
+    case 'hx7': { // gothic executioner: wide angular upper body with horned crown corners and sunken lid, bladed keel to a pointed chin, riveted eye plates pierced with pattee crosses, sculpted cheek ribs with clustered round breaths, broad mail collar
+      const eBot = t => -.19 + .18 * Math.pow(Math.min(1, Math.abs(t) / 1.5), 1.1), topF = t => .43 + .04 * Math.pow(Math.abs(Math.sin(2 * t)), 6);
+      const LV = [loftLv(-.2, .11, .17, .18, 2.3, .1), loftLv(-.1, .155, .2, .198, 2.5, .1), loftLv(.04, .192, .228, .212, 2.7, .09), loftLv(.2, .212, .244, .222, 2.8, .08), loftLv(.32, .228, .256, .234, 3, .07), loftLv(.4, .246, .27, .248, 3.3, .06), loftLv(.47, .262, .284, .262, 3.5, .055)];
+      const rib = (m, y, c0, c1) => { if (m < c0 - .02 || m > c1 + .02) return 0; const u = (m - c0) / (c1 - c0), line = -.14 + .33 * Math.pow(Math.max(0, u), 1.25); return tent(y - line, .016) * sstep(c0 - .02, c0 + .01, m) * (1 - sstep(c1 - .01, c1 + .02, m)); };
+      LV.disp = (t, y) => { const a = axAt(LV, y), m = Math.abs(t) * a, kl = tent(t * a, .035); let d = .017 * kl + .014 * rib(m, y, .025, .16) + .011 * rib(m, y + .05, .05, .19) - .006 * sstep(-.1, -.02, y) * (1 - sstep(.15, .19, y)) * sstep(.02, .04, m) * (1 - sstep(.1, .14, m));
+        d -= .01 * sstep(.19, .205, y) * (1 - sstep(.3, .315, y)) * sstep(.01, .02, m) * (1 - sstep(.16, .18, m));
+        d += .006 * tent((Math.PI - Math.abs(t)) * a, .02); return d; };
+      const L = forge(LV, gm, -Math.PI, Math.PI, { th: .01, rollBot: false, seg: HQ ? 180 : 48, rows: HQ ? 80 : 14 });
+      cutEdge(L, eBot, true); cutEdge(L, topF, false);
+      const li = loftAt(L, .412); forge([loftLv(.412, li.ax - .012, li.bf - .012, li.bb - .012, li.n, li.prow), loftLv(.426, (li.ax - .012) * .55, (li.bf - .012) * .55, (li.bb - .012) * .55, li.n, li.prow * .5), loftLv(.432, 0, 0, 0, li.n)], gmD, -Math.PI, Math.PI, { th: .004, rollBot: false });
+      rvRow(L, .4, -Math.PI, Math.PI, 36, .0055); rvCol(L, Math.PI, -.0, .38, 8, .005);
+      for (const sd of [-1, 1]) {
+        const eTop = t => .3 + .012 * Math.sin(Math.PI * Math.min(1, Math.max(0, (Math.abs(t) - .085) / .6))), E = shapedPlate(L, sd > 0 ? .085 : -.68, sd > 0 ? .68 : -.085, t => .205 - .008 * Math.sin(Math.PI * Math.min(1, Math.max(0, (Math.abs(t) - .085) / .6))), eTop, .008, gm, { border: true, inset: .007, nr: 16, disp: (t, y) => .005 * Math.sin(Math.PI * Math.min(1, Math.max(0, (y - .2) / .11))) });
+        for (const [t, y] of [[.12, .217], [.12, .29], [.64, .215], [.64, .287]]) rv(E, sd * t, y, .0055);
+        opening(E, crossP(E, sd * .38, .252, 1.05), .0028, trimM, { depth: .035, frame: false });
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 4 - j; i++) { const t = sd * (.3 + i * .1 + j * .05), y = .1 - j * .034 + i * .012; opening(L, octo(L, t, y, .009), .002, trimM, { depth: .03, frame: false }); }
+        bolt(L, sd * 1.57, .28, .015);
+        for (const c of [.79, 2.35]) { const s2 = loftSurf(L, sd * c, topF(sd * c) - .004, 0), g2 = new THREE.ConeGeometry(.012, .05, HQ ? 12 : 6); g2.translate(0, .025, 0); const mm = P(g2, trimM, s2.p.x, s2.p.y, s2.p.z); mm.rotation.set(Math.cos(c) * .5, 0, -sd * Math.sin(c) * .5); }
+      }
+      mailLinks([loftLv(-.27, .37, .39, .35, 3.4), loftLv(-.19, .31, .33, .3, 3.2), loftLv(-.11, .245, .27, .245, 2.9), loftLv(-.03, .2, .222, .216, 2.6)], -Math.PI, Math.PI, { s: .0068 });
+      break;
+    }
+    case 'hx8': { // slotted visor helm: long fluted egg-shaped skull, round visor with ranks of grooved horizontal sights split by reinforcing bars, stepped heavy bevor, folded side plates
+      const SK = [loftLv(.2, .198, .215, .245), ...ROUND(.25, .56, .2, .218, .25, { peak: .18 })], fl = [0, .42, .84, 1.26, 1.68, 2.1, 2.52, 2.94];
+      SK.disp = (t, y) => { const a = axAt(SK, y), at = Math.abs(t); let d = 0; for (const f of fl) d += .0065 * tent((at - f) * a, .013); return d * sstep(.27, .33, y) + .01 * Math.pow(Math.max(0, Math.cos(t)), .8) * (1 - sstep(.2, .27, y)); };
+      const sk = forge(SK, gm, -Math.PI, Math.PI, { th: .007, seg: HQ ? 200 : 48, rows: HQ ? 50 : 14 });
+      forge([loftLv(-.08, .19, .2, .232), loftLv(.1, .196, .205, .238), loftLv(.22, .2, .21, .244)], gm, 1.4, TAU - 1.4, { th: .006 });
+      const rows = [.3, .268, .236, .204, .172], VL = [loftLv(.12, .2, .232, .2, 2.1, .04), loftLv(.2, .21, .244, .2, 2.1, .05), loftLv(.28, .213, .245, .2, 2.1, .04), loftLv(.34, .21, .234, .2, 2, .015)];
+      VL.disp = (t, y) => { const a = axAt(VL, y), x = Math.abs(t) * a; let d = .008 * (1 - sstep(.012, .017, x)) + .005 * tent(x - .108, .009);
+        for (const r of rows) d -= .0045 * (1 - sstep(.008, .012, Math.abs(y - r + .01 * Math.min(1, x / .18)))) * sstep(.016, .024, x) * (1 - sstep(.17, .19, x)) * (1 - tent(x - .108, .012)); return d; };
+      const V = forge(VL, gm, -1.55, 1.55, { th: .007, seg: HQ ? 160 : 40, rows: HQ ? 56 : 8 });
+      for (const sd of [-1, 1]) { for (const r of rows) for (const [x0, x1] of [[.026, .098], [.118, .168]]) { const ax = .212, ya = r - .01 * x0 / .18, yb = r - .01 * x1 / .18; opening(V, [[sd * x0 / ax, ya + .0032], [sd * x1 / ax, yb + .0032], [sd * x1 / ax, yb - .0032], [sd * x0 / ax, ya - .0032]], .0012, trimM, { depth: .03, frame: false }); }
+        bolt(sk, sd * 1.52, .27, .017); rosette(sk, sd * 1.52, .27, .028, 8); rvCol(V, sd * 1.38, .14, .32, 4, .005); }
+      const BL = [loftLv(-.13, .15, .18, .17, 2, .03), loftLv(-.04, .185, .216, .19, 2, .045), loftLv(.06, .2, .236, .2, 2, .05), loftLv(.135, .206, .24, .2, 2, .045)];
+      BL.disp = (t, y) => { const a = axAt(BL, y), sw = ((y + .13) / .052) % 1; return .009 * tent(t * a, .025) + .006 * sw * Math.max(0, Math.cos(t)); };
+      const B = forge(BL, gm, -1.95, 1.95, { th: .008, seg: HQ ? 160 : 40, rows: HQ ? 60 : 10 }); rvRow(B, -.105, -1.5, 1.5, 9, .005);
+      for (const sd of [-1, 1]) { const bt = () => -.09, top = t => .1 - .05 * (Math.abs(t) - 1.0) / .9;
+        const S = shapedPlate(B, sd > 0 ? 1.0 : -1.9, sd > 0 ? 1.9 : -1.0, bt, top, .005, gm, { border: true, nr: HQ ? 14 : 3, disp: (t, y) => .009 * tent((y + .09) / (top(t) + .09) - .5, .5) }); rv(S, sd * 1.15, .0, .005); rv(S, sd * 1.7, -.02, .005); }
+      for (let k = 0; k < 2; k++) { const Lk = forge([loftLv(-.19 - k * .045, .215 + k * .028, .235 + k * .028, .24 + k * .028, 2, .02), loftLv(-.115 - k * .045, .175 + k * .024, .195 + k * .024, .2 + k * .024, 2, .02)], k ? gmD : gm, -Math.PI, Math.PI, { th: .006 }); rvRow(Lk, -.178 - k * .045, -2.8, 2.8, 14, .0048); }
       break;
     }
     case 'hk1': { // pig-faced bascinet: tall ogival skull leaning back, wedge visor with double eye slit
