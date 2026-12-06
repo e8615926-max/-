@@ -3673,7 +3673,7 @@ function armorKit(HQ, S) {
   const perim = (L, y, t0, t1) => arcT(L, y, t0, t1, 64).len; K.perim = perim;
   const strip = (g, A, B, mat) => { const pos = [], idx = []; for (let i = 0; i < A.length; i++) pos.push(A[i].x, A[i].y, A[i].z, B[i].x, B[i].y, B[i].z); for (let i = 0; i < A.length - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.setIndex(idx); geo.computeVertexNormals(); return P(g, geo, mat); }; K.strip = strip;
-  const tubeThrough = (g, pts, r, mat, closed = false, rad = 6) => { if (closed) pts = pts.slice(0, -1); return P(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(8, pts.length * 2), r, rad, closed), mat); }; K.tubeThrough = tubeThrough;
+  const tubeThrough = (g, pts, r, mat, closed = false, rad = 6) => { if (closed) pts = pts.slice(0, -1); return P(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), Math.max(8, Math.round(pts.length * (HQ ? 2 : 1.2))), r, HQ ? rad : Math.min(rad, 4), closed), mat); }; K.tubeThrough = tubeThrough;
   // a ring of points around a loft at height y (on the loft surface, pushed out by off)
   const ringPts = (L, y, t0, t1, n, off = 0) => Array.from({ length: n + 1 }, (_, i) => loftSurf(L, t0 + (t1 - t0) * i / n, y, off).p); K.ringPts = ringPts;
   // plate thickness: inner skin of padded lining, metal lips on every open edge, optional lining rolled out past the lower edge
@@ -3688,7 +3688,7 @@ function armorKit(HQ, S) {
     if (o.peekTop) { const y = L[L.length - 1].y - .003, pts = ts.map(t => { const q = loftPt(loftAt(Li, y), t); q.y += o.peekTop; return q; }); tubeThrough(g, pts, o.peekR || .0042, o.lin || linM, full); }
     return Li; };
   // rolled (wire-turned) edge
-  K.roll = (g, L, y, t0, t1, r = .005, mat = S.steel, off = .0005) => { L = asc(L); const full = t1 - t0 >= TAU - .01, n = Math.max(16, Math.round(perim(L, y, t0, t1) / .012)); return tubeThrough(g, ringPts(L, y, t0, t1, n, off), r, mat, full, HQ ? 7 : 5); };
+  K.roll = (g, L, y, t0, t1, r = .005, mat = S.steel, off = .0005) => { L = asc(L); const full = t1 - t0 >= TAU - .01, n = Math.max(HQ ? 16 : 9, Math.round(perim(L, y, t0, t1) / (HQ ? .012 : .03))); return tubeThrough(g, ringPts(L, y, t0, t1, n, off), r, mat, full, HQ ? 7 : 4); };
   const domeG = r => AK_GEO['d' + r + HQ] || (AK_GEO['d' + r + HQ] = new THREE.SphereGeometry(r, HQ ? 10 : 5, HQ ? 5 : 3, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2)); K.domeG = domeG;
   const washG = r => AK_GEO['w' + r] || (AK_GEO['w' + r] = new THREE.CylinderGeometry(r * 1.5, r * 1.6, .0012, 12).rotateX(Math.PI / 2));
   K.rv = (g, L, t, y, r = .0055, mat = S.steel2, off = 0) => { const s = loftSurf(asc(L), t, y, off), q = s.p.clone().add(s.n), h = P(g, domeG(r), mat); h.position.copy(s.p); h.lookAt(q);
@@ -3830,7 +3830,7 @@ function dressArmor(m, type, o = {}) {
   const brass = steelMat(0xb08a4a, .32);
   const lv = (y, ax, bf, bb, n = 2, prow = 0, cz = 0) => loftLv(y, ax, bf, bb, n, prow, cz);
   const shell = (g, L, mat, t0, t1, seg = 28) => part(makeLoft(L, t0, t1, seg), mat, g);
-  const rim = (g, L, y, t0, t1, mat, r = .007) => { const pts = []; for (let i = 0; i <= 16; i++) pts.push(loftSurf(L, t0 + (t1 - t0) * i / 16, y, .002).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, r, 5, false), mat, g); };
+  const rim = (g, L, y, t0, t1, mat, r = .007) => { const nP = AQ ? 16 : 12, pts = []; for (let i = 0; i <= nP; i++) pts.push(loftSurf(L, t0 + (t1 - t0) * i / nP, y, .002).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), AQ ? 32 : 18, r, AQ ? 5 : 4, false), mat, g); };
   const rivets = (g, L, y, t0, t1, n, mat = steel2, r = .008) => { for (let i = 0; i < n; i++) { const s = loftSurf(L, t0 + (t1 - t0) * (n > 1 ? i / (n - 1) : .5), y, .002); part(new THREE.SphereGeometry(r, 5, 4), mat, g, s.p.x, s.p.y, s.p.z); } };
   const band = (g, y0, y1, a0, a1, bf0, bf1, bb0, bb1, mat, t0 = -Math.PI, t1 = Math.PI, prow = 0) => { const L = [lv(y0, a0, bf0, bb0, 2, prow), lv(y1, a1, bf1, bb1, 2, prow)]; shell(g, L, mat, t0, t1, 28); return L; };
   const tube = (g, y0, y1, r0, r1, mat, t0 = -Math.PI, t1 = Math.PI, fz = 0) => { const L = [lv(y0, r0, r0 + fz, r0), lv((y0 + y1) / 2, (r0 + r1) / 2 * 1.04, (r0 + r1) / 2 * 1.04 + fz, (r0 + r1) / 2 * 1.04), lv(y1, r1, r1 + fz, r1)]; shell(g, L, mat, t0, t1, 18); return L; };
@@ -3865,37 +3865,43 @@ function dressArmor(m, type, o = {}) {
   // ---- full outfits for the lighter armours: smooth limbs, sleeves, trousers, boots, skirts, pteruges ----
   const outfit = () => {
     const light = ['leather', 'scale', 'segmentata', 'chain', 'samurai'].includes(type); if (!light) return;
-    const sam = type === 'samurai', roman = type === 'scale' || type === 'segmentata';
+    const sam = type === 'samurai', roman = (type === 'scale' && ST !== 'chinese') || type === 'segmentata';
     const skin0 = m.skinMat || M(0xc8905f), skinM = skin0.clone(); skinM.skinning = false; skinM.flatShading = false; skinM.userData = { uid: 'skinS' + skin0.color.getHexString() };
     const cloth = (c) => { const k = 'cloth' + c; if (STEEL.mat[k]) return STEEL.mat[k]; const tx = genCanvas(128, 128, (x, w, h) => { const cc = new THREE.Color(c); x.fillStyle = '#' + cc.getHexString(); x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 2) { x.fillStyle = `rgba(0,0,0,${.04 + Math.random() * .05})`; x.fillRect(i, 0, 1, h); x.fillStyle = `rgba(255,255,255,${.02 + Math.random() * .03})`; x.fillRect(0, i, w, 1); } }, 'clothT' + c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(4, 4); const mm = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tx, roughness: .9, side: THREE.DoubleSide }); mm.userData.uid = k; return STEEL.mat[k] = mm; };
     const tunicC = o.tunic || (sam ? 0x1c1c26 : type === 'segmentata' ? 0x7a1c16 : type === 'scale' ? 0x6a2418 : type === 'leather' ? 0x4a3020 : 0x6a5a40);
     const tunic = cloth(tunicC), trim = cloth(sam ? 0x8a1a14 : 0xc8a050), trousers = cloth(sam ? 0x1c1c26 : type === 'chain' ? 0x3a3a3e : 0x3a2a1c);
     const bootM = leatherMat(0x3a2414), gloveM = leatherMat(0x4a3020);
     // smooth limbs instead of the blocky body underneath
-    for (const A of [m.R, m.L]) { if (A.upper) A.upper.visible = false; if (A.fore) A.fore.visible = false; if (A.cuff) A.cuff.visible = false; }
-    for (const Lg of [m.LL, m.RL]) { if (Lg.thigh) Lg.thigh.visible = false; if (Lg.shin) Lg.shin.visible = false; if (Lg.foot) Lg.foot.visible = false; }
+    const covered = type === 'chain' || sam || type === 'leather', bootTop = roman ? -.34 : type === 'leather' ? -.12 : -.24;
+    for (const [A, sd] of [[m.R, -1], [m.L, 1]]) { if (A.cuff) A.cuff.visible = false; if (!A.upper) continue;
+      thinLimb(A.upper, .06, -.3, type === 'chain' ? .86 : .9); thinLimb(A.upper, -.36, -.62, .8);
+      const slv = sam ? cloth(0x1c1c26) : tunic, fl = (y, th) => .004 * Math.sin(th * 7 + y * 40);
+      if (type === 'chain' && ST !== 'kazakh') { const mm = STEEL.mat.mailSlv || (() => { const b = mailMat(), t = b.map.clone(); t.needsUpdate = true; t.repeat.set(11, 18); const mt = b.clone(); mt.map = t; mt.bumpMap = t; mt.userData = { uid: 'mailSlv' }; return STEEL.mat.mailSlv = mt; })();
+        skinSleeve(A.upper, .056, ST === 'viking' ? -.36 : -.56, (y, th) => .012 + .004 * sm01((-.05 - y) / .1) + .003 * Math.sin(th * 4 + y * 22), mm, { hem: .004 }); }
+      if (sam) skinSleeve(A.upper, .055, -.6, (y, th) => .016 + .006 * sm01((-.1 - y) / .2) + fl(y, th), slv, { hem: .004 });
+      else if (type !== 'chain' && !o.quilt) skinSleeve(A.upper, .055, -.17, (y, th) => .011 + fl(y, th), slv, { hem: .007 }); }
+    for (const Lg of [m.LL, m.RL]) { if (Lg.foot) Lg.foot.visible = false; if (!Lg.thigh) continue; thinLimb(Lg.thigh, -.43 + bootTop + .02, -.9, .8);
+      if (covered && ST !== 'viking') { const baggy = sam ? .036 : type === 'leather' ? .012 : .01, fl = (y, th) => .004 * Math.sin(th * 5 + y * 30) * sm01((-.2 - y) / .2);
+        skinSleeve(Lg.thigh, type === 'chain' ? -.36 : .02, -.43 + bootTop - .03, sam ? (y, th) => .036 * (1 - .9 * sm01((-.36 - y) / .12)) + fl(y, th) * (1 - sm01((-.36 - y) / .08)) : (y, th) => baggy * (1 + .5 * sm01((-.5 - y) / .25)) + fl(y, th), sam ? cloth(0x1c1c26) : type === 'chain' ? cloth(0x3a3a3e) : trousers, { hem: .003 }); } }
     if (m.skirt) m.skirt.visible = false;
     for (const [A, sd] of [[m.R, -1], [m.L, 1]]) {
       bakeOn(A.sh, g => {
-        tube(g, .03, -.33, .068, .058, skinM);
-        if (type === 'chain') { const L = tube(g, .05, -.33, .086, .072, mailM); if (AQ) K.mail(g, L, -Math.PI, Math.PI, { s: .0135, y1: .03, brass: o.mailBrass }); else rim(g, L, -.325, -Math.PI, Math.PI, mailMat(), .01); }
-        else if (sam) { const L = tube(g, .05, -.33, .09, .078, tunic); for (let k = 0; k < 4; k++) { const s = loftSurf(L, sd > 0 ? Math.PI / 2 : -Math.PI / 2, -.05 - k * .065, .004); part(BOX(.045, .05, .012), steelMat(0x22222a, .3), g, s.p.x, s.p.y, s.p.z).lookAt(s.p.clone().add(s.n)); } }
-        else { const L = tube(g, .05, -.16, .092, .084, tunic); rim(g, L, -.155, -Math.PI, Math.PI, trim, .007); }
+        if (type === 'chain' && ST === 'kazakh') { }
+        else if (type === 'chain') { }
+        else if (sam) { const L = [lv(-.33, .095, .095, .095), lv(.05, .108, .108, .108)]; for (let k = 0; k < 4; k++) { const s = loftSurf(L, sd > 0 ? Math.PI / 2 : -Math.PI / 2, -.05 - k * .065, .004); part(BOX(.045, .05, .012), steelMat(0x22222a, .3), g, s.p.x, s.p.y, s.p.z).lookAt(s.p.clone().add(s.n)); } }
       });
       bakeOn(A.el, g => {
-        tube(g, .02, -.3, .058, .048, skinM);
-        if (type === 'chain') { if (A.handBox) A.handBox.material = gloveM; const LF = tube(g, .03, -.24, .07, .058, mailM); if (AQ) K.mail(g, LF, -Math.PI, Math.PI, { s: .0125, brass: o.mailBrass }); const G2 = tube(g, -.22, -.31, .06, .062, gloveM); rim(g, G2, -.225, -Math.PI, Math.PI, bootM, .008);
+        if (type === 'chain') { if (A.handBox) A.handBox.material = gloveM; const G2 = tube(g, -.22, -.31, .06, .062, gloveM); rim(g, G2, -.225, -Math.PI, Math.PI, bootM, .008);
           if (AQ) { K.thick(g, G2, -Math.PI, Math.PI, { th: .003, mat: gloveM, lin: K.padM, top: false }); K.strapOn(g, G2, Array.from({ length: 9 }, (_, i) => [sd * (Math.PI / 2 + .5) - sd * i / 8 * (TAU - .4), -.27]), .014, { bu: .55, mat: bootM, rivA: false }); for (const t of [sd * 1.3, sd * 1.9]) tube(g, -.235, -.3, .0615, .0635, gloveM, t - .04, t + .04); } }
+        else if (o.quilt) { }
         else if (AQ && type === 'leather') { const vm = o.quilt ? fabricMat(0xcbbd98) : leatherMat(0x5a3820), ti = -sd * Math.PI / 2; if (o.quilt) { const L = tube(g, -.06, -.28, .062, .054, vm); K.quilt(g, L, -Math.PI, Math.PI, -.28, -.06, { mat: vm, pitch: .022, puff: .006 }); K.roll(g, L, -.062, -Math.PI, Math.PI, .007, vm); K.roll(g, L, -.278, -Math.PI, Math.PI, .007, vm); }
           else { const L = tube(g, -.06, -.28, .066, .058, vm, ti + .22, ti + TAU - .22); K.thick(g, L, ti + .22, ti + TAU - .22, { th: .005, seg: 24, mat: vm, lin: o.ichca ? fabricMat(o.ichca) : K.padLin }); for (let k = 0; k < 3; k++) rim(g, L, -.08 - k * .085, ti + .26, ti + TAU - .26, bootM, .006); tube(g, -.07, -.27, .061, .054, bootM, ti - .3, ti + .3); K.lace(g, L, ti, -.085, -.255, 6, .028, o.ichca ? fabricMat(0xe8dcc0) : strapM, { off: .002, eyeM: brass }); } }
         else { const L = tube(g, -.06, -.28, .066, .058, sam ? steelMat(0x22222a, .3) : type === 'scale' ? steelMat(0xa8864e, .3) : o.quilt ? quiltMat() : leatherMat(0x5a3820)); for (let k = 0; k < 3; k++) rim(g, L, -.08 - k * .085, -Math.PI, Math.PI, sam ? steelMat(0xb8954e, .3) : bootM, .006); }
       });
     }
     for (const [Lg, sd] of [[m.LL, 1], [m.RL, -1]]) {
-      const covered = type === 'chain' || sam || type === 'leather';
-      bakeOn(Lg.hp, g => { const LH = tube(g, .02, -.44, .086, .07, covered ? (type === 'chain' ? mailM : trousers) : skinM); if (type === 'chain' && AQ) K.mail(g, LH, -Math.PI, Math.PI, { s: .0135, y0: -.43 }); });
+      if (type === 'chain' && ST !== 'viking') bakeOn(Lg.hp, g => { const LH = tube(g, .02, -.4, .12, .09, mailM); if (AQ) K.mail(g, LH, -Math.PI, Math.PI, { s: .0135, y0: -.39 }); else rim(g, LH, -.395, -Math.PI, Math.PI, mailMat(), .009); });
       bakeOn(Lg.kn, g => {
-        tube(g, .02, -.4, .07, .052, covered ? trousers : skinM);
         // boots / caligae with a shaped foot
         const B = [lv(-.48, .062, .17, .07, 2.4), lv(-.44, .066, .15, .072, 2.4), lv(-.38, .062, .075, .066), lv(roman ? -.34 : type === 'leather' ? -.12 : -.24, .062, .064, .062)];
         shell(g, B, sam ? cloth(0xe8e4da) : bootM, -Math.PI, Math.PI, 18); part(new THREE.CircleGeometry(1, 16).scale(.062, .16, 1).rotateX(Math.PI / 2), sam ? cloth(0xe8e4da) : bootM, g, 0, -.48, .05);
@@ -3906,7 +3912,7 @@ function dressArmor(m, type, o = {}) {
     }
     // skirt: tunic, mail hauberk or hakama, with a neat hem
     bakeOn(m.hips, g => {
-      const deep = sam ? -.48 : type === 'chain' ? -.42 : -.34, w = sam ? .03 : 0;
+      const deep = sam ? -.2 : type === 'chain' ? -.42 : -.34, w = sam ? -.05 : 0;
       const S = [lv(deep, .3 + w, .24 + w, .25 + w, 2.4), lv((deep - .02) / 2, .27 + w * .5, .21 + w * .5, .22 + w * .5, 2.4), lv(.04, .235, .175, .17, 2.4), lv(.15, .212, .15, .14, 2.6)];
       shell(g, S, type === 'chain' ? mailM : tunic, -Math.PI, Math.PI, 30); if (type === 'chain' && AQ) { if (o.tabard) { K.mail(g, S, -Math.PI, Math.PI, { y0: deep + .004, y1: -.2, brass: o.mailBrass ? 2 : 0 }); for (const s of [-1, 1]) K.mail(g, S, s > 0 ? .82 : -Math.PI + .82, s > 0 ? Math.PI - .82 : -.82, { y0: -.2 }); } else K.mail(g, S, -Math.PI, Math.PI, { y0: deep + .004, brass: o.mailBrass ? 2 : 0 }); } if (o.quilt && AQ) K.quilt(g, S, -Math.PI, Math.PI, deep + .004, .12, { mat: tunic, pitch: .032, puff: .0065, hp: .155 });
       rim(g, S, deep + .006, -Math.PI, Math.PI, type === 'chain' ? cloth(0x6a5a40) : trim, .008);
@@ -3915,6 +3921,204 @@ function dressArmor(m, type, o = {}) {
       if (roman || (type === 'leather' && !o.quilt)) for (let row = 0; row < 2; row++) { const n = 16, len = row ? .19 : .27; for (let i = 0; i < n; i++) { const a = (i + row * .5) / n * TAU, hw = TAU / n * .47, r0 = .245 + row * .014; const L = [lv(-len, r0 + .03, r0 * .76 + .03, r0 * .74 + .03, 2.4), lv(.1, r0 - .012, r0 * .76 - .012, r0 * .74 - .012, 2.4)]; shell(g, L, leatherMat(0x5a3420), a - hw, a + hw, 3); rim(g, L, -len + .01, a - hw, a + hw, brass, .009); } }
       if (type === 'segmentata') for (let i = 0; i < 5; i++) { const tt = (i - 2) * .17; strapOn(g, S, [[tt, .03], [tt, -.12], [tt, -.27]], .028, leatherMat(0x3a2414), .03); for (let k = 0; k < 5; k++) { const q = loftSurf(S, tt, .0 - k * .055, .036); part(new THREE.SphereGeometry(.009, 6, 4), brass, g, q.p.x, q.p.y, q.p.z); } const e = loftSurf(S, tt, -.285, .036); part(new THREE.CylinderGeometry(.016, .01, .03, 8), brass, g, e.p.x, e.p.y, e.p.z); }
     });
+  };
+  // ===== structural forge: shaped pieces that change the silhouette (all quality levels; linings, rivet washers and instanced mail/scales only in HQ) =====
+  const ST = o.style || '', sgN = n => AQ ? n : Math.max(6, Math.round(n * .55)), TO = sd => sd * Math.PI / 2, PI = Math.PI;
+  const legPlate = plate && ST !== 'halfplate';
+  // cuisse shaped over the thigh muscles and the arming hose
+  const CUI = [lv(-.405, .078, .086, .08), lv(-.3, .095, .102, .096), lv(-.2, .109, .12, .112), lv(-.1, .113, .124, .116), lv(-.045, .113, .122, .116)];
+  // one plate: shell, thickness + lining (HQ), rolled lower edge and optionally a rolled upper edge
+  const plateL = (g, L0, t0, t1, mat, q = {}) => { const L = K.asc(L0); shell(g, L, mat, t0, t1, sgN(q.seg || 24));
+    if (AQ && q.thick !== false) K.thick(g, L, t0, t1, { th: q.th || .003, seg: q.seg || 24, mat, lin: q.lin, top: !!q.closeTop });
+    if (q.roll !== false) K.roll(g, L, L[0].y + .0025, t0, t1, q.r || .0042, q.rollM || mat);
+    if (q.rollTop) K.roll(g, L, L[L.length - 1].y - .0025, t0, t1, q.r || .0042, q.rollM || mat);
+    return L; };
+  const ridge = (g, L, pts, r, mat) => K.tubeThrough(g, pts.map(([t, y]) => loftSurf(K.asc(L), t, y, .0006).p), r, mat, false, AQ ? 6 : 4);
+  const spikeOn = (g, L, t, y, len, r, mat) => { const s = loftSurf(K.asc(L), t, y, 0), c = part(new THREE.ConeGeometry(r, len, 6), mat, g); c.position.copy(s.p).addScaledVector(s.n, len * .45); c.quaternion.setFromUnitVectors(new V3(0, 1, 0), s.n); return c; };
+  const discOn = (g, p, n, r, mat, q = {}) => { const d = part(new THREE.CylinderGeometry(r, r * .94, .007, sgN(26)).rotateX(PI / 2), mat, g); d.position.copy(p); d.lookAt(p.clone().add(n));
+    const b = part(new THREE.SphereGeometry(r * .42, sgN(14), sgN(8), 0, TAU, 0, PI / 2).rotateX(PI / 2), mat, g); b.position.copy(p).addScaledVector(n, .003); b.lookAt(p.clone().add(n)); b.scale.z = .7;
+    const rg = part(new THREE.TorusGeometry(r * .86, .0032, 5, sgN(26)), q.trim || mat, g); rg.position.copy(p).addScaledVector(n, .004); rg.lookAt(p.clone().add(n));
+    if (q.spike) { const c = part(new THREE.ConeGeometry(r * .2, r * .9, 6), q.trim || mat, g); c.position.copy(p).addScaledVector(n, r * .55); c.quaternion.setFromUnitVectors(new V3(0, 1, 0), n); } };
+  // ---- pauldron: full domed cop, a skirt of overlapping lames each lapping over the next, rolled edges, rivets; left one reaches further over the chest ----
+  const spaulder = (A, sd, q = {}) => bakeOn(A.sh, g => {
+    const mat = q.mat || steel, tr = q.trim || mat, s = q.s || 1, o0 = TO(sd), t0 = o0 - 1.95 - (sd > 0 ? (q.front ?? .32) : 0), t1 = o0 + 1.95;
+    const fy = q.flat || 1, top = [lv(.03 * s, .13 * s, .131 * s, .131 * s, 2.2), lv((.03 + .04 * fy) * s, .104 * s, .106 * s, .106 * s, 2.1), lv((.03 + .067 * fy) * s, .066 * s, .068 * s, .068 * s, 2), lv((.03 + .08 * fy) * s, .02 * s, .02 * s, .02 * s, 2)];
+    plateL(g, top, -PI, PI, q.copM || mat, { seg: 30, th: .0035, roll: false });
+    const skirt = [lv(-.075 * s, .136 * s, .138 * s, .138 * s, 2.3), lv(-.02 * s, .139 * s, .141 * s, .141 * s, 2.3), lv(.04 * s, .128 * s, .129 * s, .129 * s, 2.2)];
+    plateL(g, skirt, t0, t1, q.copM || mat, { seg: 28, th: .0035, r: .0052 * s, rollM: tr });
+    if (q.scales && AQ) { scaleField(g, K.grow(skirt, .002), t0 + .05, t1 - .05, -.07 * s, .035 * s, .8); scaleField(g, K.grow(top, .002), -PI, PI, .03 * s, .1 * s, .7); }
+    const nL = q.n ?? 4; let last = skirt;
+    for (let k = 0; k < nL; k++) { const yT = (-.06 - k * .046) * s, yB = yT - .058 * s, rT = (.137 + k * .0045) * s, rB = rT + (q.flare || .013) * s, a = k * (q.taper ?? .07);
+      const L = [lv(yB, rB, rB * 1.03, rB * 1.03, 2.3), lv(yT, rT, rT * 1.03, rT * 1.03, 2.3)]; last = L;
+      plateL(g, L, t0 + a, t1 - a, q.lameM || mat, { seg: 26, th: .0028, r: .0038 * s, rollM: tr });
+      if (q.scales && AQ) scaleField(g, K.grow(L, .002), t0 + a + .05, t1 - a - .05, yB + .004, yT - .004, .75);
+      if (q.lam && AQ) K.lamellae(g, K.grow(L, .002), t0 + a + .04, t1 - a - .04, yB + .003, yT - .002, { mat: q.lameM || mat, laceM: laceM || strapM, w: .014, h: Math.min(.05, yT - yB - .006) });
+      for (const t of [t0 + a + .18, o0, t1 - a - .18]) K.rv(g, L, t, (yT + yB) / 2, .0042 * s, q.rivM || steel2); }
+    if (q.haute) { const H = [lv(.055 * s, .106 * s, .106 * s, .106 * s), lv(.17 * s, .099 * s, .099 * s, .099 * s)], ti = o0 + PI; plateL(g, H, ti - .95, ti + .95, q.copM || mat, { seg: 14, roll: false, rollTop: true, rollM: tr, r: .0048 }); }
+    if (q.fluted) for (let i = -4; i <= 4; i++) ridge(g, [...skirt.slice(0, 2), ...top], [[o0 + i * .3, -.06 * s], [o0 + i * .26, .03 * s], [o0 + i * .2, .09 * s]], .0034, q.copM || mat);
+    if (q.spikes) for (const [dt, y] of [[0, .085], [-.55, .05], [.55, .05]]) spikeOn(g, top, o0 + dt, y * s, .075, .016, steel2);
+    if (q.boss) { const b = loftSurf(top, o0, .07 * s, .002); discOn(g, b.p, b.n, .03, q.bossM || brass, { trim: q.bossM || brass }); }
+    if (q.strap && AQ) K.strapOn(g, K.grow(last, .004), Array.from({ length: 11 }, (_, i) => [o0 + PI + .45 + i / 10 * (TAU - .9), (last[0].y + last[1].y) / 2]), .018, { bu: .5, mat: strapM, off: .003, rivA: false });
+  });
+  // besague: round plate guarding the armpit, hung in front of it
+  const besague = (A, sd, mat, trim) => bakeOn(A.sh, g => discOn(g, new V3(-sd * .045, -.105, .118), new V3(sd * .3, -.05, 1).normalize(), .056, mat, { trim, spike: true }));
+  // ---- couter: cup over the point of the elbow and a large fan wing on the outside ----
+  const couter = (A, sd, q = {}) => bakeOn(A.el, g => { const mat = q.mat || steel, tr = q.trim || mat, o0 = TO(sd), w = q.w || 1;
+    const C = [lv(-.08, .06, .06, .066), lv(-.035, .07, .07, .086), lv(.02, .07, .07, .086), lv(.066, .06, .06, .066)];
+    plateL(g, C, PI - 1.45, PI + 1.45, mat, { seg: 18, rollTop: true, rollM: tr, r: .0038 });
+    const W = [lv(-.092, .068, .068, .068), lv(-.05, .102 * w, .102 * w, .102 * w), lv(.016, .11 * w, .11 * w, .11 * w), lv(.066, .078, .078, .078)];
+    plateL(g, W, o0 - .82, o0 + .82, mat, { seg: 16, rollTop: true, rollM: tr, r: .0042 }); K.rv(g, W, o0, -.018, .0058, q.rivM || steel2);
+    if (q.fluted) for (let i = -2; i <= 2; i++) ridge(g, W, [[o0 + i * .3, -.08], [o0 + i * .22, -.02], [o0 + i * .16, .05]], .003, mat);
+    if (q.spike) spikeOn(g, C, PI, -.01, .07, .015, steel2); });
+  // ---- flared gauntlet / glove cuff over the wrist ----
+  const gCuff = (A, sd, mat, q = {}) => bakeOn(A.hand, g => { const k = q.k || 1, L = [lv(-.006, .074 * k, .079 * k, .081 * k), lv(.026, .066, .068, .069), lv(.066, .06, .061, .061)];
+    plateL(g, L, -PI, PI, mat, { seg: 26, th: .0025, r: .0036, rollM: q.trim || mat, lin: q.lin });
+    if (q.trim && AQ) K.rvRow(g, L, .04, -PI, PI - .5, 6, .0028, q.trim); });
+  // ---- tassets: laminated plates hanging over the front of each thigh ----
+  const tasset = (Lg, sd, q = {}) => bakeOn(Lg.hp, g => { const mat = q.mat || steel, tr = q.trim || mat, n = q.n || 4, c = sd * .14;
+    for (let k = 0; k < n; k++) { const yT = .075 - k * .062, yB = yT - .074, rT = .128 + k * .0045, rB = rT + .014;
+      const L = [lv(yB, rB, rB + .032, rB * .92, 2.4), lv(yT, rT, rT + .027, rT * .92, 2.4)]; plateL(g, L, c - 1.12, c + 1.12, mat, { seg: 20, th: .003, r: .0042, rollM: tr });
+      for (const t of [c - .9, c + .9]) K.rv(g, L, t, yT - .022, .0045, q.rivM || steel2); if (k === 0 && AQ) K.strapOn(g, K.grow(L, .003), [[c, yT + .02], [c, yT - .01], [c, yT - .04]], .02, { bu: .4, mat: strapM, off: .002, tip: false }); } });
+  // ---- poleyn: knee cop, side fan wing and a central boss ----
+  const poleyn = (Lg, sd, q = {}) => bakeOn(Lg.kn, g => { const mat = q.mat || steel, tr = q.trim || mat, o0 = TO(sd), s = q.s || 1;
+    const C = [lv(-.078, .074, .082, .066, 2.2), lv(-.032, .083, .101 * s, .07, 2.2), lv(.026, .083, .101 * s, .07, 2.2), lv(.074, .077, .086, .068, 2.2)];
+    plateL(g, C, -1.4, 1.4, mat, { seg: 20, rollTop: true, rollM: tr, r: .004 });
+    if (q.wing !== false) { const W = [lv(-.07, .072, .072, .072), lv(-.03, .108 * s, .108 * s, .108 * s), lv(.03, .108 * s, .108 * s, .108 * s), lv(.07, .078, .078, .078)]; plateL(g, W, o0 - .72, o0 + .72, mat, { seg: 14, rollTop: true, rollM: tr, r: .004 }); K.rv(g, W, o0, 0, .0052, q.rivM || steel2); }
+    const b = loftSurf(C, 0, -.003, .002); discOn(g, b.p, b.n, .026, mat, { trim: tr, spike: q.spike });
+    if (q.fluted) for (let i = -2; i <= 2; i++) ridge(g, C, [[i * .35, -.07], [i * .3, 0], [i * .35, .068]], .003, mat); });
+  // ---- sabatons on the foot (rotate with the ankle): arched lames lapping toward the toe, heel cup, leather sole; gothic ones run out to a point ----
+  const archGeo = (z0, z1, w0, w1, h0, h1, yb, th = .0032, n = 12) => {
+    const ring = (z, w, h) => Array.from({ length: n + 1 }, (_, i) => { const a = PI * i / n; return new V3(-Math.cos(a) * w, yb + Math.sin(a) * h, z); });
+    const R0 = ring(z0, w0, h0), R1 = ring(z1, w1, h1), R2 = ring(z1, w1 - th, h1 - th), R3 = ring(z0, w0 - th, h0 - th), list = [];
+    for (const [A, B] of [[R0, R1], [R1, R2], [R2, R3], [R3, R0]]) { const pos = [], idx = []; for (let i = 0; i <= n; i++) pos.push(A[i].x, A[i].y, A[i].z, B[i].x, B[i].y, B[i].z);
+      for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx); ge.computeVertexNormals(); list.push([ge, null]); }
+    return mergeGeos(list); };
+  const footTop = Z => { const zu = clamp((Z - .05) / .132, -.99, .99), fz = clamp((zu + .1) / 1.1, 0, 1); return .046 * Math.sqrt(1 - zu * zu) * (1 - .62 * fz) * (zu > .85 ? .85 : 1) - .036; };
+  const footW = Z => { const zu = clamp((Z - .05) / .132, -.99, .99), fz = clamp((zu + .1) / 1.1, 0, 1); return .046 * (1 + .28 * fz) * Math.sqrt(1 - zu * zu * .8); };
+  const sabaton = (Lg, sd, q = {}) => { if (Lg.foot) Lg.foot.visible = false; bakeOn(Lg.ank, g => { const mat = q.mat || steel, yb = -.064, pts = q.point ? .1 : 0, n = 6;
+    for (let k = 0; k < n; k++) { const z0 = -.03 + k * .037, z1 = z0 + .047, zm = (z0 + z1) / 2, w = footW(zm) + .011, h = Math.max(.026, footTop(zm) + .012 - yb);
+      part(archGeo(z0, z1, w + .002, w, h + .002, h, yb), mat, g);
+      if (k % 2 === 0) for (const s2 of [-1, 1]) K.rvAt(g, new V3(s2 * (w + .001), yb + .012, zm), new V3(s2, 0, 0), .0034, steel2); }
+    const toe = part(new THREE.SphereGeometry(1, sgN(14), sgN(8), 0, PI, 0, PI / 2), mat, g); toe.scale.set(footW(.19) + .011, Math.max(.026, footTop(.19) + .012 - yb), .05 + pts); toe.position.set(0, yb, .195);
+    const HL = [lv(yb, .052, .046, .064, 2.2), lv(.01, .05, .046, .058, 2.2)]; plateL(g, HL, PI / 2 + .15, 3 * PI / 2 - .15, mat, { seg: 14, rollTop: true, rollM: q.trim || mat, r: .003 });
+    part(BOX(.1, .012, .29 + pts), leatherMat(0x2a1a10), g, 0, -.071, .05 + pts / 2); }); };
+  // ---- greave: shaped to the calf, shin ridge, knee boss; high greaves climb over the knee; padded roll at the top, straps behind ----
+  const greave = (Lg, sd, q = {}) => bakeOn(Lg.kn, g => { const mat = q.mat || steel, tr = q.trim || mat, open = q.open !== false, t0 = open ? -1.85 : -PI, t1 = open ? 1.85 : PI, hi = q.high;
+    const L = [lv(-.418, .066, .08, .072), lv(-.37, .058, .07, .064, 2, .006), lv(-.29, .066, .082, .082, 2, .01), lv(-.18, .076, .088, .096, 2, .012), lv(-.09, .078, .09, .092, 2, .01), lv(-.025, .073, .092, .082, 2, .004), lv(.035, .074, .09, .078)];
+    if (hi) L.push(lv(.1, .088, .098, .085), lv(.17, .098, .104, .094));
+    plateL(g, L, t0, t1, mat, { seg: 26, th: .0028, rollTop: true, r: .0048, rollM: tr, lin: K.padLin });
+    const kb = loftSurf(L, 0, .0, .002); discOn(g, kb.p, kb.n, hi ? .034 : .028, mat, { trim: tr });
+    if (q.emboss) { ridge(g, L, [[-.5, -.34], [-.35, -.2], [-.4, -.06]], .004, tr); ridge(g, L, [[.5, -.34], [.35, -.2], [.4, -.06]], .004, tr); }
+    const yt = L[L.length - 1].y; K.tubeThrough(g, K.ringPts(L, yt + .004, t0 + .1, t1 - .1, 20, -.002), .009, q.pad || K.padLin, false, sgN(8));
+    for (const y of hi ? [-.33, -.15, .1] : [-.33, -.15]) { if (open) K.tubeThrough(g, Array.from({ length: 9 }, (_, i) => { const t = t1 - .05 + i / 8 * (TAU - (t1 - t0) + .1); return loftSurf(L, t, y, -.012).p; }), .0062, strapM, false, 5); } });
+  // ---- laminated defences: hoops / lames from top to bot, each lapping over the next with a flared lower edge ----
+  const laminar = (grp, q) => bakeOn(grp, g => { const n = q.n, step = (q.top - q.bot) / n, t0 = q.t0 ?? -PI, t1 = q.t1 ?? PI, mat = q.mat || steel;
+    for (let k = 0; k < n; k++) { const yT = q.top - k * step + step * .3, yB = q.top - (k + 1) * step, u0 = k / n, u1 = (k + 1) / n, rT = q.r0 + (q.r1 - q.r0) * u0, rB = q.r0 + (q.r1 - q.r0) * u1 + (q.flare ?? .011), z = q.fz || 0;
+      const L = [lv(yB, rB, rB + z, rB, q.nn || 2), lv(yT, rT, rT + z, rT, q.nn || 2)]; plateL(g, L, t0, t1, mat, { seg: q.seg || 22, th: .0024, r: q.rr || .0034, rollM: q.trim || mat });
+      for (const t of (q.rivT || [])) K.rv(g, L, t, (yT + yB) / 2, .0034, q.rivM || steel2); }
+    if (q.pad) K.tubeThrough(g, K.ringPts([lv(q.top + .004, q.r0, q.r0 + (q.fz || 0), q.r0), lv(q.top + .005, q.r0, q.r0, q.r0)], q.top + .0045, t0, t1, 24, .002), .009, q.pad, t1 - t0 > 6.2, sgN(8)); });
+  const manica = (A, sd, q = {}) => { thinLimb(A.upper, .06, -.31, .84); const tO = TO(sd), riv = [tO, tO + 1.7, tO - 1.7];
+    laminar(A.sh, { top: .06, bot: -.3, n: 7, r0: .091, r1: .072, flare: .011, mat: q.mat, trim: q.trim, rivT: riv, rivM: q.rivM, pad: q.pad || K.padLin });
+    laminar(A.el, { top: .01, bot: -.285, n: 6, r0: .075, r1: .056, flare: .009, mat: q.mat, trim: q.trim, rivT: riv, rivM: q.rivM });
+    bakeOn(A.hand, g => { for (let k = 0; k < 2; k++) { const y = -.004 - k * .024, L = [lv(y - .028, .036, .052, .052, 2.4), lv(y, .034, .05, .05, 2.4)], tb = TO(sd); plateL(g, L, tb - 1.15, tb + 1.15, q.mat || steel, { seg: 14, r: .0026, rollM: q.trim }); } }); };
+  // ---- a band / bracer round a limb segment ----
+  const bandOn = (grp, y0, y1, r0, r1, mat, trim, q = {}) => bakeOn(grp, g => { const L = [lv(y1, r1, r1 + (q.fz || 0), r1), lv(y0, r0, r0 + (q.fz || 0), r0)]; plateL(g, L, q.t0 ?? -PI, q.t1 ?? PI, mat, { seg: 24, rollTop: true, rollM: trim, r: q.r || .0045, th: .0025 });
+    if (q.inlay) for (let i = 1; i < q.inlay; i++) K.roll(g, L, y1 + (y0 - y1) * i / q.inlay, q.t0 ?? -PI, q.t1 ?? PI, .0026, q.inlayM || trim); if (q.stone) { const s = loftSurf(K.asc(L), 0, (y0 + y1) / 2, .003); discOn(g, s.p, s.n, .016, q.stone, { trim }); } });
+  // ---- hanging fringe: pteruges strips, cow-tail tufts, feathers ----
+  const fringe = (grp, q) => bakeOn(grp, g => { const n = q.n, t0 = q.t0 ?? -PI, t1 = q.t1 ?? PI, full = t1 - t0 > 6.2;
+    for (let row = 0; row < (q.rows || 1); row++) for (let i = 0; i < n; i++) { const t = t0 + (t1 - t0) * ((i + .5 + (row % 2) * .5) % n) / n, len = q.len * (1 - row * .22) * (.9 + .2 * K.rnd()), r = q.r + row * .006;
+      if (q.strip) { const hw = (t1 - t0) / n * .44, L = [lv(q.y - len, r + q.flare, r + q.flare, r + q.flare), lv(q.y, r, r, r)]; shell(g, L, q.mats[(i + row) % q.mats.length], t - hw, t + hw, 3); if (q.tip) rim(g, L, q.y - len + .008, t - hw, t + hw, q.tip, .006); continue; }
+      const c = part(q.tuft ? new THREE.CylinderGeometry((q.w || .01) * 1.2, (q.w || .01) * .45, len, q.sides || 5, 1) : new THREE.ConeGeometry(q.w || .01, len, q.sides || 4, 1), q.mats[(i + row) % q.mats.length], g); c.position.set(Math.sin(t) * (r + q.flare * .5), q.y - len / 2, Math.cos(t) * (r + q.flare * .5)); c.rotation.set(PI - Math.cos(t) * (q.tilt ?? .2), 0, -Math.sin(t) * (q.tilt ?? .2)); if (q.flat) c.scale.set(1, 1, .35); } });
+  // ---- boot shell on the shin + foot (hides the bare foot) ----
+  const boot = (Lg, top, mat, trimM) => { if (Lg.foot) Lg.foot.visible = false; thinLimb(Lg.thigh, -.43 + top + .02, -.9, .8); bakeOn(Lg.kn, g => { const B = [lv(-.48, .062, .17, .07, 2.4), lv(-.44, .066, .15, .072, 2.4), lv(-.38, .062, .075, .066), lv(top, .068, .07, .07)]; shell(g, B, mat, -PI, PI, sgN(20)); part(new THREE.CircleGeometry(1, 16).scale(.062, .16, 1).rotateX(PI / 2), mat, g, 0, -.48, .05); K.roll(g, B, top - .006, -PI, PI, .008, trimM || mat); }); };
+
+  const forge = () => {
+    const arms = [[m.R, -1], [m.L, 1]], legs = [[m.LL, 1], [m.RL, -1]], brassT = brass, gold = steelMat(0xc89a48, .26, 1.05), bronze = steelMat(0xb8904a, .28, 1.1);
+    // ----- plate harness family -----
+    if (plate) {
+      const dark = ST === 'dark', royal = ST === 'royal', goth = ST === 'gothic', north = ST === 'northern', half = ST === 'halfplate', trim = royal ? gold : goth ? steelMat(0xc8a050, .28, 1.1) : steel2;
+      for (const [A, sd] of arms) { spaulder(A, sd, { mat: steel, trim, s: north ? 1.08 : half ? .94 : 1, n: half ? 3 : 4, haute: !north && !half, fluted: goth, spikes: dark, boss: ST === 'emerald', bossM: brass });
+        if (goth || royal || ST === 'emerald') besague(A, sd, steel, trim);
+        couter(A, sd, { mat: steel, trim, fluted: goth, spike: dark, w: north ? 1.08 : 1 }); gCuff(A, sd, steel, { trim: royal || goth ? trim : null, k: 1.04 }); }
+      for (const [Lg, sd] of legs) { tasset(Lg, sd, { mat: steel, trim, n: half ? 3 : 4 }); if (legPlate) { poleyn(Lg, sd, { mat: steel, trim, fluted: goth, spike: dark }); sabaton(Lg, sd, { mat: steel, trim, point: goth }); } }
+      if (half) { const trs = fabricMat(0x2a2620); for (const [Lg] of legs) { skinSleeve(Lg.thigh, -.3, -.7, (y, th) => .012 + .004 * Math.sin(th * 5 + y * 30), trs, { hem: .003 }); boot(Lg, -.12, leatherMat(0x2a1a10), leatherMat(0x1a120a)); } }
+      { const ah = fabricMat(0x24242a); for (const [A] of arms) skinSleeve(A.upper, .05, -.64, () => .003, ah, { hem: 0 }); if (legPlate) for (const [Lg] of legs) skinSleeve(Lg.thigh, .02, -.86, () => .003, ah, { hem: 0 }); }
+      // culet: two lames closing the small of the back under the fauld
+      bakeOn(m.hips, g => { for (let k = 0; k < 2; k++) { const yT = .0 - k * .058, yB = yT - .07, L = [lv(yB, .262 + k * .01, .21, .2 + k * .012, 2.6), lv(yT, .254 + k * .01, .2, .19 + k * .012, 2.6)]; plateL(g, L, PI - 1.3, PI + 1.3, steel, { seg: 20, r: .004, rollM: trim }); for (const t of [PI - 1.05, PI + 1.05]) K.rv(g, L, t, yT - .022, .0042, steel2); } });
+      bakeOn(T, g => { const C = [lv(.3, .25, .182, .156, 2.6, .035), lv(.46, .254, .174, .152, 2.6, .02), lv(.54, .224, .15, .136, 2.6)]; ridge(g, C, [[-.8, .515], [-.4, .48], [0, .455], [.4, .48], [.8, .515]], .0058, trim); });
+    }
+    // ----- mail family -----
+    if (chain) {
+      const mailSt = steelMat(0x8a8e94, .3, 1.0);
+      if (ST === 'hauberk') for (const [A, sd] of arms) bakeOn(A.sh, g => { // ailettes: painted heraldic boards standing on the shoulders
+        const cl = M(o.tabard || 0x2a4a8a, { side: THREE.DoubleSide }), ag = new THREE.Group(); ag.position.set(sd * .05, .09, 0); ag.rotation.set(0, sd * .55, -sd * .3); g.add(ag);
+        part(BOX(.014, .19, .15), cl, ag, 0, .08, 0); for (const [y, h, w] of [[.175, .012, .158], [-.015, .012, .158]]) part(BOX(.018, h, w), brass, ag, 0, y, 0); for (const z of [-.077, .077]) part(BOX(.018, .2, .01), brass, ag, 0, .08, z);
+        part(BOX(.016, .12, .03), M(o.emblem || 0xd4b040), ag, sd * .001, .085, 0); part(BOX(.016, .03, .1), M(o.emblem || 0xd4b040), ag, sd * .001, .11, 0);
+        K.tubeThrough(g, [new V3(sd * .05, .09, .05), new V3(sd * .02, .06, .07), new V3(-sd * .02, .03, .06)], .003, strapM, false, 4); });
+      else if (ST !== 'viking' && ST !== 'kazakh') for (const [A, sd] of arms) spaulder(A, sd, { mat: ST === 'brig' ? steel : mailSt, trim: steel2, s: .9, n: 3, front: .1, strap: true, flat: .45, flare: .016 });
+      for (const [A, sd] of arms) gCuff(A, sd, leatherMat(0x3a2414), { trim: brass, k: 1.08, lin: leatherMat(0x2a1a10) });
+      if (ST === 'viking') for (const [Lg] of legs) { const tr = fabricMat(0x5a4a38); skinSleeve(Lg.thigh, .02, -.62, (y, th) => .03 * (1 + .6 * sm01((-.35 - y) / .2)) + .005 * Math.sin(th * 6 + y * 25), tr, { hem: .002 });
+        bakeOn(Lg.kn, g => { const wm = fabricMat(0x6a5a44); if (AQ) K.wrap(g, y => { const r = .066 - .012 * clamp((-.12 - y) / .26, 0, 1); return [r, r + .008, r + .004]; }, -.17, -.39, { pitch: .028, mat: wm }); else { const L = tube(g, -.17, -.39, .074, .062, wm); for (let k = 0; k < 6; k++) rim(g, L, -.18 - k * .036, -PI, PI, wm, .004); } for (const y of [-.18, -.38]) K.roll(g, [lv(y - .01, .075, .078, .076), lv(y + .01, .074, .077, .075)], y, -PI, PI, .004, leatherMat(0x2a1a10)); }); }
+      else for (const [Lg, sd] of legs) { poleyn(Lg, sd, { mat: mailSt, trim: steel2, s: .94 }); greave(Lg, sd, { mat: mailSt, trim: steel2, open: true }); }
+      if (ST === 'kazakh') { // shapan: long open-fronted robe over the mail with wide sleeves and gilt edging
+        const cl = fabricMat(o.cloth || 0x1a3a7a), gb = steelMat(0xc8a050, .3, 1.05);
+        for (const [A] of arms) skinSleeve(A.upper, .054, -.6, (y, th) => .012 + .03 * sm01((-.22 - y) / .36) + .004 * Math.sin(th * 5 + y * 30) * sm01((-.05 - y) / .1), cl, { hem: .006 });
+        bakeOn(T, g => { const C = [lv(.0, .262, .2, .19, 2.6), lv(.2, .27, .21, .19, 2.6), lv(.4, .282, .21, .19, 2.6), lv(.5, .27, .19, .178, 2.6), lv(.56, .23, .165, .155, 2.5)]; part(foldedLoft(C, .42, TAU - .42, sgN(40), .006, 7, .6), cl, g); for (const t of [.42, TAU - .42]) K.tubeThrough(g, Array.from({ length: 9 }, (_, i) => loftSurf(C, t, .01 + i * .068, .003).p), .009, gb, false, 5); });
+        bakeOn(m.hips, g => { const S = [lv(-.6, .37, .32, .34, 2.3), lv(-.3, .3, .25, .27, 2.4), lv(-.02, .27, .21, .21, 2.4), lv(.12, .262, .2, .2, 2.5)]; part(foldedLoft(S, .3, TAU - .3, sgN(44), .014, 9, .05), cl, g); K.roll(g, S, -.594, .3, TAU - .3, .009, gb); for (const t of [.3, TAU - .3]) K.tubeThrough(g, Array.from({ length: 9 }, (_, i) => loftSurf(S, t, -.595 + i * .08, .003).p), .009, gb, false, 5); });
+        for (const [Lg] of legs) boot(Lg, -.08, leatherMat(0x2a1a10), gb); }
+    }
+    // ----- scale / lamellar family -----
+    if (scaleA) {
+      const roman = ST === 'roman_scale' || ST === 'steel_scale' || !ST, scM = AQ ? leatherMat(0x2a1c12) : scaleMat(o.metal || 0x8a8c90), pter = leatherMat(0x5a3420);
+      if (roman) for (const [A, sd] of arms) { spaulder(A, sd, { mat: scM, copM: scM, lameM: scM, trim: brass, s: 1.02, n: 1, front: .15, scales: true, rivM: brass }); fringe(A.sh, { n: 7, rows: 2, y: -.11, r: .118, len: .15, flare: .016, strip: true, mats: [pter], tip: brass, t0: TO(sd) - 1.5, t1: TO(sd) + 1.5 }); }
+      if (ST === 'persian') { for (const [A, sd] of arms) { spaulder(A, sd, { mat: scM, copM: scM, lameM: scM, trim: brass, s: 1.04, n: 2, scales: true, rivM: brass }); manica(A, sd, { mat: steel, trim: brass, rivM: brass }); }
+        for (const [Lg, sd] of legs) { laminar(Lg.hp, { top: .02, bot: -.39, n: 7, r0: .122, r1: .098, flare: .012, fz: .012, mat: steel, trim: brass, rivT: [sd * 1.2, -sd * 1.2] }); laminar(Lg.kn, { top: .06, bot: -.4, n: 8, r0: .094, r1: .07, flare: .011, fz: .01, mat: steel, trim: brass, rivT: [sd * 1.2, -sd * 1.2] }); thinLimb(Lg.thigh, .0, -.85, .86); } }
+      if (ST === 'chinese') { const lm = scM, lacq = M(0x1a1414, { roughness: .4 });
+        for (const [A, sd] of arms) { spaulder(A, sd, { mat: lm, copM: lacq, lameM: lm, trim: brass, s: 1.06, n: 3, flare: .03, taper: .02, lam: true, boss: true, bossM: brass, rivM: brass }); bandOn(A.el, -.07, -.27, .074, .064, lacq, brass, { inlay: 3, inlayM: brass }); }
+        bakeOn(T, g => { const C = [lv(.3, .262, .2, .175, 2.6), lv(.46, .266, .192, .172, 2.6)]; for (const sd of [-1, 1]) { const s = loftSurf(C, sd * .42, .4, .006); discOn(g, s.p, s.n, .062, steelMat(0xd8d4c8, .14, 1.2), { trim: brass }); } const b = loftSurf(C, PI, .4, .006); discOn(g, b.p, b.n, .07, steelMat(0xd8d4c8, .14, 1.2), { trim: brass }); });
+        bakeOn(m.hips, g => { const S = [lv(-.5, .34, .29, .3, 2.3), lv(-.26, .3, .25, .26, 2.4), lv(.0, .265, .205, .215, 2.4)]; for (const [a0, a1] of [[-1.48, -.1], [.1, 1.48], [1.66, 3.04], [-3.04, -1.66]]) { plateL(g, S, a0, a1, lm, { seg: 14, rollM: brass, r: .006, lin: fabricMat(0xa01a14) }); if (AQ) K.lamellae(g, K.grow(S, .002), a0 + .04, a1 - .04, -.49, -.01, { mat: steel, laceM: laceM || strapM, w: .017, h: .05 }); } });
+        for (const [Lg] of legs) boot(Lg, -.1, M(0x1a1414, { roughness: .6 }), brass); }
+      if (ST !== 'chinese' && ST !== 'persian') for (const [Lg, sd] of legs) greave(Lg, sd, { mat: ST === 'steel_scale' ? steel : bronze, trim: ST === 'steel_scale' ? steel2 : bronze, emboss: true });
+      if (ST === 'steel_scale') bakeOn(m.hips, g => { const S = [lv(-.2, .3, .24, .25, 2.4), lv(-.02, .262, .2, .205, 2.4)]; for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * TAU, hw = .26; plateL(g, S, a - hw, a + hw, scM, { seg: 4, rollM: brass, r: .005 }); if (AQ) scaleField(g, K.grow(S, .002), a - hw + .02, a + hw - .02, -.195, -.03, .8); } });
+    }
+    // ----- lorica segmentata -----
+    if (seg) { for (const [A, sd] of arms) bakeOn(A.sh, g => { const o0 = TO(sd); // shoulder girdle: boxy curved lames stepping down over the deltoid, brass-riveted to internal leathers
+        for (let k = 0; k < 6; k++) { const yT = .11 - k * .047, yB = yT - .057, rT = .098 + k * .0085, rB = rT + .012, L = [lv(yB, rB, rB * 1.24, rB * 1.24, 3.2), lv(yT, rT, rT * 1.22, rT * 1.22, 3.2)];
+          plateL(g, L, o0 - 1.78, o0 + 1.78, steel, { seg: 22, r: .0034, rollM: steel2 }); for (const t of [o0 - 1.45, o0, o0 + 1.45]) K.rv(g, L, t, (yT + yB) / 2, .0038, brass); } });
+      for (const [Lg, sd] of legs) greave(Lg, sd, { mat: steel, trim: steel2 });
+      manica(m.R, -1, { mat: steel, trim: steel2, rivM: brass }); }
+    // ----- leather / padded family -----
+    if (leather) {
+      if (ST === 'gambeson' || o.quilt) { const qm = fabricMat(0xcbbd98);
+        for (const [A] of arms) skinSleeve(A.upper, .05, -.635, (y, th) => .007 + .004 * sm01((-.02 - y) / .1) + .005 * Math.pow(Math.abs(Math.sin(th * 5)), .5) * (.55 + .45 * Math.pow(Math.abs(Math.sin(y * 62)), .4)), qm, { hem: .009 });
+        bakeOn(T, g => { const Cq = [lv(.53, .2, .155, .15, 2.4), lv(.58, .16, .125, .125, 2.2), lv(.64, .128, .105, .108, 2)]; plateL(g, Cq, -PI + .25, PI - .25, qm, { seg: 30, thick: false, rollTop: true, r: .009 }); if (AQ) K.quilt(g, Cq, -PI + .25, PI - .25, .535, .635, { mat: qm, pitch: .024, puff: .006 }); });
+        for (const [Lg, sd] of legs) poleyn(Lg, sd, { mat: leatherMat(0x5a3820), trim: leatherMat(0x2a1a10), wing: false }); }
+      else if (ST === 'aztec' || o.ichca) { const ich = fabricMat(o.ichca || 0xe8dcc0), fth = [M(0x1e8a4a, { roughness: .7 }), M(0xc81e1e, { roughness: .7 }), M(0xe8c020, { roughness: .7 }), M(0x1e5aa8, { roughness: .7 })];
+        for (const [A, sd] of arms) { bakeOn(A.sh, g => { const L = [lv(-.03, .1, .1, .1), lv(.04, .092, .092, .092)]; K.tubeThrough(g, K.ringPts(L, .0, -PI, PI, 24, .0), .02, ich, true, sgN(8)); });
+          fringe(A.sh, { n: 9, y: -.005, r: .1, len: .13, flare: .03, mats: fth, w: .016, flat: true, t0: TO(sd) - 1.7, t1: TO(sd) + 1.7, tilt: .35 }); bandOn(A.el, -.2, -.27, .066, .062, ich, M(0xc81e1e), { inlay: 2 }); }
+        fringe(m.hips, { n: 26, rows: 2, y: .0, r: .255, len: .17, flare: .04, mats: fth, w: .02, flat: true, tilt: .3 });
+        for (const [Lg] of legs) { bandOn(Lg.kn, -.02, -.07, .072, .068, ich, M(0xc81e1e)); fringe(Lg.kn, { n: 8, y: -.06, r: .076, len: .09, flare: .02, mats: fth, w: .012, flat: true, t0: -1.2, t1: 1.2 }); } }
+      else { const lm = leatherMat(0x6a4428), dk = leatherMat(0x2a1a10);
+        for (const [A, sd] of arms) { spaulder(A, sd, { mat: lm, trim: dk, s: .96, n: 3, front: .2, strap: true, rivM: brass }); bandOn(A.sh, -.13, -.29, .088, .08, lm, dk, { t0: TO(sd) - 2.4, t1: TO(sd) + 2.4, inlay: 2, inlayM: dk }); }
+        for (const [Lg, sd] of legs) poleyn(Lg, sd, { mat: lm, trim: dk, s: .95 });
+        bakeOn(T, g => { const Cq = [lv(.545, .205, .16, .15, 2.4), lv(.6, .158, .122, .12, 2.2)]; plateL(g, Cq, -PI, PI, lm, { seg: 30, rollTop: true, rollM: dk, r: .006 }); }); }
+    }
+    // ----- gladiators and other limb-only kits: historically distinct pieces per fighter -----
+    if (limbsOnly) {
+      const gladK = { murm: ['R', 'L', 0], thraex: ['R', 'LR', 1], provoc: ['R', 'L', 0], secutor: ['R', 'L', 0], dimach: ['LR', '', 0], retiar: ['L', '', 0], hoplo: ['R', 'LR', 1], roman: ['R', 'LR', 0], egypt: ['', 'LR', 0], zulu: ['', '', 0] }[ST];
+      const manS = gladK ? gladK[0] : (o.manica ? 'R' : ''), grS = gladK ? gladK[1] : (o.greaves ? 'LR' : ''), high = gladK ? gladK[2] : 0;
+      for (const [A, sd] of arms) if (manS.includes(sd < 0 ? 'R' : 'L')) manica(A, sd, { mat: steel, trim: steel2, pad: fabricMat(0xd8ccb0) });
+      for (const [Lg, sd] of legs) { if (grS.includes(sd < 0 ? 'R' : 'L')) greave(Lg, sd, { mat: steel, trim: steel2, high, emboss: true, pad: fabricMat(0xd8ccb0) });
+        else if (['murm', 'provoc', 'secutor', 'retiar'].includes(ST)) bakeOn(Lg.kn, g => { const wm = fabricMat(0xd8ccb0); if (AQ) K.wrap(g, y => { const r = .062 - .01 * clamp((-.1 - y) / .25, 0, 1); return [r, r + .006, r + .004]; }, -.05, -.36, { pitch: .026, mat: wm }); else { const L = tube(g, -.05, -.36, .07, .058, wm); for (let k = 0; k < 6; k++) rim(g, L, -.06 - k * .05, -PI, PI, wm, .004); } }); }
+      if (ST === 'egypt') { for (const [A, sd] of arms) { bandOn(A.el, -.08, -.28, .068, .06, gold, gold, { inlay: 4, inlayM: M(0x1f5a9a, { roughness: .4 }), stone: M(0x1f6a8a, { roughness: .3 }) }); bandOn(A.sh, -.14, -.19, .085, .083, gold, gold, { inlay: 2, inlayM: M(0xb02a1a) }); }
+        bakeOn(m.hips, g => { const sh0 = new THREE.Shape(); sh0.moveTo(-.11, 0); sh0.lineTo(.11, 0); sh0.lineTo(.05, -.32); sh0.lineTo(-.05, -.32); sh0.closePath(); const ap = part(new THREE.ExtrudeGeometry(sh0, { depth: .006, bevelEnabled: false }), fabricMat(0xf4efe0), g, 0, -.04, .2); ap.rotation.x = -.18;
+          const gb = part(new THREE.ExtrudeGeometry(sh0, { depth: .004, bevelEnabled: false }).scale(.6, .3, 1), gold, g, 0, -.05, .208); gb.rotation.x = -.18; for (let i = 0; i < 5; i++) part(BOX(.08 - i * .008, .006, .008), i % 2 ? M(0x1f5a9a) : M(0xb02a1a), g, 0, -.12 - i * .04, .2 + .02 + i * .007); });
+        for (const [Lg] of legs) for (const y of [-.38, -.33]) bandOn(Lg.kn, y, y - .02, .056, .056, gold, gold); }
+      if (ST === 'zulu') { const tails = [M(0xf0ece0, { roughness: 1 }), M(0x1a1410, { roughness: 1 }), M(0xd8d0c0, { roughness: 1 })], hide = leatherMat(0x6a4a30);
+        for (const [A, sd] of arms) { bandOn(A.sh, -.1, -.13, .085, .082, hide, hide); fringe(A.sh, { n: 16, rows: 2, y: -.115, r: .085, len: .17, flare: .03, mats: tails, w: .013, sides: 6, tilt: .25, tuft: true }); }
+        for (const [Lg] of legs) { bandOn(Lg.kn, -.04, -.07, .07, .068, hide, hide); fringe(Lg.kn, { n: 16, rows: 2, y: -.055, r: .07, len: .16, flare: .03, mats: tails, w: .012, sides: 6, tilt: .2, tuft: true }); }
+        bakeOn(m.hips, g => { const S = [lv(-.34, .25, .2, .23, 2.4), lv(.02, .225, .17, .18, 2.4)]; plateL(g, S, PI - .95, PI + .95, hide, { seg: 16, thick: false, rollM: leatherMat(0x2a1a10), r: .005 }); }); }
+    }
   };
   if (type === 'samurai') {
     const lac = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x15151a).convertSRGBToLinear(), roughness: .22, metalness: .1, side: THREE.DoubleSide }); lac.userData.uid = 'lac';
@@ -3945,15 +4149,47 @@ function dressArmor(m, type, o = {}) {
       shell(g, C, lac);
       for (let k = 0; k < 7; k++) { const y = .03 + k * .072, a = loftAt(C, y + .035); const L = [lv(y, a.ax + .012, a.bf + .014, a.bb + .012, 2.8), lv(y + .075, a.ax + .004, a.bf + .005, a.bb + .004, 2.8)]; if (AQ) odo(g, L, -Math.PI, Math.PI, 7, .004); else lameUV(shell(g, L, lacM, -Math.PI, Math.PI, 36), y, y + .075, 7); }
       rim(g, C, .555, -Math.PI, Math.PI, goldS, .009);
-      for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) { const a = -Math.PI + (i + .5) * TAU / 4, y = .0 - row * .07; const L = [lv(y - .08, .27 + row * .02, .2 + row * .02, .19 + row * .02, 2.6), lv(y, .25 + row * .015, .18 + row * .015, .17 + row * .015, 2.6)]; if (AQ) odo(g, L, a - .72, a + .72, 2, row < 2 ? .012 : 0); else lameUV(shell(g, L, lacM, a - .72, a + .72, 12), y - .08, y, 2); }
+      // kusazuri: four big laced skirts (front, back, both sides), five lames each, belling out toward the hem
+      for (let row = 0; row < 5; row++) for (let i = 0; i < 4; i++) { const a = i * TAU / 4, hw = .74, y = .02 - row * .07, d = row * .014, ds = row * .008; const L = [lv(y - .082, .238 + ds + .014, .19 + d + .018, .18 + d + .016, 2.6), lv(y, .232 + ds, .184 + d, .174 + d, 2.6)]; if (AQ) odo(g, L, a - hw, a + hw, 3, row < 4 ? .012 : 0); else lameUV(shell(g, L, lacM, a - hw, a + hw, 12), y - .082, y, 3); if (row === 4) rim(g, L, y - .079, a - hw, a + hw, goldS, .005); }
+      // sendan-no-ita (wearer's right: three laced lames) and kyubi-no-ita (left: one solid plate) hang in front of the armpits
+      for (const sd of [-1, 1]) { const tc = sd * .64, at = (y, gr) => { const a = loftAt(C, y); return lv(y, a.ax + gr, a.bf + gr + .006, a.bb + gr, 2.8); };
+        if (sd < 0) for (let k = 0; k < 3; k++) { const yT = .5 - k * .07, yB = yT - .082, L = [at(yB, .036 + k * .004), at(yT, .032 + k * .004)]; if (AQ) odo(g, L, tc - .21, tc + .21, 1, k < 2 ? .01 : 0); else lameUV(shell(g, L, lacM, tc - .21, tc + .21, 6), yB, yT, 1); }
+        else { const L = [at(.29, .04), at(.4, .036), at(.5, .03)]; shell(g, L, lac, tc - .2, tc + .2, 8); if (AQ) K.thick(g, L, tc - .2, tc + .2, { th: .003, seg: 8, mat: lac, lin: lac, top: true }); rim(g, L, .293, tc - .2, tc + .2, goldS, .005); rim(g, L, .497, tc - .2, tc + .2, goldS, .005); for (const dy of [.33, .45]) { const q = loftSurf(L, tc, dy, .004); part(new THREE.SphereGeometry(.008, 8, 5), goldS, g, q.p.x, q.p.y, q.p.z); } } }
+      // tsurubashiri: stencilled deerskin stretched over the front of the do so the bowstring runs smooth
+      { const tsT = genCanvas(128, 128, (x, w, h) => { x.fillStyle = '#c8a46c'; x.fillRect(0, 0, w, h); x.fillStyle = '#26366a';
+          for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) { const cx = i * 32 + (j % 2) * 16, cy = j * 32 + 16; x.beginPath(); for (let q = 0; q < 12; q++) { const a = q / 12 * TAU, r = q % 2 ? 4 : 10; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } x.fill(); x.fillStyle = '#c8a46c'; x.beginPath(); x.arc(cx, cy, 2.5, 0, TAU); x.fill(); x.fillStyle = '#26366a'; } }, 'tsurubashiri');
+        tsT.wrapS = tsT.wrapT = THREE.RepeatWrapping; tsT.repeat.set(2, 2); const tsM = new THREE.MeshStandardMaterial({ map: tsT, roughness: .75, side: THREE.DoubleSide }); tsM.userData.uid = 'tsuruM';
+        const TS = [.1, .2, .3, .42].map(y => { const a = loftAt(C, y); return lv(y, a.ax + .026, a.bf + .03, a.bb + .026, 2.8); }), fu = leatherMat(0x4a2414);
+        shell(g, TS, tsM, -.78, .78, 18); if (AQ) K.thick(g, TS, -.78, .78, { th: .002, seg: 18, mat: tsM, lin: fu, top: true }); rim(g, TS, .104, -.78, .78, fu, .005); rim(g, TS, .416, -.78, .78, fu, .005);
+        for (const t of [-.78, .78]) K.tubeThrough(g, [.104, .2, .3, .416].map(y => loftSurf(TS, t, y, .001).p), .005, fu, false, 6); }
       if (AQ) odoFlush(g);
     });
-    for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.sh, g => { for (let k = 0; k < 5; k++) { const y = .04 - k * .065; const L = [lv(y - .07, .15 + k * .004, .16, .15), lv(y, .14 + k * .004, .15, .14)]; if (AQ) odo(g, L, sd > 0 ? -.6 : -2.5, sd > 0 ? 2.5 : .6, 3, k < 4 ? .01 : 0); else lameUV(shell(g, L, lacM, sd > 0 ? -.6 : -2.5, sd > 0 ? 2.5 : .6, 14), y - .07, y, 3); } if (AQ) odoFlush(g); });
+    // o-sode: big rectangular laced boards hung off each shoulder: a kanmuri-ita on top, six lames, gilt edges; they stand away from the arm and flare outward
+    for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.sh, g => { const pv = new THREE.Group(); pv.rotation.z = sd * .11; g.add(pv); const sg = new THREE.Group(); sg.position.x = -sd * .162; pv.add(sg);
+      const R = .28, o0 = TO(sd), hw = .43, n = 6, t0 = o0 - hw, t1 = o0 + hw;
+      const KB = [lv(.03, R + .004, R + .004, R + .004, 2), lv(.07, R - .002, R - .002, R - .002, 2), lv(.094, R - .018, R - .018, R - .018, 2)];
+      shell(sg, KB, lac, t0 - .025, t1 + .025, 16); if (AQ) K.thick(sg, KB, t0 - .025, t1 + .025, { th: .004, seg: 16, mat: lac, lin: lac, top: true }); K.roll(sg, KB, .091, t0 - .025, t1 + .025, .0055, goldS); K.roll(sg, KB, .034, t0 - .025, t1 + .025, .0042, goldS);
+      for (const dt of [-.3, 0, .3]) { const q = loftSurf(KB, o0 + dt, .056, .004); part(new THREE.SphereGeometry(dt ? .008 : .013, 8, 5), goldS, sg, q.p.x, q.p.y, q.p.z); }
+      for (let k = 0; k < n; k++) { const yT = .045 - k * .062, yB = yT - .074, rT = R + k * .0035, rB = rT + .007, L = [lv(yB, rB, rB, rB, 2), lv(yT, rT, rT, rT, 2)];
+        if (AQ) odo(sg, L, t0, t1, 5, k < n - 1 ? .01 : 0); else lameUV(shell(sg, L, lacM, t0, t1, 14), yB, yT, 5);
+        if (k === n - 1) rim(sg, L, yB + .003, t0, t1, goldS, .005); }
+      // mimi-ito edging laces down both sides of the sode
+      for (const t of [t0 + .006, t1 - .006]) K.tubeThrough(sg, Array.from({ length: 7 }, (_, i) => { const y = .03 - i * .058, r = R + Math.min(5, i) * .0035 + .008; return loftPt(lv(y, r, r, r, 2), t); }), .0055, M(o.lace || 0xb3261a), false, 6);
+      if (AQ) odoFlush(sg); });
     if (m.beltBox) m.beltBox.visible = false;
     for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.el, g => { const L = tube(g, -.06, -.27, .068, .06, lac); for (let k = 0; k < 3; k++) rim(g, L, -.1 - k * .06, -Math.PI, Math.PI, goldS, .004); });
-    for (const Lg of [m.LL, m.RL]) { bakeOn(Lg.hp, g => { for (let k = 0; k < 3; k++) { const y = -.04 - k * .07; const L = [lv(y - .07, .105, .13, .06), lv(y, .1, .12, .06)]; if (AQ) odo(g, L, -1.4, 1.4, 2, k < 2 ? .008 : 0); else lameUV(shell(g, L, lacM, -1.4, 1.4, 12), y - .07, y, 1.5); } if (AQ) odoFlush(g); });
-      bakeOn(Lg.kn, g => { const L = [lv(-.05, .08, .09, .075), lv(-.4, .072, .08, .07)]; shell(g, L, lac, -1.9, 1.9, 12); for (let k = 0; k < 4; k++) rim(g, L, -.09 - k * .08, -1.8, 1.8, goldS, .004);
-        if (AQ) { K.thick(g, L, -1.9, 1.9, { th: .003, seg: 20, mat: lac, lin: cloth0(0x1c1c26) }); for (const y of [-.1, -.36]) K.strapOn(g, L, Array.from({ length: 9 }, (_, i) => [1.8 + i / 8 * (TAU - 3.6), y]), .009, { mat: cordM, off: .003, th: .003, rivA: false, tip: false }); } }); }
+    // haidate: a split apron of small lacquered plates on a cloth backing tied round each thigh; suneate: three hinged splints and a tateage over the knee
+    for (const [Lg, sd] of [[m.LL, 1], [m.RL, -1]]) { const hr = y => .128 + (y + .38) * .13, h0 = sd > 0 ? -.55 : -1.62, h1 = sd > 0 ? 1.62 : .55;
+      bakeOn(Lg.hp, g => { const BK = [-.4, -.24, -.08, .0].map(y => lv(y, hr(y) - .004, hr(y) + .014, hr(y) * .8, 2.3)), bkM = fabricMat(0x1c2340);
+        shell(g, BK, bkM, h0 - .05, h1 + .05, 18); rim(g, BK, -.397, h0 - .05, h1 + .05, goldS, .005); for (const t of [h0 - .05, h1 + .05]) K.tubeThrough(g, [-.397, -.2, -.02].map(y => loftSurf(BK, t, y, .001).p), .005, goldS, false, 5);
+        for (let k = 0; k < 5; k++) { const yT = -.11 - k * .056, yB = yT - .064, L = [lv(yB, hr(yB) + .008, hr(yB) + .028, hr(yB) * .8 + .006, 2.3), lv(yT, hr(yT) + .002, hr(yT) + .02, hr(yT) * .8, 2.3)];
+          if (AQ) odo(g, L, h0 + .1, h1 - .1, 3, k < 4 ? .008 : 0); else lameUV(shell(g, L, lacM, h0 + .1, h1 - .1, 12), yB, yT, 3); }
+        if (AQ) { odoFlush(g); K.strapOn(g, K.grow(BK, .003), Array.from({ length: 9 }, (_, i) => [h1 + .05 + i / 8 * (TAU - (h1 - h0) - .1), -.04]), .012, { mat: cordM, off: .002, th: .003, rivA: false, tip: false }); } });
+      bakeOn(Lg.kn, g => { const L = [lv(-.4, .072, .08, .07), lv(-.22, .08, .094, .078), lv(-.05, .08, .09, .075)];
+        for (const tc of [-1.2, 0, 1.2]) { const a0 = tc - .56, a1 = tc + .56; shell(g, L, lac, a0, a1, 8); rim(g, L, -.397, a0, a1, goldS, .004); rim(g, L, -.054, a0, a1, goldS, .004); if (AQ) K.thick(g, L, a0, a1, { th: .003, seg: 8, mat: lac, lin: cloth0(0x1c1c26), top: true }); }
+        for (const t of [-.6, .6]) K.tubeThrough(g, [-.07, -.22, -.38].map(y => loftSurf(L, t, y, .004).p), .0042, goldS, false, 6);
+        const TA = [lv(-.05, .084, .1, .078, 2.2), lv(.02, .09, .112, .08, 2.2), lv(.075, .086, .104, .078, 2.2)]; shell(g, TA, lac, -1.05, 1.05, 12); rim(g, TA, .072, -1.05, 1.05, goldS, .0045); { const q = loftSurf(TA, 0, .02, .004); part(new THREE.SphereGeometry(.011, 8, 5), goldS, g, q.p.x, q.p.y, q.p.z); }
+        if (AQ) for (const y of [-.1, -.36]) K.strapOn(g, L, Array.from({ length: 9 }, (_, i) => [1.8 + i / 8 * (TAU - 3.6), y]), .009, { mat: cordM, off: .003, th: .003, rivA: false, tip: false }); }); }
     // mon crest, throat guard, kanamono fittings, agemaki bow, tachi
     bakeOn(T, g => {
       const C = [lv(.02, .23, .165, .155, 2.8), lv(.2, .24, .175, .16, 2.8), lv(.4, .252, .18, .16, 2.8), lv(.52, .232, .16, .148, 2.8), lv(.57, .16, .11, .11, 2.4)];
@@ -3964,7 +4200,7 @@ function dressArmor(m, type, o = {}) {
       const tg = new THREE.Group(); tg.position.set(-.24, .02, .05); tg.rotation.set(-.35, 0, .3); g.add(tg); part(new THREE.CylinderGeometry(.022, .018, .75, 10), lac, tg, 0, -.37, 0).scale.set(1, 1, .5); part(new THREE.CylinderGeometry(.018, .018, .22, 8), M(0xe8e0d0), tg, 0, .12, 0); part(new THREE.CylinderGeometry(.045, .045, .01, 16), goldS, tg, 0, .01, 0);
     });
     for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.sh, g => { const k = part(BOX(.16, .02, .04), goldS, g, sd * .02, .06, 0); k.rotation.z = sd * .18; for (let i = 0; i < 3; i++) part(new THREE.SphereGeometry(.01, 6, 4), goldS, g, sd * .02 + (i - 1) * .05, .07, .02); });
-    outfit(); m.armored = type; return;
+    forge(); outfit(); m.armored = type; return;
   }
   const bodyMat = plate ? steel : seg ? steel : chain ? mailM : scaleA ? (AQ ? leatherMat(0x2a1c12) : scaleMat(o.metal || 0x8a8c90)) : lea;
   // ---- torso ----
@@ -4020,37 +4256,31 @@ function dressArmor(m, type, o = {}) {
   const arms = [[m.R, -1], [m.L, 1]];
   for (const [A, sd] of arms) {
     const right = sd < 0;
-    if (plate || seg || (o.pads && right) || o.pauldrons) bakeOn(A.sh, g => { // pauldron: domed cop + stacked lames
+    if (!plate && !seg && !scaleA && ((o.pads && right) || o.pauldrons)) bakeOn(A.sh, g => { // pauldron: domed cop + stacked lames
       const D = dome(g, .12, -.04, steel, .9); part(new THREE.TorusGeometry(.12, .008, 5, 18), steel2, g, 0, -.04, 0).rotation.x = Math.PI / 2;
       for (let k = 0; k < (plate ? 3 : 2); k++) { const y = -.06 - k * .045; band(g, y - .05, y, .13 + k * .006, .125 + k * .006, .13, .125, .13, .125, steel, sd > 0 ? -.2 : -2.9, sd > 0 ? 2.9 : .2); }
       for (let i = 0; i < 3; i++) part(new THREE.SphereGeometry(.008, 5, 4), steel2, g, sd * .12, -.02 - i * .04, 0);
     });
     const tOa = sd * Math.PI / 2;
-    if (plate || (o.manica && right) || seg && right) bakeOn(A.sh, g => { if (AQ && !plate) { K.lames(g, { top: -.02, bot: -.3, n: 6, r0: .086, r1: .073, mat: steel, rivT: [tOa, tOa + 1.7, tOa - 1.7], rivM: o.metal ? brass : steel2 }); return; } const L = tube(g, -.04, -.3, .078, .07, plate ? steel : steel); for (let k = 0; k < 4 && !plate; k++) rim(g, L, -.08 - k * .055, -Math.PI, Math.PI, steel2, .005); });
-    if (o.manica && right && !plate) bakeOn(A.el, g => { if (AQ) { K.lames(g, { top: -.075, bot: -.29, n: 5, r0: .074, r1: .062, mat: steel, rivT: [tOa, tOa + 1.7, tOa - 1.7], rivM: o.metal ? brass : steel2 }); return; } const L = tube(g, -.02, -.28, .072, .06, steel); for (let k = 0; k < 5; k++) rim(g, L, -.04 - k * .05, -Math.PI, Math.PI, steel2, .005); });
-    if (plate || (o.manica && right)) bakeOn(A.el, g => { // couter with a fan wing, vambrace, gauntlet
-      dome(g, .07, -.04, steel); { const W = [lv(-.07, .085, .085, .085), lv(.04, .075, .075, .075)]; shell(g, W, steel, sd > 0 ? .9 : -2.24, sd > 0 ? 2.24 : -.9, 8); rim(g, W, -.068, sd > 0 ? .9 : -2.24, sd > 0 ? 2.24 : -.9, steel2, .005); }
+    if (plate) bakeOn(A.sh, g => { if (AQ && !plate) { K.lames(g, { top: -.02, bot: -.3, n: 6, r0: .086, r1: .073, mat: steel, rivT: [tOa, tOa + 1.7, tOa - 1.7], rivM: o.metal ? brass : steel2 }); return; } const L = tube(g, -.04, -.3, .078, .07, plate ? steel : steel); for (let k = 0; k < 4 && !plate; k++) rim(g, L, -.08 - k * .055, -Math.PI, Math.PI, steel2, .005); });
+    if (false) bakeOn(A.el, g => { if (AQ) { K.lames(g, { top: -.075, bot: -.29, n: 5, r0: .074, r1: .062, mat: steel, rivT: [tOa, tOa + 1.7, tOa - 1.7], rivM: o.metal ? brass : steel2 }); return; } const L = tube(g, -.02, -.28, .072, .06, steel); for (let k = 0; k < 5; k++) rim(g, L, -.04 - k * .05, -Math.PI, Math.PI, steel2, .005); });
+    if (plate) bakeOn(A.el, g => { // vambrace (couter and wing come from the forge)
       const L = tube(g, -.06, -.28, .07, .058, steel); rim(g, L, -.27, -Math.PI, Math.PI, steel2, .006);
     });
     if (plate) bakeOn(A.hand, g => { for (let k = 0; k < (AQ ? 2 : 3); k++) { const L = [lv(.05 - k * .03, .07, .07, .07, 2.6), lv(.02 - k * .03, .068, .072, .068, 2.6)]; shell(g, L, steel, -Math.PI, Math.PI, 14); if (AQ) { K.thick(g, L, -Math.PI, Math.PI, { th: .003, seg: 28 }); K.roll(g, L, .02 - k * .03 + .002, -Math.PI, Math.PI, .0028, steel); K.slot(g, L, sd * Math.PI / 2, .035 - k * .03, .016, .0032); } } if (!AQ) part(BOX(.13, .05, .13), steel, g, 0, -.045, .01); });
   }
   // ---- legs ----
   for (const [Lg, sd] of [[m.LL, 1], [m.RL, -1]]) {
-    if (plate || (o.greaves && !scaleA) || seg) bakeOn(Lg.kn, g => { // poleyn + greave + sabaton (scale armours wear their own open-backed bronze greaves below)
-      if (plate) { const P = dome(g, .085, -.04, steel, .7); const W = [lv(-.08, .1, .1, .1), lv(.03, .09, .09, .09)]; shell(g, W, steel, -1.2, 1.2, 10); rim(g, W, -.078, -1.2, 1.2, steel2, .005); }
+    if (legPlate) bakeOn(Lg.kn, g => { // greave (poleyn and sabatons come from the forge)
       const L = [lv(-.05, .085, .09, .085), lv(-.15, .095, .1, .105), lv(-.26, .088, .092, .095), lv(-.38, .072, .077, .074), lv(-.43, .074, .082, .076)]; shell(g, L, steel, -Math.PI, Math.PI, 22);
       const pts = []; for (let i = 0; i <= 8; i++) pts.push(loftSurf(L, 0, -.06 - i * .045, .002).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, .006, 5, false), steel2, g);
       rim(g, L, -.05, -Math.PI, Math.PI, steel2, .006);
-      if (plate) { if (Lg.foot) Lg.foot.visible = false;
-        for (let k = 0; k < 5; k++) { const L2 = [lv(-.5, .068 - k * .004, .062, .062), lv(-.43 + k * .004, .072 - k * .004, .066, .066)]; const sb = part(makeLoft(L2, -Math.PI / 2 - .1, Math.PI / 2 + .1, 14), steel, g, 0, -k * .012, -.02 + k * .045); rim(g, L2, -.43 + k * .004, -Math.PI / 2, Math.PI / 2, steel2, .004); }
-        const toe = part(new THREE.SphereGeometry(.06, 12, 8, 0, TAU, 0, Math.PI / 2), steel, g, 0, -.5, .2); toe.scale.set(1, .7, 1.6);
-        const heel = part(new THREE.SphereGeometry(.065, 12, 8, 0, TAU, 0, Math.PI / 2), steel, g, 0, -.48, -.05); heel.scale.set(1, .9, 1); part(BOX(.1, .02, .34), M(0x2a1a10), g, 0, -.505, .07); }
-      else rim(g, L, -.4, -Math.PI, Math.PI, strapM, .008);
+      rim(g, L, -.425, -Math.PI, Math.PI, steel2, .005);
       if (AQ && !plate) { K.thick(g, L, -Math.PI, Math.PI, { th: .003, seg: 36, lin: K.padLin, peekTop: .004 }); K.roll(g, L, -.428, -Math.PI, Math.PI, .003, steel);
         for (const y of [-.15, -.31]) K.strapOn(g, L, Array.from({ length: 9 }, (_, i) => [Math.PI / 2 + .5 + i / 8 * (Math.PI - 1), y]), .016, { bu: .45, off: .0035, rivM: o.metal ? brass : steel2 }); }
     });
-    if (plate) bakeOn(Lg.hp, g => { const L = tube(g, -.05, -.4, .092, .082, steel, -Math.PI * .7, Math.PI * .7, .01); rim(g, L, -.06, -Math.PI * .7, Math.PI * .7, steel2, .006); rivets(g, L, -.08, -.8, .8, 3); });
-    if (plate || seg) bakeOn(Lg.hp, g => { for (let k = 0; k < 2; k++) { const L = [lv(-.02 - k * .07, .102, .122, .08), lv(.05 - k * .07, .098, .116, .08)]; shell(g, L, steel, -.95, .95, 14); rim(g, L, -.02 - k * .07, -1.2, 1.2, steel2, .005); } });
+    if (legPlate) bakeOn(Lg.hp, g => { const L = CUI; shell(g, L, steel, -Math.PI * .7, Math.PI * .7, 24); rim(g, L, -.052, -Math.PI * .7, Math.PI * .7, steel2, .006); rim(g, L, -.4, -Math.PI * .7, Math.PI * .7, steel2, .005); rivets(g, L, -.08, -.8, .8, 3); });
+    if (false) bakeOn(Lg.hp, g => { for (let k = 0; k < 2; k++) { const L = [lv(-.02 - k * .07, .102, .122, .08), lv(.05 - k * .07, .098, .116, .08)]; shell(g, L, steel, -.95, .95, 14); rim(g, L, -.02 - k * .07, -1.2, 1.2, steel2, .005); } });
   }
 
   // ---- plate harness, high detail: thickness over leather linings, a hinged left side and buckled right side, shoulder straps, gussets,
@@ -4087,16 +4317,11 @@ function dressArmor(m, type, o = {}) {
     for (const [A, sd] of [[m.R, -1], [m.L, 1]]) {
       const tO = sd * Math.PI / 2, tI = -sd * Math.PI / 2;
       bakeOn(A.sh, g => { // pauldron lining and lames on sliding rivets, buckled arm strap; rerebrace with an inner strap
-        const D = skullLv(-.04, -.04 + .108, .12, .12, .12); K.thick(g, D, -Math.PI, Math.PI, { th: .004, seg: 36, top: false }); K.rvRow(g, D, -.02, tO - .9, tO + .9, 5, .0042, steel2);
-        for (let k = 0; k < 3; k++) { const y = -.06 - k * .045, a0 = sd > 0 ? -.2 : -2.9, a1 = sd > 0 ? 2.9 : .2, L = [lv(y - .05, .13 + k * .006, .13, .13), lv(y, .125 + k * .006, .125, .125)];
-          K.thick(g, L, a0, a1, { th: .003, seg: 28, top: false }); K.slot(g, L, a0 + .18, y - .024, .02); K.slot(g, L, a1 - .18, y - .024, .02); K.rv(g, L, tO, y - .024, .0042); }
         const RB = [lv(-.3, .07, .07, .07), lv(-.17, .0754, .0754, .0754), lv(-.04, .078, .078, .078)]; K.thick(g, RB, -Math.PI, Math.PI, { th: .003, seg: 28, top: false }); K.roll(g, RB, -.297, -Math.PI, Math.PI, .003, steel);
         K.strapOn(g, RB, Array.from({ length: 11 }, (_, i) => [tO + sd * (.5 + i / 10 * (TAU - 1)), -.215]), .018, { bu: .5, off: .0035, holes: 2 });
         K.hinge(g, RB, [tO, -.235], [tO, -.29], { n: 3, r: .0045, lw: .016 });
       });
       bakeOn(A.el, g => { // couter with lined wing, hinged vambrace closed by two straps
-        const D = skullLv(-.04, .03, .07, .07, .07); K.thick(g, D, -Math.PI, Math.PI, { th: .003, seg: 28, top: false }); K.rvRow(g, D, -.03, -2.4, 2.4, 5, .0036, steel2);
-        const W = [lv(-.07, .085, .085, .085), lv(.04, .075, .075, .075)], w0 = sd > 0 ? .9 : -2.24, w1 = sd > 0 ? 2.24 : -.9; K.thick(g, W, w0, w1, { th: .003, seg: 14 }); K.roll(g, W, .037, w0, w1, .003, steel);
         const VB = [lv(-.28, .058, .058, .058), lv(-.17, .0666, .0666, .0666), lv(-.06, .07, .07, .07)]; K.thick(g, VB, -Math.PI, Math.PI, { th: .003, seg: 28, top: false });
         K.hinge(g, VB, [tO, -.09], [tO, -.255], { n: 6, r: .0045, lw: .016 });
         for (const y of [-.12, -.225]) K.strapOn(g, VB, [[tI - sd * .75, y], [tI - sd * .25, y], [tI + sd * .25, y], [tI + sd * .75, y]], .015, { bu: .55, off: .0035 });
@@ -4114,20 +4339,16 @@ function dressArmor(m, type, o = {}) {
         for (const [dy, dz] of [[-.004, .0], [.012, -.004]]) { const n = new V3(-sd * .55, -.1, .83).normalize(), pl = part(new THREE.BoxGeometry(.013, .017, .0024), steel, g); pl.position.set(-sd * .022, -.036 + dy, .036 + dz); K.basis(pl, new V3().crossVectors(new V3(0, 1, 0), n).normalize(), new V3().crossVectors(n, new V3().crossVectors(new V3(0, 1, 0), n).normalize()), n); }
       });
     }
-    for (const [Lg, sd] of [[m.LL, 1], [m.RL, -1]]) {
+    if (legPlate) for (const [Lg, sd] of [[m.LL, 1], [m.RL, -1]]) {
       const tO = sd * Math.PI / 2, tI = -sd * Math.PI / 2;
       bakeOn(Lg.hp, g => { // cuisse lined and strapped round the back of the thigh, articulated lames above
-        const L = [lv(-.4, .082, .092, .082), lv(-.225, .0905, .1005, .0905), lv(-.05, .092, .102, .092)]; K.thick(g, L, -Math.PI * .7, Math.PI * .7, { th: .0035, seg: 26, top: false });
+        const L = CUI; K.thick(g, L, -Math.PI * .7, Math.PI * .7, { th: .0035, seg: 26, top: false });
         for (const y of [-.14, -.32]) K.strapOn(g, L, Array.from({ length: 7 }, (_, i) => [Math.PI * .66 + i / 6 * Math.PI * .68, y]), .02, { bu: .5, off: .004, holes: 2 });
-        for (let k = 0; k < 2; k++) { const L2 = [lv(-.02 - k * .07, .102, .122, .08), lv(.05 - k * .07, .098, .116, .08)]; K.thick(g, L2, -.95, .95, { th: .003, seg: 16, top: false }); for (const s of [-1, 1]) K.slot(g, L2, s * .75, .015 - k * .07, .02); }
       });
       bakeOn(Lg.kn, g => { // poleyn lining and wing, hinged greave with buckled inner straps, sabaton lames on sliding rivets
-        const W = [lv(-.08, .1, .1, .1), lv(.03, .09, .09, .09)]; K.thick(g, W, -1.2, 1.2, { th: .003, seg: 12 }); K.roll(g, W, .027, -1.2, 1.2, .003, steel); K.rvRow(g, W, -.02, -.9, .9, 4, .0038, steel2);
         const GR = [lv(-.43, .074, .082, .076), lv(-.38, .072, .077, .074), lv(-.26, .088, .092, .095), lv(-.15, .095, .1, .105), lv(-.05, .085, .09, .085)]; K.thick(g, GR, -Math.PI, Math.PI, { th: .0035, seg: 36 }); K.roll(g, GR, -.427, -Math.PI, Math.PI, .0035, steel);
         K.hinge(g, GR, [tO, -.09], [tO, -.37], { n: 8, r: .0048, lw: .018 });
         for (const y of [-.13, -.32]) K.strapOn(g, GR, [[tI - sd * .7, y], [tI - sd * .25, y], [tI + sd * .25, y], [tI + sd * .7, y]], .017, { bu: .55, off: .004 });
-        for (let k = 0; k < 5; k++) { const L2 = [lv(-.5, .068 - k * .004, .062, .062), lv(-.43 + k * .004, .072 - k * .004, .066, .066)], sub = new THREE.Group(); sub.position.set(0, -k * .012, -.02 + k * .045); g.add(sub);
-          K.thick(sub, L2, -Math.PI / 2 - .1, Math.PI / 2 + .1, { th: .0028, seg: 14, bot: false }); for (const s of [-1, 1]) K.rv(sub, L2, s * (Math.PI / 2 - .05), -.465 + k * .002, .0034); }
       });
     }
   }
@@ -4153,7 +4374,7 @@ function dressArmor(m, type, o = {}) {
       for (let k = 0; k < 3; k++) { const y = .56 + k * .025, L = [lv(y, .15 - k * .015, .13 - k * .012, .12 - k * .012), lv(y + .03, .12 - k * .014, .1 - k * .012, .1 - k * .012)]; K.thick(g, L, -Math.PI, Math.PI, { th: .0025, seg: 32 }); K.roll(g, L, y + .028, -Math.PI, Math.PI, .0024, steel); }
       for (let k = 0; k < 3; k++) { const y = .02 - k * .05, L = [lv(y - .055, .23 + k * .012, .17 + k * .012, .155 + k * .01, 2), lv(y, .215 + k * .01, .16 + k * .01, .145 + k * .01, 2)]; K.thick(g, L, -Math.PI, Math.PI, { th: .0028, seg: 40, top: false }); }
     });
-    for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.sh, g => { // shoulder guard: lined cop and lames on sliding rivets, brass lobate hinge to the collar
+    if (false) for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.sh, g => { // shoulder guard: lined cop and lames on sliding rivets, brass lobate hinge to the collar
       const tO = sd * Math.PI / 2, D = skullLv(-.04, -.04 + .108, .12, .12, .12); K.thick(g, D, -Math.PI, Math.PI, { th: .0035, seg: 36, top: false }); K.rvRow(g, D, -.025, tO - 1, tO + 1, 5, .0038, brass);
       for (let k = 0; k < 2; k++) { const y = -.06 - k * .045, a0 = sd > 0 ? -.2 : -2.9, a1 = sd > 0 ? 2.9 : .2, L = [lv(y - .05, .13 + k * .006, .13, .13), lv(y, .125 + k * .006, .125, .125)]; K.thick(g, L, a0, a1, { th: .0028, seg: 28, top: false }); K.slot(g, L, a0 + .2, y - .024, .02, .0036, brass); K.slot(g, L, a1 - .2, y - .024, .02, .0036, brass); K.rv(g, L, tO, y - .024, .0036, brass); }
       lobe(g, D, -sd * .5 + (sd > 0 ? 0 : Math.PI), .03, 0);
@@ -4229,18 +4450,18 @@ function dressArmor(m, type, o = {}) {
     });
     // tunic sleeves on bare upper arms; leather lamellar / scale shoulder guards
     for (const [A, sd] of [[m.R, -1], [m.L, 1]]) {
-      if (leather) bakeOn(A.sh, g => { const ta = sd > 0 ? -.3 : -2.8, tb = sd > 0 ? 2.8 : .3; for (let k = 0; k < 3; k++) { const y = .05 - k * .05; const L = [lv(y - .06, .13 + k * .006, .12, .12), lv(y, .12 + k * .006, .11, .11)]; shell(g, L, lea, ta, tb, 10); rim(g, L, y - .058, ta, tb, strapM, .004);
+      if (false) bakeOn(A.sh, g => { const ta = sd > 0 ? -.3 : -2.8, tb = sd > 0 ? 2.8 : .3; for (let k = 0; k < 3; k++) { const y = .05 - k * .05; const L = [lv(y - .06, .13 + k * .006, .12, .12), lv(y, .12 + k * .006, .11, .11)]; shell(g, L, lea, ta, tb, 10); rim(g, L, y - .058, ta, tb, strapM, .004);
         if (AQ) { K.thick(g, L, ta, tb, { th: .005, seg: 16, mat: lea, lin: o.quilt || o.ichca ? fabricMat(o.ichca || 0xcbbd98) : K.padLin }); if (o.ichca) for (const t of [ta + .35, sd * Math.PI / 2, tb - .35]) K.lace(g, L, t, y - .045, y - .045, 1, .012, fabricMat(0xe8dcc0), { off: .003, eyeM: lea }); else K.rvRow(g, L, y - .03, ta + .3, tb - .3, 3, .0042, brass); } } });
-      if (scaleA) bakeOn(A.sh, g => { const L = [lv(-.1, .13, .12, .12), lv(.04, .125, .115, .115), lv(.09, .07, .07, .07)], ta = sd > 0 ? -.4 : -2.7, tb = sd > 0 ? 2.7 : .4; shell(g, L, AQ ? leatherMat(0x2a1c12) : scaleMat(o.metal || 0x8a8c90), ta, tb, 12); rim(g, L, -.098, ta, tb, brass, .005);
+      if (false) bakeOn(A.sh, g => { const L = [lv(-.1, .13, .12, .12), lv(.04, .125, .115, .115), lv(.09, .07, .07, .07)], ta = sd > 0 ? -.4 : -2.7, tb = sd > 0 ? 2.7 : .4; shell(g, L, AQ ? leatherMat(0x2a1c12) : scaleMat(o.metal || 0x8a8c90), ta, tb, 12); rim(g, L, -.098, ta, tb, brass, .005);
         if (AQ) { scaleField(g, L, ta, tb, -.098, .07, o.lamellar ? .8 : .85); K.thick(g, L, ta, tb, { th: .004, seg: 18, mat: leatherMat(0x2a1c12), lin: K.padLin, peekTop: 0 }); for (const t of [ta + .06, tb - .06]) K.lace(g, L, t, -.09, .02, 4, .01, strapM); } });
-      if (chain) bakeOn(A.sh, g => { const D = dome(g, .11, -.03, steel, .8); part(new THREE.TorusGeometry(.11, .007, 5, 16), steel2, g, 0, -.03, 0).rotation.x = Math.PI / 2;
+      if (false) bakeOn(A.sh, g => { const D = dome(g, .11, -.03, steel, .8); part(new THREE.TorusGeometry(.11, .007, 5, 16), steel2, g, 0, -.03, 0).rotation.x = Math.PI / 2;
         if (AQ) { K.thick(g, D, -Math.PI, Math.PI, { th: .003, seg: 28, top: false, lin: K.padLin }); K.rvRow(g, D, -.012, -Math.PI, Math.PI, 10, .0032, steel2); const sp = K.asc(D); K.strapOn(g, sp, Array.from({ length: 7 }, (_, i) => [-1.2 + i * .4, .0 + Math.sin(i / 6 * Math.PI) * .045]), .02, { off: .003, rivM: steel2, tip: false }); } });
     }
     for (const [Lg, sd] of [[m.LL, 1], [m.RL, -1]]) {
-      if (chain) bakeOn(Lg.kn, g => { dome(g, .08, -.04, steel, .7); const L = [lv(-.08, .085, .09, .085), lv(-.4, .072, .08, .074)]; shell(g, L, steel, -1.6, 1.6, 12); rim(g, L, -.08, -1.5, 1.5, steel2, .005);
+      if (false) bakeOn(Lg.kn, g => { dome(g, .08, -.04, steel, .7); const L = [lv(-.08, .085, .09, .085), lv(-.4, .072, .08, .074)]; shell(g, L, steel, -1.6, 1.6, 12); rim(g, L, -.08, -1.5, 1.5, steel2, .005);
         if (AQ) { K.thick(g, skullLv(-.04, -.04 + .056, .08, .08, .08), -Math.PI, Math.PI, { th: .003, seg: 28, top: false }); K.rvRow(g, skullLv(-.04, -.04 + .056, .08, .08, .08), -.03, -1.2, 1.2, 4, .0036, steel2); K.thick(g, L, -1.6, 1.6, { th: .003, seg: 20 }); K.roll(g, L, -.398, -1.6, 1.6, .0028, steel);
           for (const y of [-.16, -.33]) K.strapOn(g, L, Array.from({ length: 7 }, (_, i) => [1.5 + i / 6 * (TAU - 3), y]), .016, { bu: .5, off: .0035 }); } });
-      if (scaleA) bakeOn(Lg.kn, g => { const L = [lv(-.05, .085, .095, .08), lv(-.22, .088, .098, .084), lv(-.4, .072, .08, .074)]; shell(g, L, brass, -1.7, 1.7, 14); rim(g, L, -.05, -1.6, 1.6, brass, .006);
+      if (false) bakeOn(Lg.kn, g => { const L = [lv(-.05, .085, .095, .08), lv(-.22, .088, .098, .084), lv(-.4, .072, .08, .074)]; shell(g, L, brass, -1.7, 1.7, 14); rim(g, L, -.05, -1.6, 1.6, brass, .006);
         if (AQ) { K.thick(g, L, -1.7, 1.7, { th: .003, seg: 22, mat: brass, lin: K.padLin, peekTop: .004 }); K.roll(g, L, -.398, -1.7, 1.7, .003, brass); const R2 = K.asc(L); K.tubeThrough(g, Array.from({ length: 9 }, (_, i) => loftSurf(R2, 0, -.07 - i * .037, .002).p), .0042, brass);
           for (const y of [-.15, -.32]) K.strapOn(g, L, Array.from({ length: 7 }, (_, i) => [1.62 + i / 6 * (TAU - 3.24), y]), .016, { bu: .5, off: .0035, rivM: brass, buM: brass, tipM: brass }); } });
     }
@@ -4267,7 +4488,7 @@ function dressArmor(m, type, o = {}) {
     }
   });
   if (type === 'plate' && !AQ) for (const [A, sd] of [[m.R, -1], [m.L, 1]]) bakeOn(A.hand, g => { for (let f = 0; f < 4; f++) { const fg = part(BOX(.022, .05, .03), steel, g, -.04 + f * .027, -.085, .04); fg.rotation.x = -.35; part(BOX(.022, .035, .028), steel, g, -.04 + f * .027, -.115, .06).rotation.x = -.9; } part(BOX(.03, .06, .03), steel, g, sd * .055, -.06, .045).rotation.z = sd * .4; });
-  outfit();
+  forge(); outfit();
   m.armored = type;
 }
 /* =================== Generals: heraldry, fur, engraved steel =================== */
@@ -4494,7 +4715,7 @@ function buildGeneralHelmet(H, head, crestM) {
   const merged = mergeStatic(hg); head.add(merged); return merged;
 }
 /* =================== Faces: skull shape, expression atlas =================== */
-const HEAD_L = [loftLv(.025, .06, .095, .055, 2.2, .01, .015), loftLv(.05, .092, .112, .085, 2.8, .008, .008), loftLv(.09, .112, .124, .108, 3.0), loftLv(.13, .118, .127, .118, 2.8), loftLv(.18, .121, .129, .124, 2.6), loftLv(.24, .121, .128, .125, 2.6), loftLv(.3, .115, .12, .119, 2.4), loftLv(.33, .1, .102, .103, 2.2), loftLv(.35, .065, .066, .068, 2), loftLv(.358, 0, 0, 0, 2)];
+const HEAD_L = [loftLv(.012, .068, .099, .056, 2.7, .012, .017), loftLv(.045, .101, .113, .087, 3.4, .008, .008), loftLv(.09, .115, .124, .108, 3.0), loftLv(.13, .118, .127, .118, 2.8), loftLv(.18, .121, .129, .124, 2.6), loftLv(.24, .121, .128, .125, 2.6), loftLv(.3, .115, .12, .119, 2.4), loftLv(.33, .1, .102, .103, 2.2), loftLv(.35, .065, .066, .068, 2), loftLv(.358, 0, 0, 0, 2)];
 const FACE_T = 1.05, FACE_Y0 = .08, FACE_Y1 = .32, FACE_COLS = 6, FACE_ROWS = 4;
 var FACE_ATLAS = {};
 // expressions: 0 neutral, 1 angry, 2 shout, 3 pain, 4 fear, 5 blink, 6 dead, 7 snarl; each in three gaze directions
@@ -4834,7 +5055,19 @@ function skinLimb(parent, joint, jy, blend, ys, rf, mat) {
   const mesh = new THREE.SkinnedMesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; parent.add(mesh);
   let r = parent; while (r.parent) r = r.parent; r.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton([b0, b1]));
-  mesh.userData.limb = { jy }; return mesh;
+  mesh.userData.limb = { jy, blend, ys, rf, parent, joint }; return mesh;
+}
+// a garment layer skinned to the same two bones as a limb: sleeves, trousers, mail and padding that bend at the elbow / knee instead of rigid tubes
+// grow(y, th) -> extra radius; y0 > y1 in limb space; ends flare into a turned hem
+function skinSleeve(limb, y0, y1, grow, mat, o = {}) {
+  const L = limb && limb.userData.limb; if (!L) return null;
+  const ys = [y0, ...L.ys.filter(y => y < y0 - .004 && y > y1 + .004), y1].sort((a, b) => b - a), hem = o.hem ?? .006;
+  const rf = (y, th) => { const r = L.rf(Math.min(L.ys[0] - .001, Math.max(L.ys[L.ys.length - 1] + .001, y)), th), g = grow(y, th) + hem * (sm01((y - y0 + .02) / .02) + (o.hemTop === false ? 0 : 0) + sm01((y1 + .02 - y) / .02)); return [Math.max(.004, r[0] + g), Math.max(.004, r[1] + g)]; };
+  const g = tubeGeo(ys, rf, o.N || 22), P = g.attributes.position, si = [], sw = [];
+  for (let i = 0; i < P.count; i++) { const w = sm01((L.jy + L.blend - P.getY(i)) / (2 * L.blend)); si.push(0, 1, 0, 0); sw.push(1 - w, w, 0, 0); }
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const mt = mat.skinning ? mat : skinnedMat(mat); mt.side = THREE.DoubleSide;
+  const mesh = new THREE.SkinnedMesh(g, mt); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; L.parent.add(mesh); mesh.bind(limb.skeleton, limb.bindMatrix); mesh.userData.sleeve = true; return mesh;
 }
 // make a limb slimmer (under armour) between two heights; works on the bind-pose geometry
 function thinLimb(mesh, y0, y1, k) {
@@ -4844,21 +5077,23 @@ function thinLimb(mesh, y0, y1, k) {
   P.needsUpdate = true; mesh.geometry.computeVertexNormals();
 }
 function skinnedMat(base) { const m = base.clone(); m.skinning = true; m.userData = Object.assign({}, base.userData, { uid: (base.userData.uid || 'skin' + base.color.getHexString()) + 'K' }); return m; }
-const ARM_T = [[.05, 0], [.044, .04], [.03, .062], [.008, .074], [-.02, .076], [-.07, .071], [-.12, .066], [-.17, .063], [-.22, .059], [-.27, .054], [-.3, .051], [-.32, .05], [-.345, .052], [-.375, .056], [-.41, .056], [-.46, .051], [-.51, .046], [-.56, .041], [-.6, .037], [-.63, .035], [-.65, .03], [-.662, 0]];
-const ARM_Y = ARM_T.map(p => p[0]).concat([-.035, -.1, -.145, -.195, -.245, -.31, -.33, -.39, -.435, -.485, -.535, -.58]).sort((a, b) => b - a);
+const ARM_T = [[.056, 0], [.05, .043], [.036, .066], [.012, .078], [-.02, .08], [-.06, .075], [-.1, .068], [-.15, .064], [-.2, .06], [-.25, .055], [-.29, .05], [-.32, .047], [-.345, .05], [-.375, .057], [-.41, .058], [-.46, .052], [-.51, .045], [-.56, .039], [-.6, .034], [-.63, .032], [-.65, .028], [-.662, 0]];
+const ARM_Y = ARM_T.map(p => p[0]).concat([-.04, -.08, -.125, -.175, -.225, -.27, -.305, -.333, -.36, -.39, -.435, -.485, -.535, -.58, -.615]).sort((a, b) => b - a);
 function armRF(side) {
   const out = side * Math.PI / 2;
   return (y, th) => {
     let r = tableAt(ARM_T, y); if (r <= 0) return [0, 0];
     let b = .009 * angG(th, out, 1.2) * gauss(y, -.03, .06) + .006 * angG(th, .4, .7) * gauss(y, 0, .05) + .006 * angG(th, Math.PI - .4, .7) * gauss(y, 0, .05);
     b += .017 * angG(th, 0, .8) * gauss(y, -.17, .06) + .015 * angG(th, Math.PI, .85) * gauss(y, -.13, .075) + .006 * angG(th, out, .6) * gauss(y, -.12, .03);
-    b += .008 * angG(th, Math.PI, .45) * gauss(y, -.33, .022);
-    b += .013 * angG(th, side * .6, .7) * gauss(y, -.39, .05) + .009 * angG(th, -side * .7, .8) * gauss(y, -.42, .06);
-    const fl = y < -.48 ? sm01((-.48 - y) / .1) : 0;
-    return [(r + b) * (1 - .18 * fl), (r + b) * (1 + .06 * fl)];
+    b += .008 * angG(th, Math.PI, .45) * gauss(y, -.33, .022) - .006 * angG(th, 0, .5) * gauss(y, -.325, .02) + .004 * angG(th, -out, .45) * gauss(y, -.325, .018);
+    b += .006 * angG(th, out, .9) * gauss(y, .0, .045) + .007 * angG(th, 0, .5) * gauss(y, -.2, .05) + .005 * angG(th, Math.PI + side * .4, .5) * gauss(y, -.1, .05);
+    b += .016 * angG(th, side * .6, .7) * gauss(y, -.39, .05) + .011 * angG(th, -side * .7, .8) * gauss(y, -.42, .06) - .004 * angG(th, side * 1.6, .5) * gauss(y, -.55, .06);
+    b += .012 * angG(th, out, .8) * gauss(y, -.045, .055) + .006 * angG(th, out * .4, .6) * gauss(y, -.02, .05) + .006 * angG(th, Math.PI - out * .4, .6) * gauss(y, -.02, .05);
+    const fl = y < -.48 ? sm01((-.48 - y) / .1) : 0, ua = gauss(y, -.21, .09) * (1 - angG(th, 0, .6) * .5);
+    return [(r + b) * (1 - .18 * fl - .13 * ua), (r + b) * (1 + .06 * fl + .03 * ua)];
   };
 }
-const LEG_T = [[.075, 0], [.065, .07], [.04, .094], [-.01, .101], [-.08, .1], [-.15, .096], [-.22, .089], [-.29, .081], [-.35, .073], [-.4, .066], [-.43, .063], [-.46, .061], [-.5, .063], [-.55, .065], [-.6, .062], [-.65, .056], [-.7, .049], [-.76, .043], [-.81, .039], [-.85, .038], [-.875, .03], [-.885, 0]];
+const LEG_T = [[.075, 0], [.065, .07], [.04, .095], [-.01, .102], [-.08, .1], [-.15, .095], [-.22, .087], [-.29, .078], [-.35, .07], [-.4, .063], [-.43, .06], [-.46, .059], [-.5, .062], [-.55, .065], [-.6, .062], [-.65, .055], [-.7, .047], [-.76, .04], [-.81, .036], [-.85, .036], [-.875, .03], [-.885, 0]];
 const LEG_Y = LEG_T.map(p => p[0]).concat([-.045, -.115, -.185, -.255, -.32, -.375, -.415, -.445, -.48, -.525, -.575, -.625, -.675, -.73, -.785, -.83]).sort((a, b) => b - a);
 function legRF(side) {
   const inner = -side * Math.PI / 2;
@@ -4868,6 +5103,7 @@ function legRF(side) {
     b += .013 * angG(th, Math.PI, 1) * gauss(y, -.17, .12) + .01 * angG(th, 0, .42) * gauss(y, -.44, .025) - .004 * angG(th, inner, .6) * gauss(y, -.46, .03);
     b += .021 * angG(th, Math.PI + side * .55, .6) * gauss(y, -.56, .06) + .015 * angG(th, Math.PI - side * .55, .55) * gauss(y, -.54, .05) + .005 * angG(th, side * .35, .4) * gauss(y, -.58, .08);
     b -= .007 * angG(th, Math.PI, .6) * gauss(y, -.79, .04); b += .006 * angG(th, inner, .5) * gauss(y, -.85, .02) + .006 * angG(th, -inner, .5) * gauss(y, -.86, .02);
+    b += .012 * angG(th, -side * .7, .45) * gauss(y, -.36, .04) + .008 * angG(th, side * .9, .5) * gauss(y, -.3, .07) + .005 * angG(th, Math.PI, .35) * gauss(y, -.8, .04) - .005 * angG(th, Math.PI, .9) * gauss(y, -.43, .025);
     const shin = y < -.45 ? .92 : 1;
     return [(r + b) * shin, r + b];
   };
@@ -4881,11 +5117,17 @@ const _mx = (x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4()
 const FIST = {};
 function fistGeo(side) { // a closed fist: back of the hand, four curled fingers with knuckles, thumb wrapped over
   if (FIST[side]) return FIST[side];
-  const sp = new THREE.SphereGeometry(1, 12, 9), L = [];
-  L.push([sp, _mx(side * .008, -.032, 0, .03, .048, .047)]);
-  for (let i = 0; i < 4; i++) { const z = -.03 + i * .02, ln = i === 1 ? 1.06 : i === 3 ? .88 : 1; L.push([sp, _mx(side * .004, -.073 * ln, z, .031, .022, .0105)]); L.push([sp, _mx(side * .019, -.06 * ln, z, .012, .013, .011)]); }
-  L.push([sp, _mx(-side * .022, -.048, .036, .013, .032, .014, .5, 0, side * .35)]);
-  L.push([sp, _mx(-side * .016, -.072, .025, .012, .016, .013)]);
+  const sp = new THREE.SphereGeometry(1, 10, 7), L = [], k = 1.1;
+  L.push([sp, _mx(side * .009 * k, -.03 * k, -.002, .027 * k, .045 * k, .046 * k)]); // back of the hand
+  L.push([sp, _mx(-side * .008 * k, -.036 * k, .0, .024 * k, .04 * k, .042 * k)]); // palm
+  for (let i = 0; i < 4; i++) { const z = (-.0285 + i * .019) * k, ln = (i === 1 ? 1.05 : i === 3 ? .86 : i === 2 ? 1.0 : .97) * k, w = (i === 3 ? .0082 : .0095) * k;
+    L.push([sp, _mx(side * .019 * k, -.066 * ln, z, .0115 * k, .0115 * k, w * 1.15)]); // knuckle
+    L.push([sp, _mx(side * .018 * k, -.081 * ln, z, .0118 * k, .017 * ln, w)]); // proximal phalanx, pointing down
+    L.push([sp, _mx(side * .001 * k, -.095 * ln, z, .0175 * k, .0108 * k, w * .96)]); // middle phalanx, across under the palm
+    L.push([sp, _mx(-side * .015 * k, -.085 * ln, z, .0092 * k, .0125 * k, w * .9)]); } // tip tucked into the palm
+  L.push([sp, _mx(-side * .021 * k, -.044 * k, .031 * k, .014 * k, .028 * k, .015 * k, .45, 0, side * .3)]); // thenar / thumb metacarpal
+  L.push([sp, _mx(-side * .016 * k, -.073 * k, .043 * k, .011 * k, .017 * k, .0115 * k, .2, 0, side * .5)]);
+  L.push([sp, _mx(-side * .002 * k, -.089 * k, .034 * k, .0145 * k, .0098 * k, .0105 * k)]); // thumb tip over the index finger
   return FIST[side] = mergeGeos(L);
 }
 function footGeo() {
@@ -4934,9 +5176,11 @@ function attachGLB(m, key) {
   m.root.traverse(o => { if (o.isMesh && !keep.has(o)) { o.visible = false; o.userData.glbHidden = true; } });
   for (const src of g.tpl.children) { const k = src.name.replace(/^BK_/, '').replace(/[._]\d+$/, ''), node = src.clone(); node.position.set(0, 0, 0); node.quaternion.identity(); node.scale.set(1, 1, 1); node.userData.glbPart = k;
     if (k === 'shield') { if (!m.shield) continue; m.L.el.add(node); m.root.updateMatrixWorld(true); m.shield.attach(node); continue; }
-    if (J[k]) J[k].add(node); }
+    if (J[k]) { J[k].add(node); if (J[k] === m.head) node.scale.setScalar(1 / m.head.scale.x); } }
   m.glb = key; return true;
 }
+// adult proportions: ~7 heads tall, longer legs, broader shoulders
+const HEAD_K = .88, HEAD_Y = .6, SH_X = .31, LEG_K = 1.04, HIP_Y = .95 + .9 * (LEG_K - 1);
 function makeHumanoid(cfg) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const skinC = cfg.skin !== undefined ? cfg.skin : pick(SKINS), skin = M(skinC, { flatShading: false, roughness: .7 }), cloth = M(cfg.cloth || 0x7a5a3a), leather = M(0x5a3a22);
@@ -4945,7 +5189,7 @@ function makeHumanoid(cfg) {
   const metal = M(cfg.metal || 0x9a8f80, { metalness: .75, roughness: .35 }), crestM = M(cfg.crest || 0x8a2a1a), wood = M(0x4a301b), dark = M(0x111111);
   const glow = bladeSteel(), skinK = skinnedMat(skin);
   const AT = cfg.armorType || (cfg.plate ? 'plate' : cfg.chest === 'chain' ? 'chain' : cfg.chest === 'samurai' ? 'samurai' : cfg.chest === 'plate' ? 'plate' : cfg.chest === 'tabard' && cfg.greaves ? 'plate' : cfg.chest === 'tabard' && (cfg.weapon === 'exaxe' || cfg.weapon === 'longsword' || cfg.weapon === 'greatsword') ? 'chain' : (cfg.greaves || cfg.manica) && cfg.chest !== 'fur' ? 'limbs' : cfg.chest === 'armor' ? (cfg.manica || cfg.pads ? 'segmentata' : 'scale') : null);
-  const hips = new THREE.Group(); hips.position.y = .95; body.add(hips);
+  const hips = new THREE.Group(); hips.position.y = HIP_Y; body.add(hips);
   const bareTop = (!cfg.armorType || cfg.armorType === 'limbs') && !cfg.plate && ['skin', 'strap', 'muscle', undefined].includes(cfg.chest) && cfg.chest !== 'armor';
   const fab = fabricMat(cfg.loin ? 0xe8e0cc : cfg.cloth || 0x7a5a3a);
   let skirt;
@@ -4972,7 +5216,7 @@ function makeHumanoid(cfg) {
     for (let i = 0; i < 9; i++) { const t = -1.45 + i * .3625, a = loftSurf(BL, t, .012, .004); const pl = part(BOX(.07, .085, .008), bz, g, a.p.x, a.p.y, a.p.z); pl.lookAt(a.p.clone().add(a.n)); for (const dy of [-.03, .03]) { const rv = loftSurf(BL, t, .012 + dy, .01); part(new THREE.SphereGeometry(.007, 5, 4), bz, g, rv.p.x, rv.p.y, rv.p.z); } }
     for (const dy of [-.044, .068]) { const pts = []; for (let i = 0; i <= 24; i++) pts.push(loftSurf(BL, -Math.PI + i / 24 * TAU, dy, .002).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 48, .005, 5, true), bz, g); }
   });
-  const TL = [loftLv(.0, .215, .15, .14, 2.6), loftLv(.16, .228, .162, .146, 2.6), loftLv(.32, .244, .172, .15, 2.6), loftLv(.46, .248, .166, .148, 2.6), loftLv(.54, .218, .142, .132, 2.6), loftLv(.58, .14, .1, .1, 2.2)];
+  const TL = [loftLv(.0, .212, .148, .14, 2.6), loftLv(.16, .221, .16, .146, 2.6), loftLv(.32, .246, .175, .153, 2.6), loftLv(.44, .262, .172, .153, 2.7), loftLv(.53, .236, .148, .136, 2.6), loftLv(.58, .15, .104, .104, 2.2)];
   const torsoBox = part(bare ? sculptCuirass(TL, cfg.chest === 'muscle' ? 1.85 : 1.4, true) : makeLoft(TL, -Math.PI, Math.PI, 32), bare ? skin : AT ? cloth : cfg.chest === 'fur' ? cloth : skin, torso, 0, 0, 0);
   if (cfg.chest === 'strap' && (!AT || AT === 'limbs')) { const st = part(new THREE.TorusGeometry(.27, .012, 4, 36), M(0x5a3a22, { flatShading: false }), torso, 0, .3, 0); st.scale.set(1, 1, .78); st.rotation.set(Math.PI / 2, .72, 0); st.scale.z = 3.2; }
   if (cfg.chest === 'samurai' && AT !== 'samurai') {
@@ -4992,8 +5236,10 @@ function makeHumanoid(cfg) {
   }
   if (cfg.chest === 'armor' && !AT) { part(BOX(.36, .2, .04), crestM, torso, 0, .38, .15); for (const y of [.18, .26]) part(BOX(.47, .03, .29), metal, torso, 0, y, 0); }
   if (cfg.pelt) { const pm = M(0xb8843e); part(BOX(.5, .58, .08), pm, torso, 0, .33, -.17); for (const s of [-1, 1]) part(BOX(.1, .34, .08), pm, torso, s * .17, .46, .16).rotation.z = s * .35; }
-  const head = new THREE.Group(); head.position.y = .58; torso.add(head);
-  part(CYL(.06, .07, .1, 6), hskin, head, 0, .03, 0);
+  const head = new THREE.Group(); head.position.y = HEAD_Y; head.scale.setScalar(HEAD_K); torso.add(head);
+  const neck = part(makeLoft([loftLv(.47, .19, .12, .13, 2.4), loftLv(.53, .175, .105, .118, 2.4), loftLv(.575, .128, .082, .1, 2.3), loftLv(.605, .078, .064, .078, 2.1), loftLv(.635, .062, .06, .066, 2), loftLv(.68, .058, .055, .062, 2)], -Math.PI, Math.PI, 28), hskin, torso, 0, 0, 0);
+  { const P = neck.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(x, z), w = Math.exp(-(((y - .6) / .04) ** 2)); // sternocleidomastoid cords and the throat
+      P.setZ(i, z + .006 * w * Math.exp(-(((Math.abs(a) - .55) / .25) ** 2)) - .004 * w * Math.exp(-((a / .25) ** 2)) * (y > .59 ? 1 : 0)); } neck.geometry.computeVertexNormals(); }
   if (cfg.helmet !== 'bull') {
     part(makeLoft(HEAD_L, -Math.PI, Math.PI, 30), hskin, head, 0, 0, 0);
     const fh = new THREE.Group();
@@ -5118,7 +5364,7 @@ function makeHumanoid(cfg) {
     part(BOX(.27, .04, .27), M(0xe8dcc0), head, 0, .31, 0);
   }
   function arm(side) {
-    const sh = new THREE.Group(); sh.position.set(side * .3, .47, 0); torso.add(sh);
+    const sh = new THREE.Group(); sh.position.set(side * SH_X, .47, 0); torso.add(sh);
     const el = new THREE.Group(); el.position.y = -.32; sh.add(el);
     const upper = skinLimb(sh, el, -.32, .045, ARM_Y, armRF(side), skinK), fore = upper;
     if (cfg.pads && side < 0 && !AT) { const pd = part(new THREE.SphereGeometry(.11, 14, 8, 0, TAU, 0, Math.PI / 2), metal, sh, 0, -.02, 0); pd.scale.set(1.05, .8, 1); }
@@ -5129,7 +5375,7 @@ function makeHumanoid(cfg) {
   }
   const R = arm(-1), L = arm(1);
   function leg(side) {
-    const hp = new THREE.Group(); hp.position.set(side * .12, -.06, 0); hips.add(hp);
+    const hp = new THREE.Group(); hp.position.set(side * .12, -.06, 0); hp.scale.setScalar(LEG_K); hips.add(hp);
     const kn = new THREE.Group(); kn.position.y = -.43; hp.add(kn);
     const thigh = skinLimb(hp, kn, -.43, .05, LEG_Y, legRF(side), skinK), shin = thigh;
     if (cfg.greaves && !AT) { const gr = part(new THREE.LatheGeometry([[.07, -.02], [.082, -.1], [.08, -.2], [.066, -.32], [.06, -.38]].map(p => new THREE.Vector2(p[0], p[1])), 16, -Math.PI * .75, Math.PI * 1.5), metal, kn, 0, 0, .004); gr.material.side = THREE.DoubleSide; }
@@ -5182,7 +5428,7 @@ function makeHumanoid(cfg) {
   if (cfg.sashimono) { const pole = part(CYL(.015, .015, 1.0, 5), M(0x3a2a1a), torso, 0, .8, -.2); const fl = part(BOX(.02, .5, .3), M(cfg.sashimono, { side: THREE.DoubleSide }), torso, 0, 1.0, -.36); part(new THREE.CircleGeometry(.08, 12), M(0xf0ead8, { side: THREE.DoubleSide }), torso, .015, 1.0, -.36).rotation.y = Math.PI / 2; }
   root.scale.setScalar(cfg.scale || 1);
   const m = { sheathA, wHomeP: weapon ? weapon.position.clone() : null, wHomeR: weapon ? weapon.rotation.clone() : null, TL, skinMat: skin, helmet, face: head.userData.face, root, body, hips, torso, torsoBox, beltBox, head, R, L, LL, RL, skirt, weapon, weapon2, shield, netBundle, glow, kind: 'human', reach: weapon ? weapon.userData.reach : 1.6, twoHanded: TWOH.includes(cfg.weapon) || (cfg.weapon === 'club' && (cfg.scale || 1) > 2) };
-  if (AT) { root.scale.setScalar(1); dressArmor(m, AT, { metal: cfg.armorMetal || (AT === 'scale' || AT === 'limbs' ? cfg.metal : undefined), manica: cfg.manica, pads: cfg.pads, greaves: cfg.greaves, tabard: cfg.chest === 'tabard' ? (cfg.cloth || 0x7a2a1a) : null, emblem: cfg.tabardEmblem === false ? null : cfg.crest, tabardEmblem: cfg.tabardEmblem, mailSkirt: cfg.mailSkirt, engrave: cfg.engrave, fluted: cfg.fluted, furCollar: cfg.furCollar, furShoulder: cfg.furShoulder, usekh: cfg.usekh, rondels: cfg.rondels, badge: cfg.badge, belt: cfg.belt, quilt: cfg.quilt, tunic: cfg.quilt ? 0x8a7a5a : undefined, scaleShape: cfg.scaleShape, lamellar: cfg.lamellar, brig: cfg.brig, ichca: cfg.ichca ? (cfg.cloth || 0xe8dcc0) : undefined, lace: cfg.lamellar ? (cfg.cloth || 0xa01a14) : undefined }); root.scale.setScalar(cfg.scale || 1); }
+  if (AT) { root.scale.setScalar(1); dressArmor(m, AT, { metal: cfg.armorMetal || (AT === 'scale' || AT === 'limbs' ? cfg.metal : undefined), manica: cfg.manica, pads: cfg.pads, greaves: cfg.greaves, tabard: cfg.chest === 'tabard' ? (cfg.cloth || 0x7a2a1a) : null, emblem: cfg.tabardEmblem === false ? null : cfg.crest, tabardEmblem: cfg.tabardEmblem, mailSkirt: cfg.mailSkirt, engrave: cfg.engrave, fluted: cfg.fluted, furCollar: cfg.furCollar, furShoulder: cfg.furShoulder, usekh: cfg.usekh, rondels: cfg.rondels, badge: cfg.badge, belt: cfg.belt, quilt: cfg.quilt, tunic: cfg.quilt ? 0x8a7a5a : undefined, scaleShape: cfg.scaleShape, lamellar: cfg.lamellar, brig: cfg.brig, ichca: cfg.ichca ? (cfg.cloth || 0xe8dcc0) : undefined, lace: cfg.lamellar ? (cfg.cloth || 0xa01a14) : undefined, style: cfg.style, cloth: cfg.cloth, galerus: cfg.galerus, fasciae: cfg.fasciae }); root.scale.setScalar(cfg.scale || 1); }
   if (cfg.cardio) bakeOn(torso, g => { // cardiophylax: small bronze chest plate on straps
     const bz = steelMat(cfg.metal || 0xb8904a, .26, 1.15), CL = TL.map(l => loftLv(l.y, l.ax + .03, l.bf + .062, l.bb + .03, l.n));
     const pr = [.31, .36, .41, .46, .5].map(y => { const l = loftAt(CL, y); return loftLv(y, l.ax, l.bf, l.bb, 1.6); });
@@ -5975,7 +6221,7 @@ function applyPose(m, pose, cur, dt, rate = 22) {
   if (m.R.hand && !m.twoHanded) m.R.hand.rotation.x = cur.wrRx || 0;
   for (const [h, k] of [[m.R.hand, 'wrRy'], [m.L.hand, 'wrLy']]) if (h && !m.twoHanded) { if (h.userData.ry0 === undefined) h.userData.ry0 = h.rotation.y; h.rotation.y = h.userData.ry0 + (cur[k] || 0); } // fist roll about the forearm
   m.LL.kn.rotation.x = cur.knLx; m.RL.kn.rotation.x = cur.knRx;
-  m.hips.position.y = .95 + cur.bodyY; m.body.rotation.x = cur.bodyX;
+  m.hips.position.y = HIP_Y + cur.bodyY; m.body.rotation.x = cur.bodyX;
   m.head.rotation.x = cur.headX - cur.torX * .45; m.head.rotation.y = cur.headY - cur.torY * .55; m.head.rotation.z = -(cur.torZ || 0); m.body.rotation.z = cur.bodyZ;
   if (m.cape) { const sp = pose.cape || 0, tw = clamp((cur.torY || 0) * 1.2 + (pose.capeTurn || 0), -.5, .5); m.cape.forEach((g, i) => { g.rotation.x = (i ? .1 : .18) + sp * (i ? .25 : .6) + Math.sin(G.time * 3.2 + i * 1.3) * (.04 + sp * .06); g.rotation.z = -tw * (i ? .35 : .2) + Math.sin(G.time * 2.1 + i) * .03 * (1 + sp); }); }
 }
@@ -9993,38 +10239,38 @@ const ARMORY = {
     { id: 'zhou', name: 'Китайский шлем', desc: 'Купол с золотыми рёбрами, шпиль с красной кистью и стёганые назатыльники.', price: 270, armor: .1, bonus: 'stam' },
   ],
   armors: [
-    { id: 'a_leather', name: 'Кожаный панцирь', desc: 'Лёгкая варёная кожа, ремни и пряжки.', price: 80, armor: .05, speed: 1, look: { armorType: 'leather', chest: 'strap', pteruges: true } },
-    { id: 'a_chain', name: 'Кольчуга', desc: 'Тысячи колец держат порезы и стрелы.', price: 160, armor: .09, speed: .98, look: { armorType: 'chain', chest: 'chain', greaves: true } },
-    { id: 'a_scale', name: 'Чешуйчатая лорика', desc: 'Бронзовая чешуя и птеруги легионера.', price: 220, armor: .12, speed: .97, look: { armorType: 'scale', armorMetal: 0x9a7a48, chest: 'armor', pteruges: true, greaves: true } },
-    { id: 'a_seg', name: 'Лорика сегментата', desc: 'Стальные полосы, наплечник и маника.', price: 300, armor: .15, speed: .95, look: { armorType: 'segmentata', chest: 'armor', pads: true, manica: true, greaves: true, pteruges: true } },
-    { id: 'a_samurai', name: 'О-ёрой', desc: 'Лакированные пластины на красной шнуровке, наплечники-содэ.', price: 340, armor: .15, speed: .98, look: { chest: 'samurai', sode: true } },
-    { id: 'a_plate', name: 'Латный доспех', desc: 'Полные латы с гравировкой — как у короля-рыцаря.', price: 480, armor: .2, speed: .92, look: { armorType: 'plate', plate: true, chest: 'skin', skin: 0x26262c } },
-    { id: 'a_dark', name: 'Тёмные латы', desc: 'Воронёная сталь и багровый плащ.', price: 540, armor: .21, speed: .93, look: { armorType: 'plate', armorMetal: 0x34363b, plate: true, chest: 'skin', skin: 0x18181c, metal: 0x2a2a32, cape: 0x5a0a14 } },
-    { id: 'a_royal', name: 'Королевские латы', desc: 'Золочёные латы и пурпурный плащ императора.', price: 650, armor: .23, speed: .94, look: { armorType: 'plate', armorMetal: 0xb8954e, plate: true, chest: 'skin', skin: 0x26262c, metal: 0xc8a052, cape: 0x5a1a4e } },
-    { id: 'a_gambeson', name: 'Стёганый гамбезон', desc: 'Толстая стёганая куртка — дёшево и мягко гасит удары.', price: 50, armor: .04, speed: 1, look: { armorType: 'leather', quilt: true, chest: 'strap' } },
-    { id: 'a_hauberk', name: 'Хауберк с сюрко', desc: 'Длинная кольчуга под синим сюрко с гербом.', price: 200, armor: .1, speed: .97, look: { armorType: 'chain', chest: 'tabard', cloth: 0x2a4a8a, crest: 0xd4b040, greaves: true } },
-    { id: 'a_brig', name: 'Бригантина', desc: 'Пластины под тканью, медные диски на плечах.', price: 240, armor: .12, speed: .97, look: { armorType: 'chain', chest: 'tabard', cloth: 0x6a2a1a, brig: true, rondels: true, greaves: true, belt: 0x3a2414 } },
-    { id: 'a_steelscale', name: 'Стальная чешуя', desc: 'Воронёные чешуйки и стальные поножи.', price: 270, armor: .13, speed: .96, look: { armorType: 'scale', armorMetal: 0x6a6e75, scaleShape: 'square', chest: 'armor', pteruges: true, greaves: true } },
-    { id: 'a_halfplate', name: 'Полулаты', desc: 'Кираса, наплечи и наручи — без тяжёлых ног.', price: 380, armor: .17, speed: .95, look: { armorType: 'plate', armorMetal: 0x8a8e95, mailSkirt: true, chest: 'skin' } },
-    { id: 'a_northern', name: 'Доспех северянина', desc: 'Серые латы и меховой воротник — тепло и надёжно.', price: 440, armor: .18, speed: .94, look: { armorType: 'plate', armorMetal: 0x6e7279, furCollar: 0x9a9088, cape: 0x4a4a52, chest: 'skin' } },
-    { id: 'a_crimson', name: 'Багровые латы', desc: 'Тёмная сталь под красным сюрко, рваный плащ.', price: 520, armor: .2, speed: .93, look: { armorType: 'plate', armorMetal: 0x2e2a2c, chest: 'tabard', cloth: 0x9a1a14, cape: 0x8a1410 } },
-    { id: 'a_emerald', name: 'Изумрудные латы', desc: 'Зелёная сталь с гравировкой и медными розетками.', price: 580, armor: .21, speed: .93, look: { armorType: 'plate', armorMetal: 0x3e7a52, engrave: true, rondels: true, cape: 0x1e2a22, chest: 'skin' } },
-    { id: 'a_gothic', name: 'Готические латы', desc: 'Рифлёная сталь с золотой гравировкой — вершина кузнечного дела.', price: 700, armor: .24, speed: .93, look: { armorType: 'plate', armorMetal: 0xb4b8c0, engrave: true, fluted: true, rondels: true, chest: 'skin' } },
-    { id: 'a_murm', name: 'Снаряжение мурмиллона', desc: 'Бронзовый балтеус, маника, поножи и сублигакулум цвета вина.', price: 110, armor: .06, speed: 1, look: { armorType: 'limbs', chest: 'skin', manica: true, greaves: true, cloth: 0x7a1a14 } },
-    { id: 'a_thraex', name: 'Снаряжение фракийца', desc: 'Стёганые обмотки на бёдрах, высокие поножи и маника.', price: 150, armor: .07, speed: 1, look: { armorType: 'limbs', chest: 'skin', manica: true, greaves: true, fasciae: true, cloth: 0x2a3a6a } },
-    { id: 'a_provoc', name: 'Снаряжение провокатора', desc: 'Бронзовый нагрудник-кардиофилакс на ремнях, маника и поножи.', price: 190, armor: .09, speed: .99, look: { armorType: 'limbs', chest: 'skin', cardio: true, manica: true, greaves: true, cloth: 0x5a4a2a } },
-    { id: 'a_secutor', name: 'Снаряжение секутора', desc: 'Маника, высокая поножа и широкий бронзовый пояс — лучшая защита гладиатора.', price: 170, armor: .085, speed: .99, look: { armorType: 'limbs', chest: 'skin', manica: true, greaves: true, cloth: 0x6a1410, metal: 0xc09a50 } },
-    { id: 'a_dimach', name: 'Снаряжение димахера', desc: 'Стёганые обмотки на бёдрах и маника — для бойца с двумя клинками.', price: 120, armor: .055, speed: 1.02, look: { armorType: 'limbs', chest: 'skin', manica: true, fasciae: true, cloth: 0x2a3a5a } },
-    { id: 'a_retiar', name: 'Снаряжение ретиария', desc: 'Галерус на левом плече и маника — лёгкость и скорость.', price: 90, armor: .04, speed: 1.03, look: { armorType: 'limbs', chest: 'skin', manica: true, galerus: true, cloth: 0x2f4f6f } },
-    { id: 'a_hoplo', name: 'Снаряжение гопломаха', desc: 'Стёганые обмотки, поножи, маника и бронзовый нагрудник.', price: 210, armor: .09, speed: .99, look: { armorType: 'limbs', chest: 'skin', manica: true, greaves: true, fasciae: 0xd8c8a0, cardio: true, cloth: 0x8c1f14 } },
-    { id: 'a_roman', name: 'Наряд гладиатора', desc: 'Кожаная перевязь, маника на руку и бронзовые поножи — классика арены.', price: 70, armor: .05, speed: 1, look: { armorType: 'limbs', chest: 'strap', manica: true, greaves: true, cloth: 0x8c1f14 } },
-    { id: 'a_viking', name: 'Доспех викинга', desc: 'Кольчуга, меховой ворот, пояс и синий плащ.', price: 230, armor: .11, speed: .98, look: { armorType: 'chain', chest: 'chain', furCollar: 0x6a5a48, cape: 0x34465a, belt: 0x3a2414 } },
-    { id: 'a_persian', name: 'Клибанарий (Персия)', desc: 'Стальная чешуя с головы до ног, поножи и пурпурный плащ.', price: 360, armor: .16, speed: .95, look: { armorType: 'scale', armorMetal: 0xb8bcc2, scaleShape: 'point', chest: 'armor', pads: true, greaves: true, cape: 0x5a1a6a, cloth: 0x3a2a6a } },
-    { id: 'a_lamellar', name: 'Ламеллярный доспех (Китай)', desc: 'Тёмные пластинки на красной основе, наплечники и красный плащ.', price: 320, armor: .14, speed: .96, look: { armorType: 'scale', armorMetal: 0x3a3434, lamellar: true, chest: 'armor', pads: true, cloth: 0xa01a14, cape: 0xa01a14 } },
-    { id: 'a_egypt', name: 'Доспех фараона (Египет)', desc: 'Широкое ожерелье-усех, белая схенти, золотые наручи и поножи.', price: 180, armor: .07, speed: 1.02, look: { armorType: 'limbs', chest: 'skin', usekh: true, manica: true, greaves: true, cloth: 0xf0ead8, metal: 0xd0a850 } },
-    { id: 'a_aztec', name: 'Наряд воина-ягуара', desc: 'Стёганый хлопковый ичкауипилли и плащ из шкуры ягуара.', price: 140, armor: .07, speed: 1.02, look: { armorType: 'leather', ichca: true, chest: 'strap', pteruges: true, cloth: 0xe8dcc0, cape: 0xc8902e } },
-    { id: 'a_kazakh', name: 'Доспех батыра (казахи)', desc: 'Кольчуга-кіреуке под синим шапаном, меховой ворот и золотой пояс.', price: 260, armor: .12, speed: 1.0, look: { armorType: 'chain', chest: 'chain', cloth: 0x1a3a7a, furCollar: 0x7a4a24, belt: 0xb08a4a } },
-    { id: 'a_zulu', name: 'Наряд зулуса', desc: 'Меховые повязки и набедренник — максимум скорости.', price: 60, armor: .03, speed: 1.05, look: { armorType: 'limbs', chest: 'skin', furCollar: 0x2a2018, cloth: 0x5a3a22 } },
+    { id: 'a_leather', name: 'Кожаный панцирь', desc: 'Лёгкая варёная кожа, ремни и пряжки.', price: 80, armor: .05, speed: 1, look: { style: 'leather',  armorType: 'leather', chest: 'strap', pteruges: true } },
+    { id: 'a_chain', name: 'Кольчуга', desc: 'Тысячи колец держат порезы и стрелы.', price: 160, armor: .09, speed: .98, look: { style: 'chain',  armorType: 'chain', chest: 'chain', greaves: true } },
+    { id: 'a_scale', name: 'Чешуйчатая лорика', desc: 'Бронзовая чешуя и птеруги легионера.', price: 220, armor: .12, speed: .97, look: { style: 'roman_scale',  armorType: 'scale', armorMetal: 0x9a7a48, chest: 'armor', pteruges: true, greaves: true } },
+    { id: 'a_seg', name: 'Лорика сегментата', desc: 'Стальные полосы, наплечник и маника.', price: 300, armor: .15, speed: .95, look: { style: 'seg',  armorType: 'segmentata', chest: 'armor', pads: true, manica: true, greaves: true, pteruges: true } },
+    { id: 'a_samurai', name: 'О-ёрой', desc: 'Лакированные пластины на красной шнуровке, наплечники-содэ.', price: 340, armor: .15, speed: .98, look: { style: 'samurai',  chest: 'samurai', sode: true } },
+    { id: 'a_plate', name: 'Латный доспех', desc: 'Полные латы с гравировкой — как у короля-рыцаря.', price: 480, armor: .2, speed: .92, look: { style: 'plate',  armorType: 'plate', plate: true, chest: 'skin', skin: 0x26262c } },
+    { id: 'a_dark', name: 'Тёмные латы', desc: 'Воронёная сталь и багровый плащ.', price: 540, armor: .21, speed: .93, look: { style: 'dark',  armorType: 'plate', armorMetal: 0x34363b, plate: true, chest: 'skin', skin: 0x18181c, metal: 0x2a2a32, cape: 0x5a0a14 } },
+    { id: 'a_royal', name: 'Королевские латы', desc: 'Золочёные латы и пурпурный плащ императора.', price: 650, armor: .23, speed: .94, look: { style: 'royal',  armorType: 'plate', armorMetal: 0xb8954e, plate: true, chest: 'skin', skin: 0x26262c, metal: 0xc8a052, cape: 0x5a1a4e } },
+    { id: 'a_gambeson', name: 'Стёганый гамбезон', desc: 'Толстая стёганая куртка — дёшево и мягко гасит удары.', price: 50, armor: .04, speed: 1, look: { style: 'gambeson',  armorType: 'leather', quilt: true, chest: 'strap' } },
+    { id: 'a_hauberk', name: 'Хауберк с сюрко', desc: 'Длинная кольчуга под синим сюрко с гербом.', price: 200, armor: .1, speed: .97, look: { style: 'hauberk',  armorType: 'chain', chest: 'tabard', cloth: 0x2a4a8a, crest: 0xd4b040, greaves: true } },
+    { id: 'a_brig', name: 'Бригантина', desc: 'Пластины под тканью, медные диски на плечах.', price: 240, armor: .12, speed: .97, look: { style: 'brig',  armorType: 'chain', chest: 'tabard', cloth: 0x6a2a1a, brig: true, rondels: true, greaves: true, belt: 0x3a2414 } },
+    { id: 'a_steelscale', name: 'Стальная чешуя', desc: 'Воронёные чешуйки и стальные поножи.', price: 270, armor: .13, speed: .96, look: { style: 'steel_scale',  armorType: 'scale', armorMetal: 0x6a6e75, scaleShape: 'square', chest: 'armor', pteruges: true, greaves: true } },
+    { id: 'a_halfplate', name: 'Полулаты', desc: 'Кираса, наплечи и наручи — без тяжёлых ног.', price: 380, armor: .17, speed: .95, look: { style: 'halfplate',  armorType: 'plate', armorMetal: 0x8a8e95, mailSkirt: true, chest: 'skin' } },
+    { id: 'a_northern', name: 'Доспех северянина', desc: 'Серые латы и меховой воротник — тепло и надёжно.', price: 440, armor: .18, speed: .94, look: { style: 'northern',  armorType: 'plate', armorMetal: 0x6e7279, furCollar: 0x9a9088, cape: 0x4a4a52, chest: 'skin' } },
+    { id: 'a_crimson', name: 'Багровые латы', desc: 'Тёмная сталь под красным сюрко, рваный плащ.', price: 520, armor: .2, speed: .93, look: { style: 'crimson',  armorType: 'plate', armorMetal: 0x2e2a2c, chest: 'tabard', cloth: 0x9a1a14, cape: 0x8a1410 } },
+    { id: 'a_emerald', name: 'Изумрудные латы', desc: 'Зелёная сталь с гравировкой и медными розетками.', price: 580, armor: .21, speed: .93, look: { style: 'emerald',  armorType: 'plate', armorMetal: 0x3e7a52, engrave: true, rondels: true, cape: 0x1e2a22, chest: 'skin' } },
+    { id: 'a_gothic', name: 'Готические латы', desc: 'Рифлёная сталь с золотой гравировкой — вершина кузнечного дела.', price: 700, armor: .24, speed: .93, look: { style: 'gothic',  armorType: 'plate', armorMetal: 0xb4b8c0, engrave: true, fluted: true, rondels: true, chest: 'skin' } },
+    { id: 'a_murm', name: 'Снаряжение мурмиллона', desc: 'Бронзовый балтеус, маника, поножи и сублигакулум цвета вина.', price: 110, armor: .06, speed: 1, look: { style: 'murm',  armorType: 'limbs', chest: 'skin', manica: true, greaves: true, cloth: 0x7a1a14 } },
+    { id: 'a_thraex', name: 'Снаряжение фракийца', desc: 'Стёганые обмотки на бёдрах, высокие поножи и маника.', price: 150, armor: .07, speed: 1, look: { style: 'thraex',  armorType: 'limbs', chest: 'skin', manica: true, greaves: true, fasciae: true, cloth: 0x2a3a6a } },
+    { id: 'a_provoc', name: 'Снаряжение провокатора', desc: 'Бронзовый нагрудник-кардиофилакс на ремнях, маника и поножи.', price: 190, armor: .09, speed: .99, look: { style: 'provoc',  armorType: 'limbs', chest: 'skin', cardio: true, manica: true, greaves: true, cloth: 0x5a4a2a } },
+    { id: 'a_secutor', name: 'Снаряжение секутора', desc: 'Маника, высокая поножа и широкий бронзовый пояс — лучшая защита гладиатора.', price: 170, armor: .085, speed: .99, look: { style: 'secutor',  armorType: 'limbs', chest: 'skin', manica: true, greaves: true, cloth: 0x6a1410, metal: 0xc09a50 } },
+    { id: 'a_dimach', name: 'Снаряжение димахера', desc: 'Стёганые обмотки на бёдрах и маника — для бойца с двумя клинками.', price: 120, armor: .055, speed: 1.02, look: { style: 'dimach',  armorType: 'limbs', chest: 'skin', manica: true, fasciae: true, cloth: 0x2a3a5a } },
+    { id: 'a_retiar', name: 'Снаряжение ретиария', desc: 'Галерус на левом плече и маника — лёгкость и скорость.', price: 90, armor: .04, speed: 1.03, look: { style: 'retiar',  armorType: 'limbs', chest: 'skin', manica: true, galerus: true, cloth: 0x2f4f6f } },
+    { id: 'a_hoplo', name: 'Снаряжение гопломаха', desc: 'Стёганые обмотки, поножи, маника и бронзовый нагрудник.', price: 210, armor: .09, speed: .99, look: { style: 'hoplo',  armorType: 'limbs', chest: 'skin', manica: true, greaves: true, fasciae: 0xd8c8a0, cardio: true, cloth: 0x8c1f14 } },
+    { id: 'a_roman', name: 'Наряд гладиатора', desc: 'Кожаная перевязь, маника на руку и бронзовые поножи — классика арены.', price: 70, armor: .05, speed: 1, look: { style: 'roman',  armorType: 'limbs', chest: 'strap', manica: true, greaves: true, cloth: 0x8c1f14 } },
+    { id: 'a_viking', name: 'Доспех викинга', desc: 'Кольчуга, меховой ворот, пояс и синий плащ.', price: 230, armor: .11, speed: .98, look: { style: 'viking',  armorType: 'chain', chest: 'chain', furCollar: 0x6a5a48, cape: 0x34465a, belt: 0x3a2414 } },
+    { id: 'a_persian', name: 'Клибанарий (Персия)', desc: 'Стальная чешуя с головы до ног, поножи и пурпурный плащ.', price: 360, armor: .16, speed: .95, look: { style: 'persian',  armorType: 'scale', armorMetal: 0xb8bcc2, scaleShape: 'point', chest: 'armor', pads: true, greaves: true, cape: 0x5a1a6a, cloth: 0x3a2a6a } },
+    { id: 'a_lamellar', name: 'Ламеллярный доспех (Китай)', desc: 'Тёмные пластинки на красной основе, наплечники и красный плащ.', price: 320, armor: .14, speed: .96, look: { style: 'chinese',  armorType: 'scale', armorMetal: 0x3a3434, lamellar: true, chest: 'armor', pads: true, cloth: 0xa01a14, cape: 0xa01a14 } },
+    { id: 'a_egypt', name: 'Доспех фараона (Египет)', desc: 'Широкое ожерелье-усех, белая схенти, золотые наручи и поножи.', price: 180, armor: .07, speed: 1.02, look: { style: 'egypt',  armorType: 'limbs', chest: 'skin', usekh: true, manica: true, greaves: true, cloth: 0xf0ead8, metal: 0xd0a850 } },
+    { id: 'a_aztec', name: 'Наряд воина-ягуара', desc: 'Стёганый хлопковый ичкауипилли и плащ из шкуры ягуара.', price: 140, armor: .07, speed: 1.02, look: { style: 'aztec',  armorType: 'leather', ichca: true, chest: 'strap', pteruges: true, cloth: 0xe8dcc0, cape: 0xc8902e } },
+    { id: 'a_kazakh', name: 'Доспех батыра (казахи)', desc: 'Кольчуга-кіреуке под синим шапаном, меховой ворот и золотой пояс.', price: 260, armor: .12, speed: 1.0, look: { style: 'kazakh',  armorType: 'chain', chest: 'chain', cloth: 0x1a3a7a, furCollar: 0x7a4a24, belt: 0xb08a4a } },
+    { id: 'a_zulu', name: 'Наряд зулуса', desc: 'Меховые повязки и набедренник — максимум скорости.', price: 60, armor: .03, speed: 1.05, look: { style: 'zulu',  armorType: 'limbs', chest: 'skin', furCollar: 0x2a2018, cloth: 0x5a3a22 } },
   ],
   weapons: [
     { id: 'w_gladius', w: 'sword', name: 'Гладиус', desc: 'Короткий римский меч. Быстрый и надёжный.', price: 40, dmg: 1, atk: 1.05 },
