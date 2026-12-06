@@ -1773,16 +1773,34 @@ function buildShield(kind, paint, metal) {
   const DS = m => { const c = m.clone(); c.side = THREE.DoubleSide; return c; };
   const rivetRing = (r, n, z, mat = metal) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; P(new THREE.SphereGeometry(.012, 5, 4), mat, Math.cos(a) * r, Math.sin(a) * r, z); } };
   const backGrip = (w = .2) => { P(BOX(w, .035, .03), woodB, 0, 0, -.06); for (const y of [-.12, .12]) P(BOX(.26, .045, .012), strap, -.02, y, -.035); for (const sd of [-1, 1]) for (const y of [-.12, .12]) P(new THREE.SphereGeometry(.01, 4, 3), metal, -.02 + sd * .13, y, -.03); };
+  const PC = '#' + paint.color.getHexString();
+  const wear = (x, w, h, planks = 0, radial = true) => {
+    if (planks) { x.fillStyle = 'rgba(0,0,0,.22)'; for (let i = 1; i < planks; i++) x.fillRect(i * w / planks - 1, 0, 2, h);
+      for (let i = 0; i < 240; i++) { x.strokeStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,240,220'},${.03 + Math.random() * .05})`; x.lineWidth = 1 + Math.random() * 2; const px = Math.random() * w; x.beginPath(); x.moveTo(px, 0); x.bezierCurveTo(px + (Math.random() - .5) * 14, h * .3, px + (Math.random() - .5) * 14, h * .7, px + (Math.random() - .5) * 10, h); x.stroke(); } }
+    for (let i = 0; i < 70; i++) { x.strokeStyle = `rgba(255,245,230,${.08 + Math.random() * .14})`; x.lineWidth = .6 + Math.random(); const px = Math.random() * w, py = Math.random() * h, a = Math.random() * TAU, L = 6 + Math.random() * 40; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke(); }
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(60,40,24,${.25 + Math.random() * .35})`; const px = Math.random() * w, py = Math.random() * h, sz = 1 + Math.random() * 5; x.beginPath(); x.ellipse(px, py, sz, sz * (.4 + Math.random() * .6), Math.random() * 3, 0, TAU); x.fill(); }
+    if (radial) { const gr = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .2, w / 2, h / 2, Math.max(w, h) * .55); gr.addColorStop(0, 'rgba(255,255,255,.06)'); gr.addColorStop(1, 'rgba(0,0,0,.34)'); x.fillStyle = gr; x.fillRect(0, 0, w, h); }
+  };
+  const texMat = (key, draw, o = {}) => { const id = 'shf_' + key + PC, t = genCanvas(o.w || 512, o.h || 512, draw, id); const m = new THREE.MeshStandardMaterial({ map: t, roughness: o.rough ?? .55, metalness: o.metal ?? .04, side: o.ds ? THREE.DoubleSide : THREE.FrontSide }); m.userData.uid = id; return m; };
+  const woodBack = () => texMat('woodback', (x, w, h) => { x.fillStyle = '#6a4a2c'; x.fillRect(0, 0, w, h); wear(x, w, h, 7, false); });
+  const domeZ = (r, h, d, pw = 2) => h * Math.max(0, 1 - Math.pow(Math.min(1, d / r), pw));
+  const domeDisc = (r, h, pw = 2) => { const geo = new THREE.RingGeometry(.0005, r, 72, 16), pa = geo.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, domeZ(r, h, Math.hypot(pa.getX(i), pa.getY(i)), pw)); geo.computeVertexNormals(); return geo; };
+  const bossGeo = (s = 1) => { const geo = new THREE.LatheGeometry([[0, .105], [.035, .1], [.062, .082], [.082, .05], [.088, .022], [.118, .014], [.124, 0]].reverse().map(p => new THREE.Vector2(p[0] * s, p[1] * s)), 32); geo.rotateX(X); return geo; };
   const dishGeo = (r, h) => { const geo = new THREE.LatheGeometry([[0, h], [r * .5, h * .8], [r * .85, h * .35], [r, 0]].map(p => new THREE.Vector2(p[0], p[1])), 28); geo.rotateX(X); return geo; };
   if (kind === 'round' || kind === 'parmula') {
-    const r = kind === 'parmula' ? .27 : .38;
-    P(CYL(r, r, .03, 28), woodB, 0, 0, -.015).rotation.x = X;
-    for (let q = 0; q < 4; q++) { const seg = new THREE.LatheGeometry([[0, .03], [r * .5, .024], [r * .85, .012], [r * .97, .002]].map(p => new THREE.Vector2(p[0], p[1])), 8, q * X, X); seg.rotateX(X); P(seg, DS(q % 2 ? cream : paint)); }
-    P(new THREE.TorusGeometry(r, .022, 5, 32), kind === 'parmula' ? goldM : metal);
-    P(CYL(.11, .11, .012, 18), metal, 0, 0, .03).rotation.x = X;
-    P(new THREE.SphereGeometry(.085, 14, 8, 0, TAU, 0, X), metal, 0, 0, .032).rotation.x = X;
-    P(new THREE.SphereGeometry(.018, 6, 4), goldM, 0, 0, .118);
-    rivetRing(.1, 8, .04); rivetRing(r - .035, 18, .012);
+    const pr = kind === 'parmula', r = pr ? .27 : .38, dh = pr ? .045 : .06;
+    const fm = texMat(kind, (x, w, h) => { const c = w / 2; x.fillStyle = PC; x.fillRect(0, 0, w, h);
+      if (pr) { x.strokeStyle = '#d8b060'; x.lineWidth = 10; x.beginPath(); x.arc(c, c, c * .82, 0, TAU); x.stroke(); x.fillStyle = '#d8b060';
+        for (let k = 0; k < 28; k++) { const a = k / 28 * TAU; x.save(); x.translate(c + Math.cos(a) * c * .68, c + Math.sin(a) * c * .68); x.rotate(a + .7); x.beginPath(); x.ellipse(0, 0, 15, 6, 0, 0, TAU); x.fill(); x.restore(); } }
+      else { x.fillStyle = '#e6dcc2'; for (const q of [0, 2]) { x.beginPath(); x.moveTo(c, c); x.arc(c, c, c * 1.5, q * Math.PI / 2, (q + 1) * Math.PI / 2); x.fill(); }
+        x.strokeStyle = '#1a1410'; x.lineWidth = 7; for (const rr of [.9, .36]) { x.beginPath(); x.arc(c, c, c * rr, 0, TAU); x.stroke(); } }
+      wear(x, w, h, pr ? 0 : 6); });
+    P(domeDisc(r, dh), fm);
+    P(CYL(r, r * .98, .03, 48), woodBack(), 0, 0, -.015).rotation.x = X;
+    P(new THREE.TorusGeometry(r, .02, 10, 72), pr ? goldM : metal);
+    P(bossGeo(pr ? .8 : 1), metal, 0, 0, dh - .006);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, rr = (pr ? .8 : 1) * .108; P(new THREE.SphereGeometry(.009, 6, 4), goldM, Math.cos(a) * rr, Math.sin(a) * rr, dh + .006); }
+    for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, rr = r - .03; P(new THREE.SphereGeometry(.008, 6, 4), metal, Math.cos(a) * rr, Math.sin(a) * rr, domeZ(r, dh, rr) + .004); }
     backGrip(.22);
   } else if (kind === 'zulu') { // isihlangu: tall oval cowhide shield, laced centre stripes, stick with fur tuft
     const tx = genCanvas(128, 256, (x, w, h) => { x.fillStyle = '#ece4d4'; x.fillRect(0, 0, w, h); const cs = ['#1a1410', '#5a3a22', '#1a1410']; for (let k = 0; k < 9; k++) { x.fillStyle = cs[k % 3]; x.beginPath(); const cx = Math.random() * w, cy = Math.random() * h; x.moveTo(cx, cy); for (let a = 0; a < TAU; a += .5) { const r = 14 + Math.random() * 22; x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 1.3); } x.fill(); } }, 'cowhide');
@@ -1827,14 +1845,19 @@ function buildShield(kind, paint, metal) {
     const fc = [M(0x1a8a4a), M(0x2a6ac8), M(0xd8a020)]; for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + (k - 4) * .17; const q = P(new THREE.ConeGeometry(.026, .26, 6), fc[k % 3], Math.cos(a) * (r + .08), Math.sin(a) * (r + .08), 0); q.scale.set(.4, 1, 1); q.rotation.z = a - Math.PI / 2; }
     backGrip(.2);
   } else if (kind === 'hoplon') {
-    P(dishGeo(.48, .1), DS(metal), 0, 0, -.02);
-    P(dishGeo(.4, .085), DS(paint), 0, 0, .0);
-    P(new THREE.TorusGeometry(.47, .035, 6, 36), metal, 0, 0, -.015);
-    P(CYL(.46, .46, .02, 28), M(0x7a5232), 0, 0, -.035).rotation.x = X;
-    const lam = new THREE.Shape(); lam.moveTo(-.16, -.18); lam.lineTo(-.1, -.18); lam.lineTo(0, .08); lam.lineTo(.1, -.18); lam.lineTo(.16, -.18); lam.lineTo(.03, .18); lam.lineTo(-.03, .18);
-    P(new THREE.ExtrudeGeometry(lam, { depth: .012, bevelEnabled: false }), goldM, 0, 0, .08);
-    rivetRing(.43, 24, .03, goldM);
-    P(BOX(.06, .14, .03), metal, 0, 0, -.06); P(BOX(.3, .03, .02), strap, -.2, 0, -.05);
+    const r = .47, dh = .1, bronze = M(0xb8863a, { metalness: .75, roughness: .32 });
+    const fm = texMat('hoplon', (x, w, h) => { const c = w / 2, S = c / r; x.fillStyle = PC; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#b8863a'; x.lineWidth = c * .16; x.beginPath(); x.arc(c, c, c * .92, 0, TAU); x.stroke();
+      x.strokeStyle = '#4a2e10'; x.lineWidth = 3; x.beginPath(); x.arc(c, c, c * .835, 0, TAU); x.stroke();
+      x.fillStyle = '#e8c070'; for (let k = 0; k < 48; k++) { const a = k / 48 * TAU; x.beginPath(); x.arc(c + Math.cos(a) * c * .92, c + Math.sin(a) * c * .92, 4, 0, TAU); x.fill(); }
+      x.fillStyle = '#ece2c8'; x.beginPath(); [[-.16, -.18], [-.1, -.18], [0, .08], [.1, -.18], [.16, -.18], [.03, .18], [-.03, .18]].forEach(([px, py], k) => x[k ? 'lineTo' : 'moveTo'](c + px * S * 1.2, c - py * S * 1.2)); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 3; x.stroke();
+      wear(x, w, h, 0); }, { rough: .45, metal: .1 });
+    P(domeDisc(r, dh, 1.6), fm);
+    P(new THREE.TorusGeometry(r, .03, 10, 80), bronze);
+    P(CYL(.46, .46, .02, 40), woodBack(), 0, 0, -.012).rotation.x = X;
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, rr = .43; P(new THREE.SphereGeometry(.009, 6, 4), bronze, Math.cos(a) * rr, Math.sin(a) * rr, domeZ(r, dh, rr, 1.6) + .004); }
+    P(BOX(.06, .14, .03), metal, 0, 0, -.04); P(BOX(.3, .03, .02), strap, -.2, 0, -.03);
   } else if (kind === 'royal') {
     const face = M(0xd8dce2, { metalness: .45, roughness: .26 });
     const sh = new THREE.Shape(); sh.moveTo(-.3, .42); sh.lineTo(.3, .42); sh.lineTo(.3, .05); sh.quadraticCurveTo(.28, -.4, 0, -.66); sh.quadraticCurveTo(-.28, -.4, -.3, .05);
@@ -1875,29 +1898,28 @@ function buildShield(kind, paint, metal) {
     if (pav) { const ir = steelMat(0x3a3c42, .36); P(BOX(.05, .9, .03), ir, 0, -.08, .035); P(BOX(.36, .05, .03), ir, 0, .1, .035); for (const [x2, y2] of [[0, .4], [0, -.52], [.18, .1], [-.18, .1]]) { const c = P(BOX(.07, .07, .03), ir, x2, y2, .037); c.rotation.z = Math.PI / 4; } }
     backGrip(.22);
   } else if (kind === 'heater') {
-    const sh = new THREE.Shape(); sh.moveTo(-.27, .38); sh.lineTo(.27, .38); sh.lineTo(.27, .02); sh.quadraticCurveTo(.25, -.36, 0, -.56); sh.quadraticCurveTo(-.25, -.36, -.27, .02);
-    const body = new THREE.ExtrudeGeometry(sh, { depth: .03, bevelEnabled: true, bevelThickness: .01, bevelSize: .01, bevelSegments: 1, curveSegments: 10 }); body.translate(0, 0, -.015);
-    P(body, paint);
-    const half = new THREE.Shape(); half.moveTo(0, .38); half.lineTo(.27, .38); half.lineTo(.27, .02); half.quadraticCurveTo(.25, -.36, 0, -.56);
-    P(new THREE.ExtrudeGeometry(half, { depth: .006, bevelEnabled: false, curveSegments: 10 }), cream, 0, 0, .026);
-    for (const sd of [-1, 1]) { const c = P(BOX(.36, .06, .014), goldM, sd * .11, -.06, .036); c.rotation.z = sd * .62; }
-    const pts = sh.getPoints(8); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], len = a.distanceTo(b); if (len < .001) continue; const s = P(BOX(len + .01, .028, .05), metal, (a.x + b.x) / 2, (a.y + b.y) / 2, 0); s.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); }
-    for (let i = 0; i < 5; i++) P(new THREE.SphereGeometry(.012, 5, 4), metal, -.2 + i * .1, .35, .03);
+    const sh = new THREE.Shape(); sh.moveTo(-.27, .38); sh.lineTo(.27, .38); sh.lineTo(.27, .02); sh.quadraticCurveTo(.25, -.36, 0, -.56); sh.quadraticCurveTo(-.25, -.36, -.27, .02); sh.lineTo(-.27, .38);
+    const tx = genCanvas(512, 900, (x, w, h) => { x.fillStyle = PC; x.fillRect(0, 0, w / 2, h); x.fillStyle = '#e6dcc2'; x.fillRect(w / 2, 0, w / 2, h);
+      x.strokeStyle = '#d8b060'; x.lineWidth = 46; x.lineJoin = 'miter'; x.beginPath(); x.moveTo(-10, h * .66); x.lineTo(w / 2, h * .4); x.lineTo(w + 10, h * .66); x.stroke();
+      x.strokeStyle = 'rgba(60,40,10,.6)'; x.lineWidth = 3; x.beginPath(); x.moveTo(-10, h * .66 - 26); x.lineTo(w / 2, h * .4 - 26); x.lineTo(w + 10, h * .66 - 26); x.moveTo(-10, h * .66 + 26); x.lineTo(w / 2, h * .4 + 26); x.lineTo(w + 10, h * .66 + 26); x.stroke();
+      wear(x, w, h, 0); }, 'shf_heater' + PC);
+    paintedShield(g, sh, null, metal, .035, tx);
     backGrip(.22);
   } else if (kind === 'scutum') {
     const R = .55, th = .58, H = .98;
-    const front = new THREE.CylinderGeometry(R, R, H, 20, 1, true, -th, th * 2); front.translate(0, 0, -R);
-    const pm = paint.clone(); pm.side = THREE.DoubleSide; P(front, pm);
+    const front = new THREE.CylinderGeometry(R, R, H, 40, 1, true, -th, th * 2); front.translate(0, 0, -R);
+    const pm = texMat('scutum', (x, w, h) => { x.fillStyle = PC; x.fillRect(0, 0, w, h); const G = '#d8b060'; x.strokeStyle = G; x.lineWidth = 9;
+      x.strokeRect(w * .07, h * .09, w * .86, h * .82); x.lineWidth = 4; x.strokeRect(w * .1, h * .115, w * .8, h * .77);
+      x.fillStyle = G; x.save(); x.translate(w / 2, h / 2);
+      for (const sd of [-1, 1]) { for (let k = 0; k < 6; k++) { x.save(); x.rotate(sd * (.5 + k * .2)); x.beginPath(); x.ellipse(0, -150 - k * 8, 16, 78 - k * 6, 0, 0, TAU); x.fill(); x.restore(); }
+        for (const yy of [-1, 1]) { x.save(); x.translate(sd * 120, yy * 250); x.rotate(sd * yy * .5); x.scale(1.8, 1.8); x.beginPath(); x.moveTo(-6, -70); x.lineTo(10, -20); x.lineTo(-4, -16); x.lineTo(8, 40); x.lineTo(-10, -6); x.lineTo(4, -10); x.closePath(); x.fill(); x.restore(); } }
+      x.strokeStyle = G; x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 70, 0, TAU); x.stroke(); x.restore();
+      wear(x, w, h, 0, false); }, { w: 512, h: 900, ds: true, rough: .5 });
+    P(front, pm);
     const back = new THREE.CylinderGeometry(R - .03, R - .03, H, 14, 1, true, -th, th * 2); back.translate(0, 0, -R);
     const wb = woodB.clone(); wb.side = THREE.DoubleSide; P(back, wb);
     for (const y of [-H / 2, H / 2]) { const rim = new THREE.CylinderGeometry(R + .005, R + .005, .04, 20, 1, true, -th, th * 2); rim.translate(0, y, -R); const mm = metal.clone(); mm.side = THREE.DoubleSide; P(rim, mm); }
     for (const sd of [-1, 1]) { const e = P(BOX(.035, H + .02, .045), metal, Math.sin(th) * R * sd, 0, Math.cos(th) * R - R - .012); e.rotation.y = sd * th; }
-    const gold2 = goldM.clone(); gold2.side = THREE.DoubleSide;
-    for (const y of [-.4, .4]) { const ln = new THREE.CylinderGeometry(R + .004, R + .004, .02, 20, 1, true, -th * .86, th * 1.72); ln.translate(0, y, -R); P(ln, gold2); }
-    for (const sd of [-1, 1]) { const vl = P(BOX(.02, .8, .01), goldM, Math.sin(th * .86) * (R + .004) * sd, 0, Math.cos(th * .86) * (R + .004) - R); vl.rotation.y = sd * th * .86; }
-    // eagle wings & thunderbolts
-    for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) { const a = sd * (.16 + k * .085), w = P(BOX(.05, .11 - k * .015, .01), goldM, Math.sin(a) * (R + .005), .13 + k * .035, Math.cos(a) * (R + .005) - R); w.rotation.set(0, a, sd * (.5 + k * .18)); }
-    for (const sd of [-1, 1]) for (const yy of [-1, 1]) { const a = sd * .24, b2 = P(BOX(.022, .2, .01), goldM, Math.sin(a) * (R + .005), yy * .24, Math.cos(a) * (R + .005) - R); b2.rotation.set(0, a, sd * yy * .5); }
     P(BOX(.62, .04, .02), metal, 0, 0, .005).scale.set(.95, 1, 1);
     P(CYL(.12, .12, .02, 18), metal, 0, 0, .012).rotation.x = X;
     P(new THREE.SphereGeometry(.095, 14, 8, 0, TAU, 0, X), metal, 0, 0, .015).rotation.x = X;
@@ -2993,13 +3015,13 @@ function armsTex(key, w = 512, h = 768) { return genCanvas(w, h, (x) => {
 }, 'arms' + key + w + 'x' + h); }
 function emblemTex(key) { return genCanvas(512, 512, (x, w, h) => { x.clearRect(0, 0, w, h); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 6; x.shadowOffsetX = 3; x.shadowOffsetY = 4; const H = { falcon: () => HERALD.falcon(x, w / 2, h * .46, w * .85, '#e2b44c'), snake: () => HERALD.snake(x, w / 2, h / 2, w * .9, '#eef0ea'), chained: () => HERALD.chained(x, w / 2, h * .48, w * .8, '#0c0c0c'), bear: () => HERALD.bear(x, w / 2, h / 2, w * .9, '#5a3020') }[key]; if (H) H(); else if (CREST[key]) HERALD[key === 'falcon2' ? 'falcon' : key](x, w / 2, h / 2, w * .85, CREST[key][0]); }, 'emb' + key); }
 // a shield whose face carries painted arms
-function paintedShield(g, shape, key, rimMat, depth = .035) {
+function paintedShield(g, shape, key, rimMat, depth = .035, tex0 = null) {
   const pts = shape.getPoints(10); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.max(x1 - x0, y1 - y0) / 2;
   const dome = (geo, amt) => { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const dx = (P.getX(i) - cx) / R, dy = (P.getY(i) - cy) / R; P.setZ(i, P.getZ(i) + amt * Math.max(0, 1 - dx * dx - dy * dy)); } geo.computeVertexNormals(); return geo; };
   const body = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 2, curveSegments: 16 }); body.translate(0, 0, -depth / 2); dome(body, .042);
   part(body, M(0x4a3020, { roughness: .8 }), g);
-  const tex = armsTex(key).clone(); tex.needsUpdate = true; tex.repeat.set(1 / (x1 - x0), 1 / (y1 - y0)); tex.offset.set(-x0 / (x1 - x0), -y0 / (y1 - y0)); tex.anisotropy = 4;
+  const tex = (tex0 || armsTex(key)).clone(); tex.needsUpdate = true; tex.repeat.set(1 / (x1 - x0), 1 / (y1 - y0)); tex.offset.set(-x0 / (x1 - x0), -y0 / (y1 - y0)); tex.anisotropy = 4;
   const fmat = new THREE.MeshStandardMaterial({ map: tex, roughness: .42, metalness: .05 }); fmat.userData.uid = fmat.uuid;
   const fg = dome(new THREE.ShapeGeometry(shape, 24), .05); { const P = fg.attributes.position, U = fg.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i), P.getY(i)); }
   const face = new THREE.Mesh(fg, fmat); face.position.z = depth / 2 + .02; face.castShadow = true; g.add(face);
