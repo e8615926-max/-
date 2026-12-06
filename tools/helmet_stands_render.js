@@ -71,7 +71,7 @@ module.exports = async (p, ev) => { await ev(() => { window.__STAND = true; });
       if (STAND && av === 1) { const pts = [[.105, .02], [.112, -.05], [.13, -.12], [.15, -.17]].map(q => new V2(q[0], q[1])); const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 64), mail); m.scale.set(1, 1, .9); root.add(m); }
       root.updateMatrixWorld(true);
       h.traverse(o => { if (o.material && !o.material.userData.chartEnv) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(mt => { mt.envMapIntensity = mt.metalness > .5 ? 1.4 : .3; mt.userData.chartEnv = 1; }); } });
-      const c = new THREE.Vector3(0, ZOOM < .8 ? .16 : ZOOM < 1 ? .09 : .05, 0), d = (VIEW === 'front' ? new THREE.Vector3(.12, .1, 1) : VIEW === 'side' ? new THREE.Vector3(1, .12, .25) : new THREE.Vector3(.68, .16, .72)).normalize().multiplyScalar(2.3 * ZOOM);
+      const CV = VIEW.includes('|') ? VIEW.split('|').map(q => q.split(',').map(Number)) : null; const c = CV ? new THREE.Vector3(...CV[1]) : new THREE.Vector3(0, ZOOM < .8 ? .16 : ZOOM < 1 ? .09 : .05, 0), d = CV ? new THREE.Vector3(...CV[0]).normalize().multiplyScalar(2.3 * ZOOM) : (VIEW === 'front' ? new THREE.Vector3(.12, .1, 1) : VIEW === 'side' ? new THREE.Vector3(1, .12, .25) : VIEW === 'back' ? new THREE.Vector3(-.6, .2, -.8) : VIEW === 'under' ? new THREE.Vector3(-.45, -.42, -.8) : new THREE.Vector3(.68, .16, .72)).normalize().multiplyScalar(2.3 * ZOOM);
       cam.position.copy(c).add(d); cam.lookAt(c); cam.updateProjectionMatrix();
       R.setClearColor(0x000000, 0); R.render(sc, cam);
       const col = i % 4, row = Math.floor(i / 4), inRow = Math.min(4, L.length - row * 4), ox = 40 + col * CW + (4 - inRow) * CW / 2, oy = TOP + row * CH;
