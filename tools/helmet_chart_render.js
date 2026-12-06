@@ -1,8 +1,10 @@
 const fs = require('fs');
 module.exports = async (p, ev) => {
-  const L = [['hk24','Cervelliere',0],['hk25','Nasal Helm',0],['hk7','Barbute',1],['hk26','Pothelm',2],['hk27','Heraldic Greathelm',1],['hk28','Sugarloaf Greathelm',1],['gKettleLite','Kettle Hat',0],['hk29','High Top Kettle Hat',0],['hk30','Open Bascinet',0],['hk1','Hounskull Bascinet',1],['hk31','Klappvisor Bascinet',2],['hk32','Great Bascinet',1],['hk33','Frogmouth Helm',1],['hk34','Heraldic Barred Helm',1],['hk35','Visored Kettle Hat',1],['hk36','Flame Sallet',1],['hk37','Articulated Sallet',1],['hk38','Bellows Sallet',1],['hk10','Armet',1],['hk39','Maximilian Armet',1]];
+  const L0 = [['hk24','Cervelliere',0],['hk25','Nasal Helm',0],['hk7','Barbute',1],['hk26','Pothelm',2],['hk27','Heraldic Greathelm',1],['hk28','Sugarloaf Greathelm',1],['gKettleLite','Kettle Hat',0],['hk29','High Top Kettle Hat',0],['hk30','Open Bascinet',0],['hk1','Hounskull Bascinet',1],['hk31','Klappvisor Bascinet',2],['hk32','Great Bascinet',1],['hk33','Frogmouth Helm',1],['hk34','Heraldic Barred Helm',1],['hk35','Visored Kettle Hat',1],['hk36','Flame Sallet',1],['hk37','Articulated Sallet',1],['hk38','Bellows Sallet',1],['hk10','Armet',1],['hk39','Maximilian Armet',1]];
+  const L = JSON.parse(process.env.LIST || 'null') || L0;
+  const BG = process.env.BG || '#1c1e22', TITLE = process.env.TITLE ?? 'MEDIEVAL HELMETS';
   const only = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : null;
-  const url = await ev(([L, only]) => {
+  const url = await ev(([L, only, BG, TITLE]) => {
     const A = __arena, S = 620;
     const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .95; R.setPixelRatio(1); R.setSize(S, S, false);
@@ -19,6 +21,7 @@ module.exports = async (p, ev) => {
     const rim = new THREE.DirectionalLight(0xffffff, .9); rim.position.set(-2, 3, -4); sc.add(rim);
     const cam = new THREE.PerspectiveCamera(28, 1, .05, 50);
     const tan = new THREE.MeshLambertMaterial({ color: 0x5a3a22 });
+    const bustD = new THREE.MeshStandardMaterial({ color: 0x020202, roughness: .5, metalness: .2, envMapIntensity: .25 });
     const darkH = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 1, metalness: 0, envMapIntensity: 0 });
     const baseM = new THREE.MeshLambertMaterial({ color: 0x020203 });
     const baseT = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: .5, metalness: .1, envMapIntensity: .1 });
@@ -27,11 +30,11 @@ module.exports = async (p, ev) => {
     mail = mail.clone(); mail.map = mail.map.clone(); mail.map.needsUpdate = true; mail.map.repeat.set(22, 5); mail.bumpMap = mail.map; mail.bumpScale = .006; mail.color.set(0x5a5d63); mail.metalness = .7; mail.roughness = .42;
     const V2 = THREE.Vector2;
     const out = []; const cv = document.createElement('canvas'); const COLS = 4, CW = 560, CH = 640, TOP = 170;
-    cv.width = COLS * CW + 80; cv.height = TOP + 5 * CH + 40; const x2 = cv.getContext('2d');
-    x2.fillStyle = '#1c1e22'; x2.fillRect(0, 0, cv.width, cv.height);
+    cv.width = COLS * CW + 80; cv.height = TOP + Math.ceil(L.length / 4) * CH + 40; const x2 = cv.getContext('2d');
+    x2.fillStyle = BG; x2.fillRect(0, 0, cv.width, cv.height);
     x2.fillStyle = '#e4ddcc'; x2.font = '600 64px Georgia, serif'; x2.textAlign = 'center';
     if (x2.letterSpacing !== undefined) x2.letterSpacing = '10px';
-    x2.fillText('MEDIEVAL HELMETS', cv.width / 2, 108);
+    x2.fillText(TITLE, cv.width / 2, 108);
     x2.strokeStyle = '#6d6656'; x2.lineWidth = 2; x2.beginPath(); x2.moveTo(cv.width / 2 - 420, 135); x2.lineTo(cv.width / 2 + 420, 135); x2.stroke();
     if (x2.letterSpacing !== undefined) x2.letterSpacing = '0px';
     L.forEach(([id, name, av], i) => {
@@ -39,11 +42,13 @@ module.exports = async (p, ev) => {
       const root = new THREE.Group(); sc.add(root);
       // display base
       const b1 = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .05, 64), baseM); b1.position.y = -.415; root.add(b1);
+      { const sc2 = document.createElement('canvas'); sc2.width = sc2.height = 128; const q = sc2.getContext('2d'), rg = q.createRadialGradient(64, 64, 20, 64, 64, 64); rg.addColorStop(0, 'rgba(0,0,0,.85)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = rg; q.fillRect(0, 0, 128, 128);
+        const sh0 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc2), transparent: true, depthWrite: false })); sh0.rotation.x = -Math.PI / 2; sh0.position.y = -.442; root.add(sh0); }
       const b2 = new THREE.Mesh(new THREE.CylinderGeometry(.3, .32, .03, 64), baseT); b2.position.y = -.375; root.add(b2);
       // mannequin bust
       const sh = new THREE.Mesh(new THREE.SphereGeometry(.2, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), tan); sh.scale.set(1.25, .55, .7); sh.position.y = -.36; root.add(sh);
       const nk = new THREE.Mesh(new THREE.CylinderGeometry(.062, .075, .26, 32), tan); nk.position.set(0, -.17, -.005); root.add(nk);
-      const hm = av ? darkH : tan; const cr = new THREE.Mesh(new THREE.SphereGeometry(.15, 40, 30), hm); cr.scale.set(.93, 1.06, 1.04); cr.position.set(0, .2, .02); root.add(cr);
+      const DARKB = BG !== '#1c1e22', bm = DARKB ? bustD : tan; sh.material = bm; nk.material = bm; const hm = av || DARKB ? darkH : tan; const cr = new THREE.Mesh(new THREE.SphereGeometry(.15, 40, 30), hm); cr.scale.set(.93, 1.06, 1.04); cr.position.set(0, .2, .02); root.add(cr);
       const jw = new THREE.Mesh(new THREE.SphereGeometry(.11, 32, 24), hm); jw.scale.set(.88, 1.05, .95); jw.position.set(0, .07, .055); root.add(jw);
       if (av === 1) { // mail aventail falling to the shoulders
         const pts = [[.105, .06], [.11, .0], [.115, -.07], [.15, -.15], [.21, -.23], [.25, -.27], [.255, -.285]].map(q => new V2(q[0], q[1]));
@@ -56,15 +61,15 @@ module.exports = async (p, ev) => {
       const c = new THREE.Vector3(0, .05, 0), d = new THREE.Vector3(.68, .16, .72).normalize().multiplyScalar(2.3);
       cam.position.copy(c).add(d); cam.lookAt(c); cam.updateProjectionMatrix();
       R.setClearColor(0x000000, 0); R.render(sc, cam);
-      const col = i % 4, row = Math.floor(i / 4), ox = 40 + col * CW, oy = TOP + row * CH;
-      const gr = x2.createRadialGradient(ox + CW / 2, oy + 270, 20, ox + CW / 2, oy + 270, 300); gr.addColorStop(0, '#2c2f36'); gr.addColorStop(1, 'rgba(28,30,34,0)');
+      const col = i % 4, row = Math.floor(i / 4), inRow = Math.min(4, L.length - row * 4), ox = 40 + col * CW + (4 - inRow) * CW / 2, oy = TOP + row * CH;
+      const gr = x2.createRadialGradient(ox + CW / 2, oy + 270, 20, ox + CW / 2, oy + 270, 300); gr.addColorStop(0, '#2c2f36'); gr.addColorStop(1, 'rgba(24,25,28,0)');
       x2.fillStyle = gr; x2.fillRect(ox, oy, CW, CH);
       x2.drawImage(R.domElement, ox + (CW - 560) / 2, oy, 560, 560);
-      x2.fillStyle = '#e8e2d4'; x2.font = '500 30px Georgia, serif'; x2.textAlign = 'center';
-      x2.fillText(`${i + 1}. ${name}`, ox + CW / 2, oy + 598);
+      x2.fillStyle = '#f2f2f0'; x2.font = '500 28px Georgia, serif'; x2.textAlign = 'center';
+      x2.fillText(/^\d+\./.test(name) ? name : `${i + 1}. ${name}`, ox + CW / 2, oy + 598);
       sc.remove(root);
     });
     return cv.toDataURL('image/png');
-  }, [L, only]);
+  }, [L, only, BG, TITLE]);
   fs.writeFileSync(process.env.OUT || '/home/user/-/previews/helmet_chart_en.png', Buffer.from(url.split(',')[1], 'base64'));
 };

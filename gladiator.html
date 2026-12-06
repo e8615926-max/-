@@ -1484,10 +1484,10 @@ function buildWeapon(kind, metal, wood, glowMat) {
       ud.reach = 3.0; ud.thrust = true; ud.base.position.z = 1.2; ud.tip.position.z = 1.8;
     } else if (kind === 'suantou') { // garlic-head mace: long iron handle with a ribbed bulb head and spike
       latheZ([[0, 0], [.018, 0], [.016, .55], [.022, .62], [0, .62]], stlD, -.12, 10); grip(-.15, .08, .024);
-      latheZ([[0, 0], [.035, .01], [.062, .07], [.058, .13], [.03, .17], [.012, .19], [0, .2]], stl, .62, 14);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const r = part(new THREE.SphereGeometry(.02, 6, 5), stl, g, Math.cos(a) * .052, Math.sin(a) * .052, .72); r.scale.set(1, 1, 3); }
-      part(new THREE.ConeGeometry(.012, .08, 6), stl, g, 0, 0, .85).rotation.x = X;
-      ud.reach = 2.1; ud.blunt = true; ud.base.position.z = .35; ud.tip.position.z = .82;
+      latheZ([[0, 0], [.035, .01], [.062, .07], [.058, .13], [.03, .17], [.012, .19], [0, .2]], stl, .49, 14);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const r = part(new THREE.SphereGeometry(.02, 6, 5), stl, g, Math.cos(a) * .052, Math.sin(a) * .052, .59); r.scale.set(1, 1, 3); }
+      part(new THREE.ConeGeometry(.012, .08, 6), stl, g, 0, 0, .72).rotation.x = X;
+      ud.reach = 2.0; ud.blunt = true; ud.base.position.z = .3; ud.tip.position.z = .7;
     } else if (kind === 'butterfly') { // wing chun butterfly sword: broad short cleaver blade, D-shaped knuckle guard
       prof([[0, -.035], [.3, -.042], [.35, -.025], [.38, .015], [.33, .036], [0, .03]], .012, .07);
       latheZ([[0, 0], [.018, 0], [.02, .06], [.018, .11], [0, .11]], gripM, -.06, 10); helix(-.05, .04, .02, 6, M(0x1a1410), .003);
