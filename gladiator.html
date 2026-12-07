@@ -565,6 +565,37 @@ B.mus = () => { const M = window.__MUS; if (M) B.prog.mus = M.done ? 1 : M.got /
 B.ready = api => { B.api = api; B.prog.main = 1; B.gameReadyT = now(); warmGame(); };
 B.skip = () => { if (!B.active) return; B.fading = true; finish(); };
 B.fail = () => { B.failed = true; const el = $('bootStage'); if (el) el.textContent = 'Не удалось загрузить игру — обновите страницу'; };
+/* Shader warm-up that doesn't freeze the page. three.js links a program and immediately asks for its uniforms, which makes the
+   page wait for the driver to finish compiling. kick() links programs without asking (that question throws KICK and is caught),
+   so the driver compiles them on its own threads (KHR_parallel_shader_compile); three asks again at the first real draw, by
+   which time the program is ready. Without the extension the work is spread out: a couple of programs per frame. */
+const KICK = { kick: 1 };
+B.kick = (R, scene, camera, objs, from, cap, budget) => {
+  const gl = R.getContext(), info = R.info.programs, n0 = info.length, before = new Set(info), dbg = R.debug.checkShaderErrors, t0 = now();
+  const ownP = Object.prototype.hasOwnProperty.call(gl, 'getProgramParameter') ? gl.getProgramParameter : null, gpp = gl.getProgramParameter;
+  const ownT = Object.prototype.hasOwnProperty.call(scene, 'traverse') ? scene.traverse : null;
+  let i = from;
+  R.debug.checkShaderErrors = false; // the error check would also wait for the compile
+  gl.getProgramParameter = function (p, n) { if (n === 0x8B86) throw KICK; return gpp.call(gl, p, n); }; // ACTIVE_UNIFORMS
+  scene.traverse = cb => { for (; i < objs.length; i++) { if (i > from && (info.length - n0 >= cap || now() - t0 > budget)) break; try { cb(objs[i]); } catch (e) { if (e !== KICK) throw e; } } };
+  try { R.compile(scene, camera); }
+  finally { if (ownT) scene.traverse = ownT; else delete scene.traverse; if (ownP) gl.getProgramParameter = ownP; else delete gl.getProgramParameter; R.debug.checkShaderErrors = dbg; }
+  return { next: i, progs: info.filter(p => !before.has(p)) };
+};
+B.precompile = async (R, scene, camera, objs, prog, prep) => { // prep() puts the renderer in the state the real draw uses (render target, tone mapping): it is part of the program key
+  const gl = R.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'), pend = [];
+  let i = 0;
+  while (i < objs.length) {
+    if (prep) prep();
+    const r = B.kick(R, scene, camera, objs, i, ext ? Infinity : 2, 10); i = r.next; pend.push(...r.progs);
+    if (prog) prog((ext ? .35 : 1) * i / objs.length);
+    if (r.progs.length || i < objs.length) { gl.flush(); await frameYield(); }
+  }
+  if (!ext) return pend.length;
+  const left = () => pend.filter(p => p.program && !gl.getProgramParameter(p.program, 0x91B1)).length; // COMPLETION_STATUS_KHR
+  for (const t1 = now() + 12000; now() < t1;) { const l = left(); if (prog) prog(.35 + .65 * (1 - l / Math.max(1, pend.length))); if (!l) break; await frameYield(); }
+  return pend.length;
+};
 async function warmGame() {
   // compile the arena's shaders in small batches behind the curtain, so the first menu frame doesn't stall
   try { if (B.api && B.api.warm) await B.api.warm(p => { B.prog.warm = p; }); } catch (e) { console.warn(e); }
@@ -1179,9 +1210,10 @@ function buildScene() {
   /* ---------- camera: lying in the sand, breathing, drifting slowly around the sword ---------- */
   G3.focus = 1.7; G3.dofK = 1;
   let W = 0, H = 0, PR = 1;
+  const RES = { s: 1, ts: [], ly: -1 }; // dynamic resolution: weak GPUs drop the render scale until the scene runs smoothly
   function resize() {
     const w = innerWidth, h = innerHeight; if (w === W && h === H) return; W = w; H = h;
-    const dpr = window.devicePixelRatio || 1; PR = isTouch ? Math.min(dpr, 2) : clamp(dpr, 1.5, 2); // on 1x screens this supersamples the thin blade
+    const dpr = window.devicePixelRatio || 1; PR = (isTouch ? Math.min(dpr, 1.75) : clamp(dpr, 1.5, 2)) * RES.s; // on 1x screens this supersamples the thin blade
     R.setPixelRatio(PR); R.setSize(w, h, false); camera.aspect = w / h;
     const portrait = w < h; camera.fov = portrait ? 50 : 38; camera.updateProjectionMatrix(); G3.portrait = portrait;
     embU.uPx.value = PR * h / 900; postSize(w, h, PR);
@@ -1245,15 +1277,38 @@ function buildScene() {
 
   let last = now(), started = false;
   G3.dispose = () => { removeEventListener('resize', resize); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } } }); envRT.dispose(); for (const k of ['rtMain', 'rtA', 'rtA2', 'rtB', 'rtB2']) if (post[k]) { post[k].dispose(); if (post[k].depthTexture) post[k].depthTexture.dispose(); } };
+  // link this screen's own shaders on the driver's threads before the first draw, so the page doesn't freeze while they compile
+  G3.linked = false;
+  (async () => {
+    try {
+      const list = s => { const a = []; s.traverse(o => { if (o.material) a.push(o); }); return a; };
+      await B.precompile(R, scene, camera, list(scene));
+      await B.precompile(R, embScene, camera, list(embScene));
+      if (post.ok) for (const m of [post.down, post.blur, post.comp]) { post.quad.material = m; await B.precompile(R, post.pScene, post.pCam, [post.quad]); }
+    } catch (e) { console.warn(e); }
+    G3.linked = true;
+  })();
+  function adaptRes(dt) {
+    // only frames with no game work in between measure the scene itself
+    const clean = RES.ly === lastYield; RES.ly = lastYield;
+    if (!clean || dt >= .1) return;
+    RES.ts.push(dt); if (RES.ts.length < 36) return;
+    const med = RES.ts.sort((a, b) => a - b)[RES.ts.length >> 1]; RES.ts.length = 0;
+    let s = RES.s;
+    if (med > 1 / 42) s = Math.max(.5, s * .8); else if (med < 1 / 57 && s < 1) s = Math.min(1, s * 1.12);
+    if (Math.abs(s - RES.s) > .01) { RES.s = s; W = 0; resize(); }
+  }
   function loop() {
     rafId = requestAnimationFrame(loop);
     const tn = now(), dt = Math.min(.1, (tn - last) / 1000); last = tn;
     const t = (tn - T0) / 1000 + 20;
     uiTick(dt);
+    if (!G3.linked) return;
     step(dt, t); renderFrame(t);
-    if (!started) { started = true; cv.classList.add('on'); }
+    if (!started) { started = true; cv.classList.add('on'); RES.ly = -1; } else adaptRes(dt);
   }
   G3.loop = loop;
+  G3.res = RES;
 }
 function uiOnlyLoop() { rafId = requestAnimationFrame(uiOnlyLoop); const tn = now(); uiTick(Math.min(.1, (tn - (uiOnlyLoop.l || tn)) / 1000)); uiOnlyLoop.l = tn; }
 rafId = requestAnimationFrame(G3.R ? G3.loop : uiOnlyLoop);
@@ -11847,15 +11902,27 @@ window.__arena = { setHelmHQ: v => { HELM_HQ = v; }, forgeWeapon, weaponForge, W
 if (window.__B) __B.ready({
   async warm(step) {
     if (G.phase === 'menu' && !G.menuGuest) { try { menuGuest(0); } catch (e) { console.warn(e); } }
-    const kids = scene.children.filter(o => o.visible && !o.isLight), per = Math.max(1, Math.ceil(kids.length / 8));
-    for (const o of kids) o.visible = false;
+    await __B.frame();
+    // 1) link every shader the arena uses on the driver's compile threads, without the page waiting for them
+    if (__B.precompile) { const objs = []; scene.traverse(o => { if (o.material) objs.push(o); }); const postOn = () => Post.enabled && Post.ok;
+      const prep = () => { renderer.toneMapping = postOn() ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; if (postOn() && !Post.texel) postResize(); renderer.setRenderTarget(postOn() ? Post.rt : null); };
+      try {
+        await __B.precompile(renderer, scene, camera, objs, p => step(p * .75), prep);
+        if (postOn()) for (const [m, rt] of [[Post.bright, Post.a], [Post.blur, Post.b], [Post.comp, null]]) { Post.quad.material = m; await __B.precompile(renderer, Post.scene, Post.cam, [Post.quad], null, () => { renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); }); }
+      } catch (e) { console.warn(e); }
+      renderer.setRenderTarget(null); }
+    // 2) first draws in slices: upload buffers and textures, build the shadow variants. Only meshes are hidden and shown, never
+    //    lights, so every slice is lit like the full scene and the programs linked above are the ones it uses
+    const meshes = []; scene.traverseVisible(o => { if (o.material && !o.isLight) meshes.push(o); });
+    const per = Math.max(1, Math.ceil(meshes.length / 8));
+    for (const o of meshes) o.visible = false;
     try {
-      for (let i = 0; i < kids.length; i += per) {
-        for (let j = i; j < Math.min(kids.length, i + per); j++) kids[j].visible = true;
+      for (let i = 0; i < meshes.length; i += per) {
+        for (let j = i; j < Math.min(meshes.length, i + per); j++) meshes[j].visible = true;
         __B.warming = true; try { renderAll(); } finally { __B.warming = false; }
-        step(Math.min(1, (i + per) / kids.length)); await __B.frame();
+        step(.75 + .25 * Math.min(1, (i + per) / meshes.length)); await __B.frame();
       }
-    } finally { for (const o of kids) o.visible = true; __B.warming = false; }
+    } finally { for (const o of meshes) o.visible = true; __B.warming = false; }
   },
   enter(muted) { A.muted = !!muted; refreshMute(); initAudio(); }
 });
