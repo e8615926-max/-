@@ -3315,12 +3315,95 @@ function addCape(m, color) {
   const segs = []; let parent = root;
   for (let i = 0; i < 3; i++) {
     const g = new THREE.Group(); g.position.y = i ? -.3 : 0; parent.add(g);
-    const L = [loftLv(-.32, .31 + i * .035, .2, .22 + i * .085, 2, 0, .17), loftLv(0, .29 + i * .035, .2, .19 + i * .085, 2, 0, .17)];
+    const L = []; for (let k = 0; k < 7; k++) { const f = k / 6; L.push(loftLv(-.32 * (1 - f), .31 + i * .035 - .02 * f, .2, .22 + i * .085 - .03 * f, 2, 0, .17)); } // 7 rows so drapeCape can bend it over what is under it
     const geo = makeLoft(L, Math.PI - 1.25, Math.PI + 1.25, 28), P = geo.attributes.position;
     for (let k = 0; k < P.count; k++) { const x = P.getX(k), z = P.getZ(k) - .17, a = Math.atan2(x, z), f = .012 * Math.sin(a * 9 + i) * (.4 + (-P.getY(k)) * 1.5); P.setXYZ(k, x + Math.sin(a) * f, P.getY(k), P.getZ(k) + Math.cos(a) * f); }
     geo.computeVertexNormals(); part(geo, mat, g); segs.push(g); parent = g;
   }
   m.cape = segs;
+}
+// Drape a cape over whatever is under it. Body and armour (and, for a rider, the horse) are sampled into a clearance field around the
+// cape's vertical axis; each vertical column of the cape is then walked top-down as a chain that keeps its link lengths, is pushed out
+// of that field and, on a horse, slides back over the croup instead of passing through it. Done once at build, in the least-swung pose
+// the cape animation ever takes (its sway only swings it further back), so the runtime sway never brings it back into the body.
+const CAPE_REST = [.14, .06, .06], DRAPE = new Map();
+// what decides a drape: which pieces a look has and their shapes, not their colours (a number in a look is a colour, or a scale the drape
+// does not see); the head's random hair and beard are not sampled, so two builds with the same key drape the same way
+const drapeKey = (...cfgs) => JSON.stringify([HELM_HQ, armorHQ(), ...cfgs.map(c => Object.keys(c || {}).sort().map(k => [k, typeof c[k] === 'number' ? !!c[k] : c[k]]))]);
+function drapeCape(m, horse, key) {
+  const segs = m.cape; if (!segs || !segs.length) return;
+  const hit = key && DRAPE.get(key), meshes = segs.map(g => g.children.find(o => o.isMesh));
+  if (hit && meshes.every((o, i) => o && o.geometry.attributes.position.array.length === hit[i].length)) {
+    segs.forEach((g, i) => g.rotation.set(CAPE_REST[i] ?? .06, 0, 0));
+    meshes.forEach((o, i) => { const g = o.geometry; g.attributes.position.array.set(hit[i]); g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); });
+    if (horse) m.capeTw = .3; return;
+  }
+  const root = segs[0].parent, CZ = .17, CLR = .016, A0 = Math.PI - 1.7, DA = .07, AN = 49, Y0 = .3, DY = .02, YN = 100;
+  segs.forEach((g, i) => g.rotation.set(CAPE_REST[i] ?? .06, 0, 0));
+  (horse ? horse.root : m.root).updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), M = new THREE.Matrix4(), va = new V3(), vb = new V3(), vc = new V3();
+  const S = segs.map(g => { let mesh = null; g.children.forEach(o => { if (!mesh && o.isMesh) mesh = o; }); if (!mesh) return null; const Mm = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld); return { mesh, P: mesh.geometry.attributes.position, M: Mm, Mi: Mm.clone().invert() }; });
+  if (S.some(s => !s)) return;
+  const C = 29, CR = new Float32Array(AN * YN); // the cut cape's own radius per cell: what lies under it (a pelt) must stay under it
+  S.forEach(s => { for (let k = 0; k < s.P.count; k++) { const p = new V3().fromBufferAttribute(s.P, k).applyMatrix4(s.M), yb = Math.floor((Y0 - p.y) / DY); let a = Math.atan2(p.x, p.z - CZ); if (a < 0) a += TAU; const ab = Math.floor((a - A0) / DA); if (yb < 0 || yb >= YN || ab < 0 || ab >= AN) continue; for (let dy = -2; dy <= 2; dy++) for (let da = -1; da <= 1; da++) { const Y = yb + dy, A = ab + da; if (Y >= 0 && Y < YN && A >= 0 && A < AN) CR[Y * AN + A] = Math.max(CR[Y * AN + A], Math.hypot(p.x, p.z - CZ)); } } });
+  const inCape = new Set(); segs.forEach(g => g.traverse(o => inCape.add(o)));
+  const cut = new Set([m.head, m.weapon, m.weapon2, m.shield, m.netBundle, m.LL && m.LL.hp, m.RL && m.RL.hp].filter(Boolean));
+  const arms = new Set([m.R && m.R.sh, m.L && m.L.sh].filter(Boolean));
+  const BX0 = -.7, BD = .02, BXN = 70, B = new Float32Array(BXN * YN).fill(1e9); // arms: rear-most z per (x, height), the cape hangs behind the pauldrons
+  const F = new Float32Array(AN * YN), HX0 = -1.1, HZ0 = -2.6, HD = .03, HXN = 74, HZN = 108, H = horse ? new Float32Array(HXN * HZN).fill(-1e9) : null;
+  const putF = (x, y, z, arm) => { const yb = Math.floor((Y0 - y) / DY); if (yb < 0 || yb >= YN) return; if (arm) { const xi = Math.floor((x - BX0) / BD); if (y > -.3 && xi >= 0 && xi < BXN && z < B[yb * BXN + xi]) B[yb * BXN + xi] = z; return; } let a = Math.atan2(x, z - CZ); if (a < 0) a += TAU; const ab = Math.floor((a - A0) / DA); if (ab < 0 || ab >= AN) return; const r = Math.hypot(x, z - CZ), k = yb * AN + ab; if (r > F[k]) F[k] = r; };
+  const putH = (x, y, z) => { const xi = Math.floor((x - HX0) / HD), zi = Math.floor((z - HZ0) / HD); if (xi < 0 || xi >= HXN || zi < 0 || zi >= HZN) return; const k = zi * HXN + xi; if (y > H[k]) H[k] = y; };
+  const sample = (o, put, arm) => { // every vertex once, then fill in only the triangles too big for the grid
+    const g = o.geometry, P = g && g.attributes && g.attributes.position; if (!P) return;
+    M.multiplyMatrices(inv, o.matrixWorld);
+    if (put !== putH) { if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox; let lo = Infinity; for (let i = 0; i < 8; i++) lo = Math.min(lo, va.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(M).y); if (lo > (arm === 2 ? .03 : Y0)) return; } // a plume or a visor never reaches the cape
+    const n = P.count, X = new Float32Array(n * 3), e = M.elements, A = P.isInterleavedBufferAttribute ? P.data.array : P.array, st = P.isInterleavedBufferAttribute ? P.data.stride : 3, of = P.isInterleavedBufferAttribute ? P.offset : 0;
+    for (let i = 0; i < n; i++) { const k = i * st + of, x = A[k], y = A[k + 1], z = A[k + 2], X0 = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14]; X[i * 3] = X0; X[i * 3 + 1] = Y; X[i * 3 + 2] = Z; put(X0, Y, Z, arm); }
+    const I = g.index ? g.index.array : null, tn = I ? I.length : n, D2 = .025 * .025;
+    for (let t = 0; t + 2 < tn; t += 3) {
+      const a = (I ? I[t] : t) * 3, b = (I ? I[t + 1] : t + 1) * 3, c = (I ? I[t + 2] : t + 2) * 3;
+      const ab = (X[a] - X[b]) ** 2 + (X[a + 1] - X[b + 1]) ** 2 + (X[a + 2] - X[b + 2]) ** 2, bc = (X[b] - X[c]) ** 2 + (X[b + 1] - X[c + 1]) ** 2 + (X[b + 2] - X[c + 2]) ** 2, ca = (X[c] - X[a]) ** 2 + (X[c + 1] - X[a + 1]) ** 2 + (X[c + 2] - X[a + 2]) ** 2, mx = Math.max(ab, bc, ca);
+      if (mx <= D2 || (put !== putH && Math.min(X[a + 1], X[b + 1], X[c + 1]) > Y0)) continue;
+      const s = Math.min(14, Math.ceil(Math.sqrt(mx) / .025));
+      for (let i = 0; i <= s; i++) for (let j = 0; i + j <= s; j++) { const u = i / s, w = j / s; put(X[a] + (X[b] - X[a]) * u + (X[c] - X[a]) * w, X[a + 1] + (X[b + 1] - X[a + 1]) * u + (X[c + 1] - X[a + 1]) * w, X[a + 2] + (X[b + 2] - X[a + 2]) * u + (X[c + 2] - X[a + 2]) * w, arm); }
+    }
+  };
+  const solid = o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh) return false; const mt = Array.isArray(o.material) ? o.material[0] : o.material; return !(mt && mt.transparent && mt.opacity < .6); };
+  const walk = (o, arm) => { if (inCape.has(o) || cut.has(o) || !o.visible) return; if (arms.has(o)) arm = true; if (solid(o)) sample(o, putF, arm); for (const ch of o.children) walk(ch, arm); };
+  walk(m.root, false);
+  // what hangs from the helmet onto the shoulders (a pelt, a mail curtain) goes under the cape wherever it reaches the cape's cut;
+  // a piece standing clear of the cut (wings, a plume's tail) is left alone, and the cape never swells more than 10 cm to cover one
+  if (m.helmet && m.helmet.visible) m.helmet.traverse(o => { if (!solid(o) || !o.visible) return; const ks = [], rs = []; let touch = false;
+    sample(o, (x, y, z) => { if (y > .03) return; const yb = Math.floor((Y0 - y) / DY); let a = Math.atan2(x, z - CZ); if (a < 0) a += TAU; const ab = Math.floor((a - A0) / DA); if (yb < 0 || yb >= YN || ab < 0 || ab >= AN) return; const k = yb * AN + ab; if (!CR[k]) return; const r = Math.hypot(x, z - CZ); ks.push(k); rs.push(r); if (r < CR[k] + .02) touch = true; }, 2);
+    if (touch) for (let i = 0; i < ks.length; i++) { const k = ks[i]; if (rs[i] < CR[k] + .1 && rs[i] > F[k]) F[k] = rs[i]; } });
+  if (H) { const hw = o => { if (o === m.root || !o.visible) return; if (solid(o)) sample(o, putH); for (const ch of o.children) hw(ch); }; hw(horse.root); }
+  // grow the field a cell each way, then let it fall off smoothly around and above every bump so the cloth bends instead of kinking
+  const G = new Float32Array(AN * YN);
+  for (let y = 0; y < YN; y++) for (let a = 0; a < AN; a++) { let v = 0; for (let dy = -1; dy <= 1; dy++) for (let da = -1; da <= 1; da++) { const Y = y + dy, A = a + da; if (Y >= 0 && Y < YN && A >= 0 && A < AN) v = Math.max(v, F[Y * AN + A]); } G[y * AN + a] = v; }
+  for (let y = 0; y < YN; y++) { for (let a = 1; a < AN; a++) G[y * AN + a] = Math.max(G[y * AN + a], G[y * AN + a - 1] - .006); for (let a = AN - 2; a >= 0; a--) G[y * AN + a] = Math.max(G[y * AN + a], G[y * AN + a + 1] - .006); }
+  for (let a = 0; a < AN; a++) for (let y = YN - 2; y >= 0; y--) G[y * AN + a] = Math.max(G[y * AN + a], G[(y + 1) * AN + a] - .01);
+  const B2 = new Float32Array(BXN * YN).fill(1e9);
+  for (let y = 0; y < YN; y++) for (let x = 0; x < BXN; x++) { let v = 1e9; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const Y = y + dy, X = x + dx; if (Y >= 0 && Y < YN && X >= 0 && X < BXN) v = Math.min(v, B[Y * BXN + X]); } B2[y * BXN + x] = v; }
+  for (let y = 0; y < YN; y++) { for (let x = 1; x < BXN; x++) B2[y * BXN + x] = Math.min(B2[y * BXN + x], B2[y * BXN + x - 1] + .012); for (let x = BXN - 2; x >= 0; x--) B2[y * BXN + x] = Math.min(B2[y * BXN + x], B2[y * BXN + x + 1] + .012); }
+  for (let x = 0; x < BXN; x++) for (let y = YN - 2; y >= 0; y--) B2[y * BXN + x] = Math.min(B2[y * BXN + x], B2[(y + 1) * BXN + x] + .015);
+  const pushB = q => { const yb = Math.floor((Y0 - q.y) / DY), xi = Math.floor((q.x - BX0) / BD); if (yb < 0 || yb >= YN || xi < 0 || xi >= BXN) return; const lim = B2[yb * BXN + xi] - CLR; if (q.z > lim) q.z = lim; };
+  const pushR = q => { const yb = Math.floor((Y0 - q.y) / DY), dx = q.x, dz = q.z - CZ; let a = Math.atan2(dx, dz); if (a < 0) a += TAU; const ab = Math.floor((a - A0) / DA); if (yb < 0 || yb >= YN || ab < 0 || ab >= AN) return; const need = G[yb * AN + ab]; if (!need) return; const r = Math.hypot(dx, dz), want = need + CLR; if (r < want) { const f = want / Math.max(r, 1e-4); q.x = dx * f; q.z = CZ + dz * f; } };
+  const hAt = (x, z) => { const xi = Math.floor((x - HX0) / HD), zi = Math.floor((z - HZ0) / HD); let h = -1e9; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const X = xi + a, Z = zi + b; if (X >= 0 && X < HXN && Z >= 0 && Z < HZN) h = Math.max(h, H[Z * HXN + X]); } return h + CLR; };
+  const onHorse = (q, pq, len) => { for (let it = 0; it < 6; it++) { const h = hAt(q.x, q.z); if (q.y >= h) return; q.y = h; const dy = q.y - pq.y, rr = Math.hypot(pq.x, pq.z - CZ) || 1; let hx = q.x - pq.x + pq.x / rr * .02, hz = q.z - pq.z + (pq.z - CZ) / rr * .02; const hl = Math.hypot(hx, hz) || 1, go = Math.sqrt(Math.max(0, len * len - dy * dy)); q.x = pq.x + hx / hl * go; q.z = pq.z + hz / hl * go; } };
+  const order = []; S.forEach((s, i) => { for (let r = s.P.count / C - 1; r >= 0; r--) order.push([s, r]); });
+  const out = S.map(s => new Array(s.P.count)), si = new Map(S.map((s, i) => [s, i]));
+  for (let c = 0; c < C; c++) {
+    let pp = null, pq = null;
+    for (const [s, r] of order) {
+      const k = r * C + c, p = new V3().fromBufferAttribute(s.P, k).applyMatrix4(s.M), q = p.clone();
+      if (pq) { q.copy(pq).add(p).sub(pp); if (!H) q.lerp(p, .12); } // hang from the link above; off a horse, ease back to the cut shape below a bump
+      pushR(q); pushB(q); if (H && pq) { onHorse(q, pq, p.distanceTo(pp)); pushR(q); }
+      out[si.get(s)][k] = q; pp = p; pq = q;
+    }
+  }
+  S.forEach((s, i) => { for (let k = 0; k < s.P.count; k++) { const v = out[i][k].applyMatrix4(s.Mi); s.P.setXYZ(k, v.x, v.y, v.z); } s.P.needsUpdate = true; const g = s.mesh.geometry; g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); });
+  if (key) DRAPE.set(key, S.map(s => s.P.array.slice()));
+  if (horse) m.capeTw = .3; // a rider's cape lies on the croup: keep its sideways swing small so it does not roll into the flanks
 }
 function addPlate(m, metal, gold, leather, dark) {
   const T = m.torso;
@@ -5480,6 +5563,7 @@ function armorKit(HQ, S) {
     return rowsY; };
   return K;
 }
+const NECK_CUT = new Map();
 function dressArmor(m, type, o = {}) {
   if (m.kind !== 'human' || !m.torso) return;
   const steel = o.engrave ? engravedSteel(o.metal || 0xb0b4bc) : steelMat(o.metal || 0x7a7e85, .34), steel2 = steelMat(o.trim || o.metal || 0x6a6e75, .32), hole = M(0x060606), lea = leatherMat(o.leather || 0x6a4428), strapM = leatherMat(0x3a2414);
@@ -5899,13 +5983,30 @@ function dressArmor(m, type, o = {}) {
   if (o.tabard && !limbsOnly) bakeOn(T, g => {
     const cl = M(o.tabard, { side: THREE.DoubleSide }), tb = plate ? .045 : AQ && chain ? .012 : 0, C2 = [lv(-.34, .27 + tb, .21 + tb, .2 + tb + (chain ? .022 : 0), 2.6), lv(-.1, .25 + tb, .19 + tb, .18 + tb + (chain ? .008 : 0), 2.6), lv(.04, .235 + tb, .175 + tb, .165 + tb, 2.6), lv(.2, .245 + tb, .185 + tb, .168 + tb, 2.6), lv(.4, .26 + tb, .19 + tb, .168 + tb, 2.6), lv(.5, .25 + tb, .178 + tb, .16 + tb, 2.6), lv(.55, .2 + tb, .15 + tb, .14 + tb, 2.6)];
     const fab = fabricMat(o.tabard), trimC = new THREE.Color(o.tabard).getHSL({}).l > .55 ? 0x6a4a2a : 0xc8a050, trimM = steelMat(trimC, .35, .7);
-    for (const [a0, a1] of [[-.95, .95], [Math.PI - .95, Math.PI + .95]]) { part(foldedLoft(C2, a0, a1, 28, .012, 9, .04), fab, g); rim(g, C2, -.32, a0 + .02, a1 - .02, trimM, .007); for (const a of [a0, a1]) { const pts = []; for (let i = 0; i <= 6; i++) pts.push(loftSurf(C2, a, -.33 + i * .14, .003).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, .005, 5, false), trimM, g); } }
-    rim(g, C2, .04, -Math.PI, Math.PI, strapM, .014); rim(g, C2, .54, -.9, .9, trimM, .006); rim(g, C2, .54, Math.PI - .9, Math.PI + .9, trimM, .006);
+    // the neckline: scooped (deep in front, shallow at the back) and tucked under whatever the helmet brings down onto the chest (a bevor,
+    // a gorget collar, a mail curtain), so those plates sit over the cloth instead of cutting through it
+    const NY = .3, NT = .55, NB = 24, drop = [new Float32Array(NB), new Float32Array(NB)];
+    for (let b = 0; b < NB; b++) { const sx = (b + .5) / NB * 2 - 1, c = Math.pow(Math.max(0, Math.cos(Math.min(1, Math.abs(sx) / .853) * Math.PI / 2)), 2); drop[0][b] = .065 * c; drop[1][b] = .025 * c; }
+    const nKey = o.helm && [o.helm, HELM_HQ, tb, chain].join('|'), nHit = nKey && NECK_CUT.get(nKey); // the same helmet over the same tabard cuts the same neckline
+    if (nHit) { drop[0].set(nHit[0]); drop[1].set(nHit[1]); }
+    else if (m.helmet) { m.root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(T.matrixWorld).invert(), Mx = new THREE.Matrix4(), v = new V3(), low = [new Float32Array(NB).fill(9), new Float32Array(NB).fill(9)];
+      m.helmet.traverse(h => { const P = h.isMesh && !h.isInstancedMesh && h.visible && h.geometry.attributes.position; if (!P) return; Mx.multiplyMatrices(inv, h.matrixWorld);
+        const g = h.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox; let lo = Infinity; for (let i = 0; i < 8; i++) lo = Math.min(lo, v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(Mx).y); if (lo > .62) return; // skip what stays up on the head
+        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(Mx); if (v.y < .26 || v.y > .62) continue; const la = loftAt(C2, Math.min(v.y, NT)), sx = v.x / la.ax; if (Math.abs(sx) >= 1) continue;
+          const sd = v.z >= 0 ? 0 : 1, d = Math.abs(v.z) - Math.pow(1 - Math.pow(Math.abs(sx), 2.6), 1 / 2.6) * (sd ? la.bb : la.bf); if (d < -.05 || d > .07) continue; const b = Math.min(NB - 1, Math.floor((sx + 1) / 2 * NB)); if (v.y < low[sd][b]) low[sd][b] = v.y; } });
+      for (const D of [0, 1].map(k => drop[k])) { const L = low[D === drop[0] ? 0 : 1]; for (let b = 0; b < NB; b++) if (L[b] < 9) D[b] = Math.max(D[b], NT - L[b] + .02); for (let b = 1; b < NB; b++) D[b] = Math.max(D[b], D[b - 1] - .015); for (let b = NB - 2; b >= 0; b--) D[b] = Math.max(D[b], D[b + 1] - .015); for (let b = 0; b < NB; b++) D[b] = Math.min(D[b], .2); } }
+    if (nKey && !nHit) NECK_CUT.set(nKey, [drop[0].slice(), drop[1].slice()]);
+    const dropAt = (sx, k) => { const f = clamp((sx + 1) / 2 * NB - .5, 0, NB - 1), b = Math.floor(f), w = f - b; return drop[k][b] * (1 - w) + drop[k][Math.min(NB - 1, b + 1)] * w; };
+    const topY = (sx, k, y = .54) => NY + (y - NY) * (1 - dropAt(sx, k) / (NT - NY));
+    const neckCut = geo => { const P = geo.attributes.position; for (let k = 0; k < P.count; k++) { const y = P.getY(k); if (y <= NY) continue; const la = loftAt(C2, y), x = P.getX(k), z = P.getZ(k), y2 = topY(x / la.ax, z >= 0 ? 0 : 1, y), lb = loftAt(C2, y2); P.setXYZ(k, x * lb.ax / la.ax, y2, z * (z >= 0 ? lb.bf / la.bf : lb.bb / la.bb)); } geo.computeVertexNormals(); return geo; };
+    const neckTrim = t0 => { const pts = []; for (let i = 0; i <= 24; i++) { const t = t0 - .9 + 1.8 * i / 24, st = Math.sin(t); pts.push(loftSurf(C2, t, topY(Math.sign(st) * Math.pow(Math.abs(st), 2 / 2.6), Math.cos(t) >= 0 ? 0 : 1), .002).p); } part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), AQ ? 40 : 22, .006, AQ ? 5 : 4, false), trimM, g); };
+    for (const [a0, a1] of [[-.95, .95], [Math.PI - .95, Math.PI + .95]]) { part(neckCut(foldedLoft(C2, a0, a1, 28, .012, 9, .04)), fab, g); rim(g, C2, -.32, a0 + .02, a1 - .02, trimM, .007); for (const a of [a0, a1]) { const pts = [], st = Math.sin(a), yT = Math.min(.51, topY(Math.sign(st) * Math.pow(Math.abs(st), 2 / 2.6), Math.cos(a) >= 0 ? 0 : 1) - .02); for (let i = 0; i <= 6; i++) pts.push(loftSurf(C2, a, -.33 + i * (yT + .33) / 6, .003).p); part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, .005, 5, false), trimM, g); } }
+    rim(g, C2, .04, -Math.PI, Math.PI, strapM, .014); neckTrim(0); neckTrim(Math.PI);
     if (AQ && o.brig) { const heads = [], M4 = new THREE.Matrix4(), X = new V3(), Y = new V3(), Z = new V3(), hg = new THREE.SphereGeometry(.0042, 8, 5, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2);
       for (const [a0, a1] of [[-.86, .86], [Math.PI - .86, Math.PI + .86]]) for (let r = 0; r < 10; r++) { const y = .075 + r * .047, at = K.arcT(C2, y, a0, a1), n = Math.round(at.len / .028);
-        for (let c = 0; c <= n; c++) { const u = (c + (r % 2) * .5) / n; if (u > 1) continue; const f = K.fr(C2, at.f(u), y, .0055); for (const dy of [0, .015]) { if (dy && c % 2) continue; X.copy(f.u); Y.copy(f.v); Z.copy(f.n); heads.push(M4.makeBasis(X, Y, Z).setPosition(f.p.clone().addScaledVector(f.v, dy)).clone()); } } }
+        for (let c = 0; c <= n; c++) { const u = (c + (r % 2) * .5) / n; if (u > 1) continue; const f = K.fr(C2, at.f(u), y, .0055); if (f.p.y > topY(f.p.x / loftAt(C2, f.p.y).ax, f.p.z >= 0 ? 0 : 1) - .012) continue; for (const dy of [0, .015]) { if (dy && c % 2) continue; X.copy(f.u); Y.copy(f.v); Z.copy(f.n); heads.push(M4.makeBasis(X, Y, Z).setPosition(f.p.clone().addScaledVector(f.v, dy)).clone()); } } }
       K.IM(g, hg, steelMat(0xc8a050, .28, 1.1), heads); }
-    if (o.tabardEmblem) { const e = loftSurf(C2, 0, .3, .006), dm = new THREE.MeshStandardMaterial({ map: emblemTex(o.tabardEmblem), transparent: true, alphaTest: .3, roughness: .7, side: THREE.DoubleSide }); dm.userData.uid = 'emb' + o.tabardEmblem; const d = new THREE.Mesh(new THREE.PlaneGeometry(.3, .3), dm); d.position.copy(e.p); d.lookAt(e.p.clone().add(e.n)); g.add(d); }
+    if (o.tabardEmblem) { const eTop = topY(0, 0) - .02, eS = Math.min(.3, (eTop - .06) * .95), e = loftSurf(C2, 0, Math.min(.3, eTop - eS / 2), .006), dm = new THREE.MeshStandardMaterial({ map: emblemTex(o.tabardEmblem), transparent: true, alphaTest: .3, roughness: .7, side: THREE.DoubleSide }); dm.userData.uid = 'emb' + o.tabardEmblem; const d = new THREE.Mesh(new THREE.PlaneGeometry(eS, eS), dm); d.position.copy(e.p); d.lookAt(e.p.clone().add(e.n)); g.add(d); }
     else if (o.emblem) { const e1 = loftSurf(C2, 0, .3, .004); const c1 = part(BOX(.04, .2, .006), M(o.emblem), g, e1.p.x, e1.p.y, e1.p.z); c1.lookAt(e1.p.clone().add(e1.n)); const e2 = loftSurf(C2, 0, .34, .006); const c2 = part(BOX(.14, .04, .006), M(o.emblem), g, e2.p.x, e2.p.y, e2.p.z); c2.lookAt(e2.p.clone().add(e2.n)); }
   });
   // ---- arms ----
@@ -6764,7 +6865,7 @@ function makeHumanoid(cfg) {
   if (cfg.sashimono) { const pole = part(CYL(.015, .015, 1.0, 5), M(0x3a2a1a), torso, 0, .8, -.2); const fl = part(BOX(.02, .5, .3), M(cfg.sashimono, { side: THREE.DoubleSide }), torso, 0, 1.0, -.36); part(new THREE.CircleGeometry(.08, 12), M(0xf0ead8, { side: THREE.DoubleSide }), torso, .015, 1.0, -.36).rotation.y = Math.PI / 2; }
   root.scale.setScalar(cfg.scale || 1);
   const m = { sheathA, wHomeP: weapon ? weapon.position.clone() : null, wHomeR: weapon ? weapon.rotation.clone() : null, TL, skinMat: skin, helmet, face: head.userData.face, root, body, hips, torso, torsoBox, beltBox, head, R, L, LL, RL, skirt, weapon, weapon2, shield, netBundle, glow, kind: 'human', reach: weapon ? weapon.userData.reach : 1.6, twoHanded: TWOH.includes(cfg.weapon) || (cfg.weapon === 'club' && (cfg.scale || 1) > 2) };
-  if (AT) { root.scale.setScalar(1); dressArmor(m, AT, { metal: cfg.armorMetal || (AT === 'scale' || AT === 'limbs' ? cfg.metal : undefined), manica: cfg.manica, pads: cfg.pads, greaves: cfg.greaves, tabard: cfg.chest === 'tabard' ? (cfg.cloth || 0x7a2a1a) : null, emblem: cfg.tabardEmblem === false ? null : cfg.crest, tabardEmblem: cfg.tabardEmblem, mailSkirt: cfg.mailSkirt, engrave: cfg.engrave, fluted: cfg.fluted, furCollar: cfg.furCollar, furShoulder: cfg.furShoulder, usekh: cfg.usekh, rondels: cfg.rondels, badge: cfg.badge, belt: cfg.belt, quilt: cfg.quilt, tunic: cfg.quilt ? 0x8a7a5a : undefined, scaleShape: cfg.scaleShape, lamellar: cfg.lamellar, brig: cfg.brig, ichca: cfg.ichca ? (cfg.cloth || 0xe8dcc0) : undefined, lace: cfg.lamellar ? (cfg.cloth || 0xa01a14) : undefined, style: cfg.style, cloth: cfg.cloth, galerus: cfg.galerus, fasciae: cfg.fasciae }); root.scale.setScalar(cfg.scale || 1); }
+  if (AT) { root.scale.setScalar(1); dressArmor(m, AT, { helm: cfg.helmet, metal: cfg.armorMetal || (AT === 'scale' || AT === 'limbs' ? cfg.metal : undefined), manica: cfg.manica, pads: cfg.pads, greaves: cfg.greaves, tabard: cfg.chest === 'tabard' ? (cfg.cloth || 0x7a2a1a) : null, emblem: cfg.tabardEmblem === false ? null : cfg.crest, tabardEmblem: cfg.tabardEmblem, mailSkirt: cfg.mailSkirt, engrave: cfg.engrave, fluted: cfg.fluted, furCollar: cfg.furCollar, furShoulder: cfg.furShoulder, usekh: cfg.usekh, rondels: cfg.rondels, badge: cfg.badge, belt: cfg.belt, quilt: cfg.quilt, tunic: cfg.quilt ? 0x8a7a5a : undefined, scaleShape: cfg.scaleShape, lamellar: cfg.lamellar, brig: cfg.brig, ichca: cfg.ichca ? (cfg.cloth || 0xe8dcc0) : undefined, lace: cfg.lamellar ? (cfg.cloth || 0xa01a14) : undefined, style: cfg.style, cloth: cfg.cloth, galerus: cfg.galerus, fasciae: cfg.fasciae }); root.scale.setScalar(cfg.scale || 1); }
   if (cfg.cardio) bakeOn(torso, g => { // cardiophylax: small bronze chest plate on straps
     const bz = steelMat(cfg.metal || 0xb8904a, .26, 1.15), CL = TL.map(l => loftLv(l.y, l.ax + .03, l.bf + .062, l.bb + .03, l.n));
     const pr = [.31, .36, .41, .46, .5].map(y => { const l = loftAt(CL, y); return loftLv(y, l.ax, l.bf, l.bb, 1.6); });
@@ -6848,7 +6949,7 @@ function makeHumanoid(cfg) {
   if (cfg.brooch) bakeOn(torso, g => { const gold = steelMat(0xc89a48, .26, 1.05); part(new THREE.TorusGeometry(.045, .01, 6, 18, Math.PI * 1.7), gold, g, -.13, .5, .2).rotation.y = -.3; part(BOX(.11, .012, .012), gold, g, -.13, .5, .21).rotation.z = .4;
     const st = part(BOX(.045, .72, .012), leatherMat(0x5a3a22), g, .03, .3, .23); st.rotation.z = .7; });
   if (cfg.quiverPack) bakeOn(torso, g => { const lea = leatherMat(0x3a2a1e); const q = part(new THREE.CylinderGeometry(.12, .14, .62, 14), lea, g, .05, .38, -.27); q.rotation.z = -.15; for (const y of [.18, .5]) { const b = part(new THREE.TorusGeometry(.13, .012, 5, 16), leatherMat(0x2a1a10), g, .02 + y * .1, y + .02, -.27); b.rotation.set(Math.PI / 2, 0, -.15); } for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const sh = part(new THREE.CylinderGeometry(.006, .006, .28, 4), M(0x6a5032), g, .1 + Math.cos(a) * .06, .78, -.27 + Math.sin(a) * .06); sh.rotation.z = -.15; const f = part(BOX(.05, .07, .004), M(0xe8e4da), g, .11 + Math.cos(a) * .06, .88, -.27 + Math.sin(a) * .06); f.rotation.y = a; } for (const sd of [-1, 1]) { const st = part(BOX(.04, .55, .015), leatherMat(0x2a1a10), g, sd * .12, .3, sd > 0 ? .2 : -.19); st.rotation.z = sd * .45; } });
-  if (cfg.cape && !(cfg.glb && GLB[cfg.glb])) { addCape(m, cfg.cape); if (cfg.bigCape && m.cape) m.cape.forEach((sg, i) => { sg.scale.set(1.06, 1.16, 1.04); }); if (cfg.furCape && m.cape) { const fm = furMat(cfg.cape, 'cape'); for (const sg of m.cape) sg.traverse(o => { if (o.isMesh) { o.material = fm; o.scale.set(1.15, 1.05, 1.15); } }); } }
+  if (cfg.cape && !(cfg.glb && GLB[cfg.glb])) { addCape(m, cfg.cape); if (cfg.bigCape && m.cape) m.cape.forEach((sg, i) => { sg.scale.set(1.06, 1.16, 1.04); }); if (cfg.furCape && m.cape) { const fm = furMat(cfg.cape, 'cape'); for (const sg of m.cape) sg.traverse(o => { if (o.isMesh) { o.material = fm; o.scale.set(1.15, 1.05, 1.15); } }); } if (m.cape && !cfg.noDrape) drapeCape(m, null, drapeKey(cfg)); }
   if (cfg.glb && GLB[cfg.glb]) { if (!attachGLB(m, cfg.glb)) { GLB[cfg.glb].pending.push(m); loadGLB(cfg.glb); } }
   return m;
 }
@@ -7154,12 +7255,12 @@ function makeHorse(c) {
   return { root, body, neck, headG, legs, tail, coat, baseY, dims: { W, H, L, legLen: leg } };
 }
 function makeMounted(look, tint, centaur) {
-  const horse = makeHorse(Object.assign({}, look.horse, tint.paint ? { barding: tint.paint } : {}, { centaur }));
-  const rider = makeHumanoid(Object.assign({}, look.rider, tint));
+  const hcfg = Object.assign({}, look.horse, tint.paint ? { barding: tint.paint } : {}, { centaur }), rcfg = Object.assign({}, look.rider, tint, { noDrape: true });
+  const horse = makeHorse(hcfg), rider = makeHumanoid(rcfg);
   const H = horse.dims.H, L = horse.dims.L;
   if (centaur) { rider.LL.hp.visible = rider.RL.hp.visible = false; rider.root.position.set(0, H * .5 - .95 + .05, L / 2 - .32); }
   else { rider.root.position.set(0, H / 2 + .18 - .95, -.05); rider.LL.hp.rotation.z = .55; rider.RL.hp.rotation.z = -.55; }
-  horse.body.add(rider.root);
+  horse.body.add(rider.root); if (rider.cape) drapeCape(rider, horse, drapeKey(rcfg, hcfg));
   return { kind: 'horse', root: horse.root, body: horse.body, horse, rider, glow: rider.glow, reach: rider.reach, weapon: rider.weapon, coat: horse.coat, baseY: horse.baseY, dims: horse.dims, legs: horse.legs.map(l => l.up), centaur: !!centaur };
 }
 
@@ -7570,7 +7671,7 @@ function applyPose(m, pose, cur, dt, rate = 22) {
   m.LL.kn.rotation.x = cur.knLx; m.RL.kn.rotation.x = cur.knRx;
   m.hips.position.y = HIP_Y + cur.bodyY; m.body.rotation.x = cur.bodyX;
   m.head.rotation.x = cur.headX - cur.torX * .45; m.head.rotation.y = cur.headY - cur.torY * .55; m.head.rotation.z = -(cur.torZ || 0); m.body.rotation.z = cur.bodyZ;
-  if (m.cape) { const sp = pose.cape || 0, tw = clamp((cur.torY || 0) * 1.2 + (pose.capeTurn || 0), -.5, .5); m.cape.forEach((g, i) => { g.rotation.x = (i ? .1 : .18) + sp * (i ? .25 : .6) + Math.sin(G.time * 3.2 + i * 1.3) * (.04 + sp * .06); g.rotation.z = -tw * (i ? .35 : .2) + Math.sin(G.time * 2.1 + i) * .03 * (1 + sp); }); }
+  if (m.cape) { const sp = pose.cape || 0, tw = clamp((cur.torY || 0) * 1.2 + (pose.capeTurn || 0), -.5, .5) * (m.capeTw || 1); m.cape.forEach((g, i) => { g.rotation.x = (i ? .1 : .18) + sp * (i ? .25 : .6) + Math.sin(G.time * 3.2 + i * 1.3) * (.04 + sp * .06); g.rotation.z = -tw * (i ? .35 : .2) + Math.sin(G.time * 2.1 + i) * .03 * (1 + sp); }); }
 }
 function lifePose(u, pose, dt, tgtPos, look) {
   const tired = u.isPlayer ? clamp(1 - u.st / Math.max(1, u.maxSt), 0, 1) : (u.hp < u.maxHp * .3 ? .6 : 0);
