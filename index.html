@@ -3511,7 +3511,7 @@ function pick(opts) {
 }
 
 // Пиксельные примитивы: «пиксель» = 2×2 точки
-const APP_VER = 'v120';
+const APP_VER = 'v121';
 let AV_HQ = false;   // рисуем аватарку: точные фигуры без привязки к сетке 2×2 (иначе глаза выходили разного размера)
 function prect(c, x, y, w, h, col) {
   if (AV_HQ) { c.fillStyle = col; c.fillRect(x, y, w, h); return; }
@@ -25237,19 +25237,33 @@ function banShow(b) {
   const nt = document.createElement('div'); nt.className = 'lb'; nt.style.color = '#c8a0d8'; nt.textContent = tr('ЕСЛИ ЭТО ОШИБКА — НАПИШИ РАЗРАБОТЧИКУ И ПРИЛОЖИ СВОЙ ID', 'IF THIS IS A MISTAKE, CONTACT THE DEVELOPER WITH YOUR ID');
   bx.append(ic, h, rl, rs, tl, tm); if (b.u > 0) bx.appendChild(until); bx.append(id, nt); ui.appendChild(bx);
   clearInterval(BAN.tick);
-  const upd = () => { if (!BAN.on) return; if (b.u > 0) { if (b.u <= Date.now()) { banCheck(true); return; } tm.textContent = banLeft(b.u); } };
+  const upd = () => { if (!BAN.on) return; if (b.u > 0) { if (b.u <= Date.now()) { banHide(); banCheck(true); return; } tm.textContent = banLeft(b.u); } };
   upd(); BAN.tick = setInterval(upd, 1000);
   try { tone(300, 120, 0.4, 'square', 0.05); } catch (e) {}
 }
 function banHide() { BAN.on = false; BAN.d = null; clearInterval(BAN.tick); if (BAN.ui) { BAN.ui.remove(); BAN.ui = null; } }
 // пока бан — игра не получает ни нажатий, ни клавиш
 for (const ev of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'mousedown', 'touchstart', 'click', 'wheel']) window.addEventListener(ev, e => { if (BAN.on && !(BAN.ui && BAN.ui.contains(e.target))) { e.stopImmediatePropagation(); if (ev !== 'wheel' && ev !== 'touchstart') e.preventDefault(); } }, { capture: true, passive: ev === 'wheel' || ev === 'touchstart' });
-async function banCheck(force) {
-  if (!fbOn() || !FB.uid || !FB.tok || (!force && Date.now() - BAN.last < 25000)) return;
-  BAN.last = Date.now();
-  let b; try { b = await fbReq('GET', 'bans/' + FB.uid); } catch (e) { return; }   // нет сети / старые правила — ничего не делаем
-  if (banActive(b)) banShow(b); else if (BAN.on) banHide();
+// бан запоминается на устройстве (в двух местах): без интернета окно всё равно показывается, пока не истечёт срок
+const banUid = () => FB.uid || (store.get('fbAuth', null) || {}).uid || '';
+function banSave(b) {
+  const v = b ? JSON.stringify({ id: banUid(), b }) : null;
+  try { if (v) { localStorage.setItem('wk3_ban', v); localStorage.setItem('wpx_bn', v); } else { localStorage.removeItem('wk3_ban'); localStorage.removeItem('wpx_bn'); } } catch (e) {}
 }
+function banLocal() {
+  const id = banUid(); if (!id) return null;
+  for (const k of ['wk3_ban', 'wpx_bn']) { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.id === id && banActive(o.b)) { banSave(o.b); return o.b; } } catch (e) {} }   // стёрли одну копию — вернём из другой
+  return null;
+}
+function banApplyLocal() { const lb = banLocal(); if (lb) { if (!BAN.on || BAN.d.u !== lb.u || BAN.d.r !== lb.r) banShow(lb); } else if (BAN.on) banHide(); }
+async function banCheck(force) {
+  if (!fbOn() || !banUid()) return;
+  if (!force && Date.now() - BAN.last < 25000) { banApplyLocal(); return; }
+  BAN.last = Date.now();
+  let b; try { b = await fbReq('GET', 'bans/' + banUid()); } catch (e) { banApplyLocal(); return; }   // нет сети — решаем по сохранённому бану
+  if (banActive(b)) { banSave(b); if (!BAN.on || BAN.d.u !== b.u || BAN.d.r !== b.r) banShow(b); } else { banSave(null); if (BAN.on) banHide(); }
+}
+banApplyLocal();   // сразу при запуске, ещё до сети
 setTimeout(() => banCheck(true), 2500);
 setInterval(() => banCheck(BAN.on), 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) banCheck(); });
