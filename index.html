@@ -3511,7 +3511,7 @@ function pick(opts) {
 }
 
 // Пиксельные примитивы: «пиксель» = 2×2 точки
-const APP_VER = 'v119';
+const APP_VER = 'v120';
 let AV_HQ = false;   // рисуем аватарку: точные фигуры без привязки к сетке 2×2 (иначе глаза выходили разного размера)
 function prect(c, x, y, w, h, col) {
   if (AV_HQ) { c.fillStyle = col; c.fillRect(x, y, w, h); return; }
@@ -25186,6 +25186,196 @@ const NYRG = { l: [], last: 0, cam: 0, drop: 0 };
 if (NY.on) setTimeout(() => idleWarm('nyTiles', () => { for (const ph of [0, 1]) if (!nyTiles[ph] || nyTiles[ph].__gen !== GFX_GEN) nyTiles[ph] = nyTileMake(ph); }), 2500);
 try { UIC.clear(); } catch (e) {}
 
+// ---------- АДМИН: чит-меню (только аккаунт владельца игры) и окно бана ----------
+// Доступ определяется по uid аккаунта Google; база сама проверяет его в правилах (узел bans и удаление строк рейтинга)
+const ADMIN_UID = 'dhMVrZpA5uQ6UEt35BXJv4RXKc72';
+const isAdmin = () => fbOn() && FB.uid === ADMIN_UID && acctG();
+const BAN = { on: false, d: null, ui: null, timer: 0, last: 0 };
+const BAN_DUR = () => [[tr('1 ЧАС', '1 HOUR'), 36e5], [tr('1 ДЕНЬ', '1 DAY'), 864e5], [tr('7 ДНЕЙ', '7 DAYS'), 7 * 864e5], [tr('30 ДНЕЙ', '30 DAYS'), 30 * 864e5], [tr('НАВСЕГДА', 'FOREVER'), 0]];
+const banActive = b => !!b && typeof b === 'object' && (!(b.u > 0) || b.u > Date.now());
+const banLeft = u => { let s = Math.max(0, Math.floor((u - Date.now()) / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (d ? d + tr('Д ', 'D ') : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
+const banDate = u => { try { return new Date(u).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(u); } };
+// значок бана: пиксельный замок на красном щите
+function banIcon(sz) {
+  const c = document.createElement('canvas'); c.width = c.height = 32; c.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;image-rendering:pixelated;flex:none';
+  const g = c.getContext('2d'), P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  P(4, 3, 24, 18, '#1a0a04'); P(6, 21, 20, 4, '#1a0a04'); P(9, 25, 14, 3, '#1a0a04'); P(13, 28, 6, 2, '#1a0a04');
+  P(6, 5, 20, 16, '#ff3a4a'); P(8, 21, 16, 3, '#ff3a4a'); P(11, 24, 10, 3, '#d01a2a'); P(14, 27, 4, 1, '#d01a2a'); P(6, 5, 20, 2, '#ff8a8a');
+  P(11, 8, 10, 7, '#1a0a04'); P(13, 10, 6, 5, '#ff3a4a'); P(9, 14, 14, 9, '#1a0a04'); P(10, 15, 12, 7, '#ffd23a'); P(10, 15, 12, 2, '#fff0a0'); P(15, 17, 2, 4, '#1a0a04');
+  return c;
+}
+// окно бана: закрывает всю игру, пока бан не кончится (снимется — окно исчезнет само)
+function banShow(b) {
+  BAN.on = true; BAN.d = b;
+  if (!document.getElementById('banCss')) { const st = document.createElement('style'); st.id = 'banCss'; st.textContent = `
+#ban{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 40%,#5a0a1acc,#0a0410f2);font-family:Montserrat,sans-serif;font-weight:900;text-transform:uppercase;color:#fff;animation:banIn .35s ease-out;touch-action:none}
+#ban .bx{width:100%;max-width:380px;background:linear-gradient(180deg,#4a1030,#1a0820);border:4px solid #1a0a04;border-radius:22px;box-shadow:0 8px 0 #1a0a04,0 0 50px #ff3a4a66;padding:20px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;animation:banPop .45s cubic-bezier(.2,1.4,.4,1)}
+#ban h1{margin:0;font-size:22px;letter-spacing:2px;color:#ff5a6a;text-shadow:0 3px 0 #1a0a04,2px 0 #1a0a04,-2px 0 #1a0a04}
+#ban .rs{width:100%;background:#00000055;border:3px solid #1a0a04;border-radius:12px;padding:10px;font-size:13px;letter-spacing:.5px;color:#ffe0e0;word-break:break-word}
+#ban .lb{font-size:10px;color:#ff9aa8;letter-spacing:1px}
+#ban .tm{font-size:24px;color:#ffd23a;letter-spacing:2px;text-shadow:0 3px 0 #1a0a04}
+#ban .id{font-size:10px;color:#c8a0d8;text-transform:none;font-weight:700;word-break:break-all;cursor:pointer}
+#ban .ic{animation:banSh 2.4s ease-in-out infinite}
+@keyframes banIn{from{opacity:0}} @keyframes banPop{from{transform:scale(.6);opacity:0}} @keyframes banSh{0%,80%,100%{transform:none}85%{transform:rotate(-8deg)}90%{transform:rotate(8deg)}95%{transform:rotate(-4deg)}}`; document.head.appendChild(st); }
+  if (!BAN.ui) {
+    BAN.ui = document.createElement('div'); BAN.ui.id = 'ban';
+    for (const ev of ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchend', 'touchmove', 'mousedown', 'mouseup', 'click', 'wheel', 'contextmenu']) BAN.ui.addEventListener(ev, e => e.stopPropagation(), { passive: ev === 'wheel' || ev.startsWith('touch') });
+    document.body.appendChild(BAN.ui);
+  }
+  const ui = BAN.ui; ui.innerHTML = '';
+  const bx = document.createElement('div'); bx.className = 'bx';
+  const ic = banIcon(84); ic.className = 'ic';
+  const h = document.createElement('h1'); h.textContent = tr('АККАУНТ ЗАБЛОКИРОВАН', 'ACCOUNT BANNED');
+  const rl = document.createElement('div'); rl.className = 'lb'; rl.textContent = tr('ПРИЧИНА', 'REASON');
+  const rs = document.createElement('div'); rs.className = 'rs'; rs.textContent = String(b.r || '').trim() || tr('НАРУШЕНИЕ ПРАВИЛ ИГРЫ', 'BREAKING THE GAME RULES');
+  const tl = document.createElement('div'); tl.className = 'lb'; const tm = document.createElement('div'); tm.className = 'tm';
+  const until = document.createElement('div'); until.className = 'lb';
+  if (b.u > 0) { tl.textContent = tr('ДО КОНЦА БАНА', 'BAN ENDS IN'); until.textContent = tr('ДО ', 'UNTIL ') + banDate(b.u); }
+  else { tl.textContent = tr('СРОК', 'DURATION'); tm.textContent = tr('НАВСЕГДА', 'FOREVER'); tm.style.color = '#ff5a6a'; }
+  const id = document.createElement('div'); id.className = 'id'; id.textContent = 'ID: ' + (FB.uid || '');
+  id.onclick = () => { try { navigator.clipboard.writeText(FB.uid || ''); id.textContent = tr('ID СКОПИРОВАН', 'ID COPIED'); } catch (e) {} };
+  const nt = document.createElement('div'); nt.className = 'lb'; nt.style.color = '#c8a0d8'; nt.textContent = tr('ЕСЛИ ЭТО ОШИБКА — НАПИШИ РАЗРАБОТЧИКУ И ПРИЛОЖИ СВОЙ ID', 'IF THIS IS A MISTAKE, CONTACT THE DEVELOPER WITH YOUR ID');
+  bx.append(ic, h, rl, rs, tl, tm); if (b.u > 0) bx.appendChild(until); bx.append(id, nt); ui.appendChild(bx);
+  clearInterval(BAN.tick);
+  const upd = () => { if (!BAN.on) return; if (b.u > 0) { if (b.u <= Date.now()) { banCheck(true); return; } tm.textContent = banLeft(b.u); } };
+  upd(); BAN.tick = setInterval(upd, 1000);
+  try { tone(300, 120, 0.4, 'square', 0.05); } catch (e) {}
+}
+function banHide() { BAN.on = false; BAN.d = null; clearInterval(BAN.tick); if (BAN.ui) { BAN.ui.remove(); BAN.ui = null; } }
+// пока бан — игра не получает ни нажатий, ни клавиш
+for (const ev of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'mousedown', 'touchstart', 'click', 'wheel']) window.addEventListener(ev, e => { if (BAN.on && !(BAN.ui && BAN.ui.contains(e.target))) { e.stopImmediatePropagation(); if (ev !== 'wheel' && ev !== 'touchstart') e.preventDefault(); } }, { capture: true, passive: ev === 'wheel' || ev === 'touchstart' });
+async function banCheck(force) {
+  if (!fbOn() || !FB.uid || !FB.tok || (!force && Date.now() - BAN.last < 25000)) return;
+  BAN.last = Date.now();
+  let b; try { b = await fbReq('GET', 'bans/' + FB.uid); } catch (e) { return; }   // нет сети / старые правила — ничего не делаем
+  if (banActive(b)) banShow(b); else if (BAN.on) banHide();
+}
+setTimeout(() => banCheck(true), 2500);
+setInterval(() => banCheck(BAN.on), 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) banCheck(); });
+{ const f0 = fbAuth; fbAuth = async function () { const r = await f0.apply(this, arguments); if (!BAN.last) setTimeout(() => banCheck(), 0); return r; }; }
+
+// ---------- чит-меню ----------
+const ADM = { tab: 0, q: '', top: null, bans: null, err: '' };
+async function admLoad(what) {
+  ADM.err = '';
+  try {
+    if (what !== 'bans') ADM.top = await fbBoardTop('tr');
+    if (what !== 'top') { const d = await fbReq('GET', 'bans'); ADM.bans = d && typeof d === 'object' ? d : {}; }
+  } catch (e) { ADM.err = fbErrText(e); }
+  if (moUi && moUi.style.display === 'flex' && moStack.length && moStack[moStack.length - 1].adm) moShow();
+}
+function admBtn(txt, bg, fn) { const b = moTxt('button', 'btn', txt); b.style.cssText = 'padding:6px 9px;font-size:11px;background:' + bg; b.onclick = e => { e.stopPropagation(); sfx.click(); fn(); }; return b; }
+function admCard() { const c = moEl('div'); c.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;padding:8px;margin-bottom:6px;background:#1a1030;border:3px solid #2a1408;border-radius:12px;box-shadow:0 3px 0 #2a1408'; return c; }
+function admName(n, sub) { const w = moEl('div'); w.style.cssText = 'flex:1;min-width:0;font-size:13px;color:#fff;overflow:hidden'; const a = document.createElement('div'); a.textContent = n; a.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; const s = document.createElement('div'); s.textContent = sub; s.style.cssText = 'font-size:9px;color:#b8a8e0;text-transform:none;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; w.append(a, s); return w; }
+function admToast(t) { const d = moEl('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);z-index:200;font:900 13px Montserrat,sans-serif;text-transform:uppercase;background:#1a1030;border:3px solid #2a1408;border-radius:12px;padding:8px 14px;color:#ffd23a;font-size:13px;box-shadow:0 4px 0 #2a1408;pointer-events:none'; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
+// окно бана игрока: причина, срок, убрать из рейтинга
+function admBanSheet(id, name) {
+  if (id === ADMIN_UID) { admToast(tr('СЕБЯ ЗАБАНИТЬ НЕЛЬЗЯ', 'YOU CAN\'T BAN YOURSELF')); return; }
+  const sh = moEl('div', 'sheet'), p = moEl('div', 'shp'); p.style.padding = '14px'; p.style.display = 'flex'; p.style.flexDirection = 'column'; p.style.gap = '9px';
+  const hd = moEl('div'); hd.style.cssText = 'display:flex;align-items:center;gap:10px;color:#ff5a6a;font-size:18px'; hd.append(banIcon(36), document.createTextNode(tr('БАН', 'BAN')));
+  const nm = document.createElement('div'); nm.textContent = (name || '?') + ' · ' + id; nm.style.cssText = 'font-size:11px;color:#e0d6ff;text-transform:none;word-break:break-all';
+  const rs = document.createElement('input'); rs.maxLength = 200; rs.placeholder = tr('ПРИЧИНА (ЧИТЫ, ОСКОРБЛЕНИЯ...)', 'REASON (CHEATS, INSULTS...)'); rs.style.textTransform = 'none';
+  let dur = 864e5; const dw = moEl('div'); dw.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+  const paint = () => { for (const b of dw.children) b.style.outline = +b.dataset.v === dur ? '3px solid #ffd23a' : 'none'; };
+  for (const [t, v] of BAN_DUR()) { const b = admBtn(t, v ? 'linear-gradient(#7a5ad8,#3a2a8a)' : 'linear-gradient(#ff5a6a,#a01a2a)', () => { dur = v; paint(); }); b.dataset.v = v; dw.appendChild(b); }
+  paint();
+  const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:12px;color:#fff;cursor:pointer'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true; cb.style.cssText = 'width:20px;height:20px;flex:none'; lb.append(cb, document.createTextNode(tr('УБРАТЬ ИЗ РЕЙТИНГА', 'REMOVE FROM LEADERBOARD')));
+  const row = moEl('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:4px';
+  const go = admBtn(tr('ЗАБАНИТЬ', 'BAN'), 'linear-gradient(#ff5a6a,#a01a2a)', async () => {
+    go.disabled = true;
+    try {
+      await fbReq('PUT', 'bans/' + id, { r: String(rs.value || '').trim().slice(0, 200), n: String(name || '').slice(0, 40), t: FB_NOW, u: dur ? Date.now() + dur : 0 });
+      if (cb.checked) await fbReq('DELETE', 'board/' + id).catch(() => {});
+      admToast(tr('ИГРОК ЗАБАНЕН', 'PLAYER BANNED')); try { sfx.ach(); } catch (e) {}
+      sh.remove(); ADM.top = ADM.bans = null; admLoad();
+    } catch (e) { go.disabled = false; admToast(fbErrText(e)); }
+  });
+  go.style.flex = '1'; go.style.fontSize = '14px'; go.style.padding = '10px';
+  const no = admBtn(tr('ОТМЕНА', 'CANCEL'), 'linear-gradient(#8a8aa8,#4a4a6a)', () => sh.remove()); no.style.padding = '10px';
+  row.append(no, go); p.append(hd, nm, rs, dw, lb, row); sh.appendChild(p); sh.onclick = e => { if (e.target === sh) sh.remove(); };
+  moUi.appendChild(sh); setTimeout(() => rs.focus(), 50);
+}
+async function admUnban(id) { try { await fbReq('DELETE', 'bans/' + id); admToast(tr('БАН СНЯТ', 'BAN LIFTED')); if (ADM.bans) delete ADM.bans[id]; moShow(); } catch (e) { admToast(fbErrText(e)); } }
+async function admUnboard(id, name) {
+  if (!confirm(tr('УБРАТЬ ИЗ РЕЙТИНГА: ', 'REMOVE FROM LEADERBOARD: ') + name + '?')) return;
+  try { await fbReq('DELETE', 'board/' + id); admToast(tr('УБРАН ИЗ РЕЙТИНГА', 'REMOVED')); if (ADM.top) ADM.top = ADM.top.filter(r => r.id !== id); moShow(); } catch (e) { admToast(fbErrText(e)); }
+}
+function admPlayers(bd) {
+  const inp = document.createElement('input'); inp.placeholder = tr('ПОИСК: НИК ИЛИ ID ИГРОКА', 'SEARCH: NICK OR PLAYER ID'); inp.value = ADM.q; inp.style.cssText = 'margin-bottom:10px;text-transform:none';
+  const list = moEl('div'); list.style.width = '100%';
+  const draw = () => {
+    list.innerHTML = ''; const q = ADM.q.trim().toLowerCase();
+    if (/^[A-Za-z0-9]{20,40}$/.test(ADM.q.trim())) { const id = ADM.q.trim(), c = admCard(); c.append(admName(tr('ИГРОК ПО ID', 'PLAYER BY ID'), id), admBtn(tr('БАН', 'BAN'), 'linear-gradient(#ff5a6a,#a01a2a)', () => admBanSheet(id, ''))); list.appendChild(c); }
+    if (!ADM.top) { list.appendChild(moTxt('div', 'sm', ADM.err || tr('ЗАГРУЗКА…', 'LOADING…'))); return; }
+    const rows = ADM.top.filter(r => !q || String(r.n || '').toLowerCase().includes(q) || r.id.toLowerCase().includes(q));
+    if (!rows.length) list.appendChild(moTxt('div', 'sm', tr('НИКОГО НЕ НАЙДЕНО', 'NOBODY FOUND')));
+    rows.forEach((r, i) => {
+      const c = admCard(), bn = ADM.bans && banActive(ADM.bans[r.id]);
+      const rk = document.createElement('div'); rk.textContent = '#' + (ADM.top.indexOf(r) + 1); rk.style.cssText = 'width:34px;flex:none;color:#ffd23a;font-size:12px';
+      c.append(rk, admName((bn ? '⛔ ' : '') + (r.n || '?'), '🏆 ' + (r.tr || 0) + ' · ' + r.id));
+      if (r.id !== ADMIN_UID) c.append(bn ? admBtn(tr('РАЗБАН', 'UNBAN'), 'linear-gradient(#5ae07a,#1a9a3a)', () => admUnban(r.id)) : admBtn(tr('БАН', 'BAN'), 'linear-gradient(#ff5a6a,#a01a2a)', () => admBanSheet(r.id, r.n)), admBtn('✕', 'linear-gradient(#8a8aa8,#4a4a6a)', () => admUnboard(r.id, r.n || '?')));
+      list.appendChild(c);
+    });
+  };
+  inp.oninput = () => { ADM.q = inp.value.slice(0, 40); draw(); };
+  bd.append(inp, list); draw();
+}
+function admBans(bd) {
+  if (!ADM.bans) { bd.appendChild(moTxt('div', 'sm', ADM.err || tr('ЗАГРУЗКА…', 'LOADING…'))); return; }
+  const ls = Object.entries(ADM.bans).filter(([, b]) => b && typeof b === 'object').sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+  if (!ls.length) { bd.appendChild(moTxt('div', 'sm', tr('БАНОВ НЕТ', 'NO BANS'))); return; }
+  for (const [id, b] of ls) {
+    const c = admCard(), on = banActive(b);
+    c.style.opacity = on ? '1' : '.55'; c.appendChild(banIcon(30));
+    c.append(admName((b.n || '?') + ' — ' + (b.u > 0 ? (on ? tr('ДО ', 'UNTIL ') + banDate(b.u) : tr('ИСТЁК', 'EXPIRED')) : tr('НАВСЕГДА', 'FOREVER')), (b.r ? b.r + ' · ' : '') + id),
+      admBtn(on ? tr('РАЗБАН', 'UNBAN') : tr('УДАЛИТЬ', 'DELETE'), 'linear-gradient(#5ae07a,#1a9a3a)', () => admUnban(id)));
+    bd.appendChild(c);
+  }
+}
+function admCheats(bd) {
+  const give = (t, fn) => { const b = admBtn(t, 'linear-gradient(#ffb02a,#a05a00)', () => { fn(); saveMoney(); admToast('✓ ' + t); }); b.style.cssText += ';width:100%;font-size:13px;padding:10px;margin-bottom:8px'; bd.appendChild(b); };
+  bd.appendChild(moTxt('div', 'sm', tr('ТОЛЬКО ДЛЯ ТВОЕГО АККАУНТА. БОЛЬШИЕ ЦИФРЫ МОГУТ НЕ ПРОЙТИ ПРОВЕРКУ РЕЙТИНГА.', 'ONLY FOR YOUR ACCOUNT. HUGE NUMBERS MAY FAIL THE LEADERBOARD CHECKS.')));
+  bd.lastChild.style.marginBottom = '10px';
+  give(tr('+10 000 МОНЕТ', '+10,000 COINS'), () => { bank = Math.min(1e9, bank + 10000); });
+  give(tr('+1 000 КРИСТАЛЛОВ', '+1,000 GEMS'), () => { gems = Math.min(1e9, gems + 1000); });
+  give(tr('+500 РУБИНОВ', '+500 RUBIES'), () => { rubies = Math.min(1e9, rubies + 500); });
+  give(tr('ВСЕ ГЕРОИ', 'ALL HEROES'), () => { for (const k of SKINS) if (!owned.includes(k.id)) owned.push(k.id); store.set('ownedIds', owned); });
+  if (typeof NY_TB !== 'undefined') give(tr('+5 ВСЕХ НОВОГОДНИХ БОКСОВ', '+5 OF EVERY HOLIDAY BOX'), () => { for (const v of Object.keys(NY_TB)) nyTbAdd(v, 5); });
+  let f = 0; try { f = +(localStorage.getItem('wk3_nyForce') || 0); } catch (e) {}
+  const ny = admBtn(tr('НОВЫЙ ГОД: ', 'NEW YEAR: ') + (f === 1 ? tr('ВСЕГДА ВКЛ', 'FORCED ON') : f === 2 ? tr('ВЫКЛ', 'OFF') : tr('ПО ДАТЕ', 'BY DATE')) + ' → ' + tr('СМЕНИТЬ', 'CHANGE'), 'linear-gradient(#5ac8ff,#1a70c0)', () => {
+    const n = (f + 1) % 3; try { if (n) localStorage.setItem('wk3_nyForce', String(n)); else localStorage.removeItem('wk3_nyForce'); } catch (e) {} location.reload();
+  });
+  ny.style.cssText += ';width:100%;font-size:13px;padding:10px'; bd.appendChild(ny);
+}
+function openAdmin() {
+  if (!isAdmin()) return;
+  ADM.top = ADM.bans = null; ADM.err = '';
+  moOpen(tr('ЧИТ-МЕНЮ', 'ADMIN MENU'), bd => {
+    const tabs = moEl('div', 'tabs');
+    [tr('ИГРОКИ', 'PLAYERS'), tr('БАНЫ', 'BANS') + (ADM.bans ? ' ' + Object.values(ADM.bans).filter(banActive).length : ''), tr('ЧИТЫ', 'CHEATS')].forEach((t, i) => {
+      const b = moTxt('button', 'tab' + (ADM.tab === i ? ' on' : ''), t); if (ADM.tab === i) b.style.background = 'linear-gradient(#ffe27a,#e8a010)';
+      b.onclick = () => { sfx.click(); ADM.tab = i; moShow(); }; tabs.appendChild(b);
+    });
+    bd.appendChild(tabs);
+    const rl = admBtn('⟳ ' + tr('ОБНОВИТЬ', 'REFRESH'), 'linear-gradient(#7a5ad8,#3a2a8a)', () => { ADM.top = ADM.bans = null; moShow(); admLoad(); }); rl.style.marginBottom = '10px';
+    if (ADM.tab < 2) bd.appendChild(rl);
+    (ADM.tab === 0 ? admPlayers : ADM.tab === 1 ? admBans : admCheats)(bd);
+  });
+  moStack[moStack.length - 1].adm = true;
+  admLoad();
+}
+{ const f0 = openSideMenu; openSideMenu = function () {
+  f0.apply(this, arguments);
+  if (!sideUi || !isAdmin()) return;
+  const pn = sideUi.querySelector('.pn'); if (!pn) return;
+  const it = document.createElement('div'); it.className = 'it'; it.style.background = 'linear-gradient(90deg,#ff3a4a,#6a0a1a)'; it.style.animationDelay = (0.06 + pn.querySelectorAll('.it').length * 0.05) + 's';
+  const w = document.createElement('div'); w.style.cssText = 'flex:1;min-width:0'; w.textContent = tr('ЧИТ-МЕНЮ', 'ADMIN MENU'); const s = document.createElement('small'); s.textContent = tr('БАНЫ, ИГРОКИ, ЧИТЫ — ТОЛЬКО У ТЕБЯ', 'BANS, PLAYERS, CHEATS — ONLY YOU'); w.appendChild(s);
+  const ic = banIcon(48); ic.style.cssText += ';border:3px solid #2a1408;border-radius:12px;background:#1a1030';
+  it.append(ic, w);
+  it.onclick = () => { sfx.click(); const u = sideUi; sideUi = null; if (u) { u.classList.add('out'); setTimeout(() => u.remove(), 230); } setTimeout(openAdmin, 120); };
+  pn.appendChild(it);
+}; }
 })();
 </script>
 </body>
