@@ -475,7 +475,7 @@
       ".read": "(auth != null && auth.uid === 'dhMVrZpA5uQ6UEt35BXJv4RXKc72' && auth.token.email_verified === true)",
       ".write": "(auth != null && auth.uid === 'dhMVrZpA5uQ6UEt35BXJv4RXKc72' && auth.token.email_verified === true)",
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.uid === 'dhMVrZpA5uQ6UEt35BXJv4RXKc72' && auth.token.email_verified === true))",
+        ".read": "auth != null",
         ".validate": "newData.hasChildren(['t','u'])",
         "r": {
           ".validate": "newData.isString() && newData.val().length <= 200"

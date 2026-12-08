@@ -3511,7 +3511,7 @@ function pick(opts) {
 }
 
 // Пиксельные примитивы: «пиксель» = 2×2 точки
-const APP_VER = 'v121';
+const APP_VER = 'v122';
 let AV_HQ = false;   // рисуем аватарку: точные фигуры без привязки к сетке 2×2 (иначе глаза выходили разного размера)
 function prect(c, x, y, w, h, col) {
   if (AV_HQ) { c.fillStyle = col; c.fillRect(x, y, w, h); return; }
@@ -25244,24 +25244,42 @@ function banShow(b) {
 function banHide() { BAN.on = false; BAN.d = null; clearInterval(BAN.tick); if (BAN.ui) { BAN.ui.remove(); BAN.ui = null; } }
 // пока бан — игра не получает ни нажатий, ни клавиш
 for (const ev of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'mousedown', 'touchstart', 'click', 'wheel']) window.addEventListener(ev, e => { if (BAN.on && !(BAN.ui && BAN.ui.contains(e.target))) { e.stopImmediatePropagation(); if (ev !== 'wheel' && ev !== 'touchstart') e.preventDefault(); } }, { capture: true, passive: ev === 'wheel' || ev === 'touchstart' });
-// бан запоминается на устройстве (в двух местах): без интернета окно всё равно показывается, пока не истечёт срок
+// бан запоминается на всё устройство: { uid: бан } в двух ключах localStorage и в cookie (не в сохранении аккаунта),
+// поэтому смена или новый аккаунт его не снимают, а без интернета окно показывается, пока не истечёт срок
 const banUid = () => FB.uid || (store.get('fbAuth', null) || {}).uid || '';
-function banSave(b) {
-  const v = b ? JSON.stringify({ id: banUid(), b }) : null;
-  try { if (v) { localStorage.setItem('wk3_ban', v); localStorage.setItem('wpx_bn', v); } else { localStorage.removeItem('wk3_ban'); localStorage.removeItem('wpx_bn'); } } catch (e) {}
+const BAN_KEYS = ['wpx_bn', 'wpx_bn2'];
+function banMap() {
+  const m = {};
+  const add = s => { try { const o = JSON.parse(s || 'null'); if (o && typeof o === 'object') for (const k in o) if (o[k] && typeof o[k] === 'object' && banActive(o[k]) && !m[k]) m[k] = o[k]; } catch (e) {} };
+  for (const k of BAN_KEYS) { try { add(localStorage.getItem(k)); } catch (e) {} }
+  try { const c = document.cookie.split('; ').find(x => x.startsWith('wpbn=')); if (c) add(decodeURIComponent(c.slice(5))); } catch (e) {}
+  return m;
 }
-function banLocal() {
-  const id = banUid(); if (!id) return null;
-  for (const k of ['wk3_ban', 'wpx_bn']) { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.id === id && banActive(o.b)) { banSave(o.b); return o.b; } } catch (e) {} }   // стёрли одну копию — вернём из другой
-  return null;
+function banStore(m) {
+  const v = JSON.stringify(m), empty = !Object.keys(m).length;
+  for (const k of BAN_KEYS) { try { if (empty) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  try { document.cookie = 'wpbn=' + (empty ? '; max-age=0' : encodeURIComponent(v) + '; max-age=' + 400 * 86400) + '; path=/; SameSite=Lax'; } catch (e) {}
 }
+function banSave(uid, b) { if (!uid) return; const m = banMap(); if (b) m[uid] = b; else delete m[uid]; banStore(m); }
+// самый долгий из действующих банов устройства (навсегда > по сроку)
+function banLocal() { const m = banMap(); banStore(m); let best = null; for (const b of Object.values(m)) if (!best || !(b.u > 0) || (best.u > 0 && b.u > best.u)) best = b; return best; }
 function banApplyLocal() { const lb = banLocal(); if (lb) { if (!BAN.on || BAN.d.u !== lb.u || BAN.d.r !== lb.r) banShow(lb); } else if (BAN.on) banHide(); }
+// все аккаунты этого устройства: текущий и сохранённые в списке аккаунтов
+function banUids() {
+  const s = new Set([banUid()]);
+  try { for (const x of accData().list) { const sn = JSON.parse(localStorage.getItem('wpAcc_' + x.id) || 'null'), fa = sn && sn.wk3_fbAuth ? JSON.parse(sn.wk3_fbAuth) : null; if (fa && fa.uid) s.add(fa.uid); } } catch (e) {}
+  for (const k in banMap()) s.add(k);
+  s.delete(''); return [...s].slice(0, 12);
+}
 async function banCheck(force) {
-  if (!fbOn() || !banUid()) return;
-  if (!force && Date.now() - BAN.last < 25000) { banApplyLocal(); return; }
+  banApplyLocal();
+  if (!fbOn() || (!banUid() && !Object.keys(banMap()).length) || (!force && Date.now() - BAN.last < 25000)) return;   // новый аккаунт без ID, но бан на устройстве есть — тоже сверяем с сервером
   BAN.last = Date.now();
-  let b; try { b = await fbReq('GET', 'bans/' + banUid()); } catch (e) { banApplyLocal(); return; }   // нет сети — решаем по сохранённому бану
-  if (banActive(b)) { banSave(b); if (!BAN.on || BAN.d.u !== b.u || BAN.d.r !== b.r) banShow(b); } else { banSave(null); if (BAN.on) banHide(); }
+  for (const id of banUids()) {
+    let b; try { b = await fbReq('GET', 'bans/' + id); } catch (e) { if (e && (e.status === 401 || e.status === 403)) continue; break; }   // нет сети — остаётся сохранённый бан
+    banSave(id, banActive(b) ? b : null);
+  }
+  banApplyLocal();
 }
 banApplyLocal();   // сразу при запуске, ещё до сети
 setTimeout(() => banCheck(true), 2500);
