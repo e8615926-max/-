@@ -3511,7 +3511,7 @@ function pick(opts) {
 }
 
 // Пиксельные примитивы: «пиксель» = 2×2 точки
-const APP_VER = 'v122';
+const APP_VER = 'v123';
 let AV_HQ = false;   // рисуем аватарку: точные фигуры без привязки к сетке 2×2 (иначе глаза выходили разного размера)
 function prect(c, x, y, w, h, col) {
   if (AV_HQ) { c.fillStyle = col; c.fillRect(x, y, w, h); return; }
@@ -19502,7 +19502,7 @@ function openHeroTop(k) {
       if (!live.length && !cloud.db && fbOn() && !openHeroTop.asked) { openHeroTop.asked = 1; fbBoardTop('tr').then(r2 => { boardCache.fbtr = { t: Date.now(), rows: r2 }; if (bd.isConnected) moRefresh(); }).catch(() => {}); } }
     rows.push({ ...boardClean(myId, myEntry()), ht: troOf(k.id), hs: heroStk(k.id), me: 1 });
     rows.sort((a, b) => b.ht - a.ht);
-    const top = rows.slice(0, 99), mi = rows.findIndex(e => e.me); if (mi >= 99) top.push({ ...rows[mi], rank: mi + 1 });
+    const top = rows.slice(0, 99); rows.forEach((e, i) => { if (i >= 99 && (e.me || !e.bot)) top.push({ ...e, rank: i + 1 }); });   // живые игроки ниже 99-го места тоже видны
     const head = moEl('div', 'card'); head.style.cssText += ';display:flex;align-items:center;gap:10px';
     head.append(heroCnv(k, 64, { anim: true, pose: 'idle' }), moTxt('div', 'ol big', skinLines(k)[0]));
     bd.appendChild(head);
@@ -21087,8 +21087,9 @@ function boardWithBots(rows, myId) {   // живые строки + боты, п
   const mv = boardMoves(l);
   l.unshift(shadowRow(l.length ? l[0].tr : 60000));
   l.forEach(e => { e.mv = e.id === 'botS' ? 0 : mv[e.id] || 0; });
-  const top = l.slice(0, 99), k = l.findIndex(e => e.id === myId);
-  if (k >= 99) top.push({ ...l[k], rank: k + 1 });
+  // первые 99 мест, а живые игроки ниже них — тоже в списке, каждый со своим настоящим местом (раньше их вытесняли боты)
+  const top = l.slice(0, 99);
+  l.forEach((e, k) => { if (k >= 99 && (e.id === myId || !e.bot)) top.push({ ...e, rank: k + 1 }); });
   return top;
 }
 // соперники в матче: кубки — около твоих (сильные с сильными, слабые со слабыми)
