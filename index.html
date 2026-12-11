@@ -3511,7 +3511,7 @@ function pick(opts) {
 }
 
 // Пиксельные примитивы: «пиксель» = 2×2 точки
-const APP_VER = 'v123';
+const APP_VER = 'v124';
 let AV_HQ = false;   // рисуем аватарку: точные фигуры без привязки к сетке 2×2 (иначе глаза выходили разного размера)
 function prect(c, x, y, w, h, col) {
   if (AV_HQ) { c.fillStyle = col; c.fillRect(x, y, w, h); return; }
@@ -25313,7 +25313,7 @@ function admBanSheet(id, name) {
   const paint = () => { for (const b of dw.children) b.style.outline = +b.dataset.v === dur ? '3px solid #ffd23a' : 'none'; };
   for (const [t, v] of BAN_DUR()) { const b = admBtn(t, v ? 'linear-gradient(#7a5ad8,#3a2a8a)' : 'linear-gradient(#ff5a6a,#a01a2a)', () => { dur = v; paint(); }); b.dataset.v = v; dw.appendChild(b); }
   paint();
-  const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:12px;color:#fff;cursor:pointer'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true; cb.style.cssText = 'width:20px;height:20px;flex:none'; lb.append(cb, document.createTextNode(tr('УБРАТЬ ИЗ РЕЙТИНГА', 'REMOVE FROM LEADERBOARD')));
+  const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:12px;color:#fff;cursor:pointer'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = false; cb.style.cssText = 'width:20px;height:20px;flex:none'; lb.append(cb, document.createTextNode(tr('УБРАТЬ ИЗ РЕЙТИНГА (ВЕРНЁТСЯ ПРИ РАЗБАНЕ)', 'REMOVE FROM LEADERBOARD (RESTORED ON UNBAN)')));
   const row = moEl('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:4px';
   const go = admBtn(tr('ЗАБАНИТЬ', 'BAN'), 'linear-gradient(#ff5a6a,#a01a2a)', async () => {
     go.disabled = true;
@@ -25329,7 +25329,24 @@ function admBanSheet(id, name) {
   row.append(no, go); p.append(hd, nm, rs, dw, lb, row); sh.appendChild(p); sh.onclick = e => { if (e.target === sh) sh.remove(); };
   moUi.appendChild(sh); setTimeout(() => rs.focus(), 50);
 }
-async function admUnban(id) { try { await fbReq('DELETE', 'bans/' + id); admToast(tr('БАН СНЯТ', 'BAN LIFTED')); if (ADM.bans) delete ADM.bans[id]; moShow(); } catch (e) { admToast(fbErrText(e)); } }
+// вернуть игрока в рейтинг: строку собираем из его профиля (новую строку сам игрок создать не может — правила режут большие цифры)
+async function admRestoreBoard(id, name) {
+  const cur = await fbReq('GET', 'board/' + id).catch(() => null); if (cur) return 'has';
+  const d = await fbReq('GET', 'profiles/' + id); let p = {}; try { p = d && typeof d.p === 'string' ? JSON.parse(d.p) : {}; } catch (e) {}
+  if (!d) return 'none';
+  const N = v => Math.max(0, Math.floor(+v || 0)), sk = Math.min(1000, Math.max(1, N(p.sk))), b = Math.min(99999, N(p.b));
+  const nm = String(name || p.n || 'PLAYER').replace(/\s+/g, ' ').trim().slice(0, 16);
+  await fbReq('PUT', 'board/' + id, { n: nm.length >= 3 ? nm : 'PLAYER', av: 'hamster', fr: 'basic', ti: '', c: Math.min(1e9, N(p.c)), g: Math.min(1e9, N(p.g)), r: Math.min(1e7, N(p.r)), b, tr: Math.min(N(p.tr), b * sk), sk, pl: Math.min(100, N(p.pl)), t: FB_NOW });
+  return 'ok';
+}
+async function admBackToBoard(id, name) { try { const r = await admRestoreBoard(id, name); admToast(r === 'ok' ? tr('ВЕРНУЛИ В РЕЙТИНГ', 'BACK ON THE LEADERBOARD') : r === 'has' ? tr('УЖЕ В РЕЙТИНГЕ', 'ALREADY ON THE LEADERBOARD') : tr('НЕТ ПРОФИЛЯ ИГРОКА', 'NO PLAYER PROFILE')); ADM.top = null; admLoad('top'); } catch (e) { admToast(fbErrText(e)); } }
+async function admUnban(id) {
+  const name = ADM.bans && ADM.bans[id] && ADM.bans[id].n;
+  try { await fbReq('DELETE', 'bans/' + id); if (ADM.bans) delete ADM.bans[id]; } catch (e) { admToast(fbErrText(e)); return; }
+  let back = ''; try { back = await admRestoreBoard(id, name); } catch (e) {}
+  admToast(back === 'ok' ? tr('БАН СНЯТ, ИГРОК СНОВА В РЕЙТИНГЕ', 'UNBANNED, BACK ON THE LEADERBOARD') : tr('БАН СНЯТ', 'BAN LIFTED'));
+  ADM.top = null; moShow(); admLoad('top');
+}
 async function admUnboard(id, name) {
   if (!confirm(tr('УБРАТЬ ИЗ РЕЙТИНГА: ', 'REMOVE FROM LEADERBOARD: ') + name + '?')) return;
   try { await fbReq('DELETE', 'board/' + id); admToast(tr('УБРАН ИЗ РЕЙТИНГА', 'REMOVED')); if (ADM.top) ADM.top = ADM.top.filter(r => r.id !== id); moShow(); } catch (e) { admToast(fbErrText(e)); }
@@ -25339,7 +25356,7 @@ function admPlayers(bd) {
   const list = moEl('div'); list.style.width = '100%';
   const draw = () => {
     list.innerHTML = ''; const q = ADM.q.trim().toLowerCase();
-    if (/^[A-Za-z0-9]{20,40}$/.test(ADM.q.trim())) { const id = ADM.q.trim(), c = admCard(); c.append(admName(tr('ИГРОК ПО ID', 'PLAYER BY ID'), id), admBtn(tr('БАН', 'BAN'), 'linear-gradient(#ff5a6a,#a01a2a)', () => admBanSheet(id, ''))); list.appendChild(c); }
+    if (/^[A-Za-z0-9]{20,40}$/.test(ADM.q.trim())) { const id = ADM.q.trim(), c = admCard(); c.append(admName(tr('ИГРОК ПО ID', 'PLAYER BY ID'), id), admBtn('↩', 'linear-gradient(#5ac8ff,#1a70c0)', () => admBackToBoard(id, '')), admBtn(tr('БАН', 'BAN'), 'linear-gradient(#ff5a6a,#a01a2a)', () => admBanSheet(id, ''))); list.appendChild(c); }
     if (!ADM.top) { list.appendChild(moTxt('div', 'sm', ADM.err || tr('ЗАГРУЗКА…', 'LOADING…'))); return; }
     const rows = ADM.top.filter(r => !q || String(r.n || '').toLowerCase().includes(q) || r.id.toLowerCase().includes(q));
     if (!rows.length) list.appendChild(moTxt('div', 'sm', tr('НИКОГО НЕ НАЙДЕНО', 'NOBODY FOUND')));
